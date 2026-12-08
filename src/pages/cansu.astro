@@ -1440,8 +1440,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const ciFailed = g.ok && g.workflow?.ci?.conclusion === 'failure';
             const prCheckFailed = g.ok && g.workflow?.prCheck?.conclusion === 'failure';
             const healthFailed = !h.ok || h.ssl?.valid === false;
-            const status = healthFailed ? 'ERİŞİM SORUNU' : productionFailed ? 'DEPLOY HATASI' : ciFailed ? 'CI HATASI' : prCheckFailed ? 'PR HATASI' : !g.ok ? 'GITHUB YOK' : 'SAĞLIKLI';
-            const tone = healthFailed || productionFailed ? '#fb7185' : (ciFailed || prCheckFailed || !g.ok) ? '#fbbf24' : '#34d399';
+            const release = g.workflow?.release?.status;
+            const status = healthFailed ? 'ERİŞİM SORUNU' : productionFailed ? 'DEPLOY HATASI' : ciFailed ? 'CI HATASI' : prCheckFailed ? 'PR HATASI' : !g.ok ? 'GITHUB YOK' : release === 'behind' ? 'YAYIN GERİDE' : release === 'verified' ? 'YAYIN DOĞRULANDI' : 'YAYIN DOĞRULANMADI';
+            const tone = healthFailed || productionFailed ? '#fb7185' : (ciFailed || prCheckFailed || !g.ok || release !== 'verified') ? '#fbbf24' : '#34d399';
             const signal = site.cloudflare?.automationSignal;
             const sig = signalMeta(signal);
             const commitHtml = g.latestCommit ? `<div class="analytics-card__commit"><a href="${escapeHtml(g.latestCommit.url)}" target="_blank" rel="noreferrer">${escapeHtml(g.latestCommit.sha)}</a><span class="analytics-card__commit-msg" title="${escapeHtml(g.latestCommit.message)}">${escapeHtml(g.latestCommit.message)}</span></div>` : '';
@@ -1472,9 +1473,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 else if (site.health?.ssl?.valid === false) issues.push({ site: site.name, title: 'SSL/TLS hatası', detail: site.health?.ssl?.error || 'Sertifika doğrulanamadı', tone: 'bad' });
                 if (site.github?.ok && site.github?.workflow?.production?.conclusion === 'failure') issues.push({ site: site.name, title: 'Production deploy başarısız', detail: formatTime(site.github?.workflow?.production?.updated_at), tone: 'bad' });
                 else if (site.github?.ok && site.github?.workflow?.ci?.conclusion === 'failure') issues.push({ site: site.name, title: 'CI başarısız', detail: formatTime(site.github?.workflow?.ci?.updated_at), tone: 'warn' });
+                else if (site.github?.ok && site.github?.workflow?.release?.status !== 'verified') issues.push({ site: site.name, title: site.github?.workflow?.release?.status === 'behind' ? 'Canlı sürüm main dalından farklı' : 'Canlı sürüm doğrulanmadı', detail: 'HTTP erişimi tek başına yayın kanıtı değil.', tone: 'warn' });
             }
             if (!issues.length) {
-                attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>6 sitenin tamamı HTTP 200, geçerli SSL ve sağlıklı deploy durumunda.</span></div>`;
+                attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>Erişim, TLS ve yayın kontrollerinde açık uyarı yok.</span></div>`;
                 return;
             }
             attentionGrid.innerHTML = issues.map((i) => `<div class="attention-card" style="border-color:${i.tone === 'bad' ? 'rgba(244,63,94,.4)' : 'rgba(245,158,11,.4)'}"><strong style="color:${i.tone === 'bad' ? '#fb7185' : '#fbbf24'}">${escapeHtml(i.site)} · ${escapeHtml(i.title)}</strong><span>${escapeHtml(i.detail)}</span></div>`).join('');
@@ -1491,7 +1493,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const totalReqs = sites.reduce((sum, s) => sum + numericValue(s.cloudflare?.last24h?.requests), 0);
                 setPipe('cf', `${cfActive}/${sites.length} site · ${formatNumber(totalReqs)} istek/24s`, cfActive === sites.length ? 'CANLI' : 'KISMİ', cfActive === sites.length ? 'good' : 'warn');
 
-                const siteIssues = sites.filter((s) => !s.health?.ok || s.health?.ssl?.valid === false || s.github?.workflow?.production?.conclusion === 'failure').length;
+                const siteIssues = sites.filter((s) => !s.health?.ok || s.health?.ssl?.valid === false || s.github?.workflow?.production?.conclusion === 'failure' || s.github?.workflow?.ci?.conclusion === 'failure' || s.github?.workflow?.release?.status !== 'verified').length;
                 if (issueSummary) {
                     issueSummary.textContent = siteIssues ? `${siteIssues} Uyarı` : '0 Kritik';
                     issueSummary.style.color = siteIssues ? '#fbbf24' : '#34d399';
