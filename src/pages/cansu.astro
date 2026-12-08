@@ -1163,6 +1163,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
     </div>
 
     <script>
+        import { collectReleaseIssues } from '../lib/dashboard-production.mjs';
         const liveStatus = document.getElementById('live-status');
         const summaryGrid = document.getElementById('live-summary-grid');
         const countryGrid = document.getElementById('country-grid');
@@ -1441,8 +1442,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const prCheckFailed = g.ok && g.workflow?.prCheck?.conclusion === 'failure';
             const healthFailed = !h.ok || h.ssl?.valid === false;
             const release = g.workflow?.release?.status;
-            const status = healthFailed ? 'ERİŞİM SORUNU' : productionFailed ? 'DEPLOY HATASI' : ciFailed ? 'CI HATASI' : prCheckFailed ? 'PR HATASI' : !g.ok ? 'GITHUB YOK' : release === 'behind' ? 'YAYIN GERİDE' : release === 'verified' ? 'YAYIN DOĞRULANDI' : 'YAYIN DOĞRULANMADI';
-            const tone = healthFailed || productionFailed ? '#fb7185' : (ciFailed || prCheckFailed || !g.ok || release !== 'verified') ? '#fbbf24' : '#34d399';
+            const status = healthFailed ? 'ERİŞİM SORUNU' : productionFailed && release !== 'verified' ? 'YAYIN DENEMESİ BAŞARISIZ' : ciFailed ? 'CI HATASI' : prCheckFailed ? 'PR HATASI' : !g.ok ? 'GITHUB YOK' : release === 'different' ? 'CANLI SÜRÜM FARKLI' : release === 'verified' ? 'YAYIN DOĞRULANDI' : 'YAYIN DOĞRULANMADI';
+            const tone = healthFailed ? '#fb7185' : (productionFailed || ciFailed || prCheckFailed || !g.ok || release !== 'verified') ? '#fbbf24' : '#34d399';
             const signal = site.cloudflare?.automationSignal;
             const sig = signalMeta(signal);
             const commitHtml = g.latestCommit ? `<div class="analytics-card__commit"><a href="${escapeHtml(g.latestCommit.url)}" target="_blank" rel="noreferrer">${escapeHtml(g.latestCommit.sha)}</a><span class="analytics-card__commit-msg" title="${escapeHtml(g.latestCommit.message)}">${escapeHtml(g.latestCommit.message)}</span></div>` : '';
@@ -1466,15 +1467,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </article>`;
         };
 
-        const renderAttention = (sites) => {
-            const issues = [];
-            for (const site of sites || []) {
-                if (!site.health?.ok) issues.push({ site: site.name, title: 'Site erişilemiyor', detail: `HTTP ${site.health?.status || 'yanıt yok'}`, tone: 'bad' });
-                else if (site.health?.ssl?.valid === false) issues.push({ site: site.name, title: 'SSL/TLS hatası', detail: site.health?.ssl?.error || 'Sertifika doğrulanamadı', tone: 'bad' });
-                if (site.github?.ok && site.github?.workflow?.production?.conclusion === 'failure') issues.push({ site: site.name, title: 'Production deploy başarısız', detail: formatTime(site.github?.workflow?.production?.updated_at), tone: 'bad' });
-                else if (site.github?.ok && site.github?.workflow?.ci?.conclusion === 'failure') issues.push({ site: site.name, title: 'CI başarısız', detail: formatTime(site.github?.workflow?.ci?.updated_at), tone: 'warn' });
-                else if (site.github?.ok && site.github?.workflow?.release?.status !== 'verified') issues.push({ site: site.name, title: site.github?.workflow?.release?.status === 'behind' ? 'Canlı sürüm main dalından farklı' : 'Canlı sürüm doğrulanmadı', detail: 'HTTP erişimi tek başına yayın kanıtı değil.', tone: 'warn' });
-            }
+        const renderAttention = (issues) => {
             if (!issues.length) {
                 attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>Erişim, TLS ve yayın kontrollerinde açık uyarı yok.</span></div>`;
                 return;
@@ -1493,7 +1486,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const totalReqs = sites.reduce((sum, s) => sum + numericValue(s.cloudflare?.last24h?.requests), 0);
                 setPipe('cf', `${cfActive}/${sites.length} site · ${formatNumber(totalReqs)} istek/24s`, cfActive === sites.length ? 'CANLI' : 'KISMİ', cfActive === sites.length ? 'good' : 'warn');
 
-                const siteIssues = sites.filter((s) => !s.health?.ok || s.health?.ssl?.valid === false || s.github?.workflow?.production?.conclusion === 'failure' || s.github?.workflow?.ci?.conclusion === 'failure' || s.github?.workflow?.release?.status !== 'verified').length;
+                const issues = collectReleaseIssues(sites, formatTime);
+                const siteIssues = issues.length;
                 if (issueSummary) {
                     issueSummary.textContent = siteIssues ? `${siteIssues} Uyarı` : '0 Kritik';
                     issueSummary.style.color = siteIssues ? '#fbbf24' : '#34d399';
@@ -1506,7 +1500,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     cloudflareOverviewGrid.innerHTML = topCloudflare.map((site) => `<div class="quality-line"><span>${escapeHtml(site.name)}</span><strong>${formatNumber(numericValue(site.cloudflare?.last24h?.requests))} istek</strong></div>`).join('') || '<div class="country-empty">Cloudflare verisi yok</div>';
                 }
 
-                renderAttention(sites);
+                renderAttention(issues);
                 if (summaryGrid) summaryGrid.innerHTML = sites.map(healthCard).join('');
 
                 if (dataQualityGrid) {
