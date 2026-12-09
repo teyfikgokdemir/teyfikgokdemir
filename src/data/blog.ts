@@ -335,7 +335,7 @@ export const posts: BlogPost[] = [
         'QCT Studio’nun Balkan odaklı dijital büyüme yaklaşımı ile CTSEG’in sourcing/ticaret perspektifi bu noktada birbirini tamamlar: bir tarafta arz, diğer tarafta pazara erişim.'
       ]},
       { heading: '3. Türkiye’nin rolü köprü değil üretim düğümü', paragraphs: [
-        'Türkiye’yi yalnız Avrupa ile Asya arasında lojistik geçiş noktası olarak görmek eksik kalır. Otomotiv yan sanayi, cam, metal, tekstil, gıda, makine ve çok sayıda işlenmiş ürün kategorisinde doğrudan üretim ve ihracat kabiliyeti bulunuyor.',
+        'Türkiye’yi yalnız Avrupa ile Asya arasında lojistik geçiş noktası olarak görmek eksik kalır. Otomotiv yan sanayi, metal, tekstil, gıda, makine ve çok sayıda işlenmiş ürün kategorisinde doğrudan üretim ve ihracat kabiliyeti bulunuyor.',
         'Doğru kategori için Türkiye, hem nearshore tedarik kaynağı hem de Balkanlar, Orta Doğu ve Avrupa’ya dağıtım merkezi rolü oynayabilir.'
       ]},
       { heading: '4. Fırsatın şartı dijital ve operasyonel şeffaflık', paragraphs: [

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { onRequest } from '../functions/_middleware.js';
 
 const dist = path.resolve('dist');
 const origin = 'https://teyfikgokdemir.com';
@@ -32,6 +33,38 @@ if (fs.existsSync(path.join('public', 'sitemap.xml')) || fs.existsSync(path.join
 
 if (!fs.existsSync(dist)) throw new Error('dist/ bulunamadı. Önce npm run build çalıştırın.');
 walk(dist);
+// The public site's retired glass section must not ship as pages or discovery links.
+const retiredGlassRoute = /\/(?:cam-rehberi|turkiyeden-cam-tedariki|glass-guide|glass-sourcing-from-turkiye)(?:[\/"'<\s]|$)/i;
+for (const file of htmlFiles) {
+  if (retiredGlassRoute.test(routeFor(file)) || retiredGlassRoute.test(fs.readFileSync(file,'utf8'))) {
+    errors.push(`${routeFor(file)}: retired glass route or link remains in the public build.`);
+  }
+}
+for (const file of ['sitemap.xml','sitemap-index.xml','llms.txt','llms-full.txt','ai-fact-sheet.md','ai-fact-sheet.txt','.well-known/ai-catalog.json','.well-known/ard.json']) {
+  const full = path.join(dist,file);
+  if (fs.existsSync(full) && retiredGlassRoute.test(fs.readFileSync(full,'utf8'))) errors.push(`${file}: retired glass route remains.`);
+}
+const retiredSamples = [
+  '/blog/turkiyeden-cam-tedariki/', '/blog/cam-rehberi', '/blog/cam-rehberi/heat-soak-test-cam-nedir/',
+  '/en/blog/glass-sourcing-from-turkiye/', '/en/blog/glass-guide/temperli-lamine-igu-farki/',
+  '/sq/blog/glass-guide/', '/zh/blog/glass-guide/glass-rfq-checklist'
+];
+for (const host of ['teyfikgokdemir.com','www.teyfikgokdemir.com','teyfikgokdemir.com.tr','www.teyfikgokdemir.com.tr','preview.teyfikgokdemir.pages.dev']) {
+  for (const route of retiredSamples) {
+    for (const method of ['GET','HEAD']) {
+      const response = await onRequest({request:new Request(`https://${host}${route}?source=audit`,{method}),next:()=>new Response(null,{status:200})});
+      if (response.status !== 410 || response.headers.get('x-robots-tag') !== 'noindex') errors.push(`${host}${route}: missing 410 retirement.`);
+      if (method === 'HEAD' && (await response.text()) !== '') errors.push(`${host}${route}: HEAD includes a body.`);
+    }
+  }
+}
+for (const route of ['/','/blog/','/en/blog/','/blog/seo-geo-aeo-aio-farklari/','/blog/glass-guide-examples/']) {
+  const response = await onRequest({request:new Request(origin+route),next:()=>new Response(null,{status:200})});
+  if (response.status !== 200) errors.push(`${route}: unrelated personal page affected.`);
+}
+const privateHost = await onRequest({request:new Request('https://cansu.teyfikgokdemir.com/en/blog/glass-guide/'),env:{},next:()=>new Response(null,{status:200})});
+if (privateHost.status !== 302 || !privateHost.headers.get('location')?.endsWith('/login')) errors.push('Private dashboard auth flow changed.');
+
 
 for (const asset of [
   'brand/teyfik-gokdemir-primary.webp',
