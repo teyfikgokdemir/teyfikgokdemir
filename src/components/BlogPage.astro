@@ -18,7 +18,6 @@ import {
   type BlogLocale,
   type BlogPost,
 } from '../data/blog';
-import { localizedGlassGuides, glassGuideSlugs, type GlassGuideLocale } from '../data/glass-guides-localized';
 import { blogLongFormSections } from '../data/blog-longform';
 
 interface Props { locale: BlogLocale; post?: BlogPost }
@@ -52,15 +51,6 @@ const alternates = Object.fromEntries([
   ]),
   ['x-default', origin + (post ? postPath(defaultAlternateLocale, post.slug, post) : blogPath('en'))],
 ]);
-const glassGuideArticles = (['fa','ru','mk','sr','sq','zh','vi'] as const).includes(locale as any)
-  ? glassGuideSlugs.map((slug)=>({
-      href:`/${locale}/blog/glass-guide/${slug}/`,
-      title:localizedGlassGuides[locale as GlassGuideLocale][slug].title,
-      description:localizedGlassGuides[locale as GlassGuideLocale][slug].description,
-      eyebrow:localizedGlassGuides[locale as GlassGuideLocale][slug].eyebrow,
-      date:'',
-    }))
-  : [];
 const indexArticles = [
   ...(legacy ? [{
     href: legacy.path,
@@ -69,7 +59,6 @@ const indexArticles = [
     eyebrow: 'SEO · GEO · AEO · AIO',
     date: '',
   }] : []),
-  ...glassGuideArticles,
   ...posts.filter((item) => postSupportsLocale(item, locale)).map((item) => ({
     href: postPath(locale, item.slug, item),
     title: localizedPostValue(item.title, locale) ?? '',

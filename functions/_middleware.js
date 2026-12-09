@@ -1,4 +1,13 @@
 const CANSU_HOST = 'cansu.teyfikgokdemir.com';
+const PERSONAL_HOSTS = new Set(['teyfikgokdemir.com', 'www.teyfikgokdemir.com', 'teyfikgokdemir.com.tr', 'www.teyfikgokdemir.com.tr']);
+const PERSONAL_PAGES_HOST = /^(?:[a-z0-9-]+\.)?teyfikgokdemir\.pages\.dev$/;
+const RETIRED_PUBLIC_ROUTES = [
+  /^\/blog\/cam-rehberi(?:\/|$)/,
+  /^\/blog\/turkiyeden-cam-tedariki\/?$/,
+  /^\/en\/blog\/glass-sourcing-from-turkiye\/?$/,
+  /^\/(?:en|fa|ru|mk|sr|sq|zh|vi)\/blog\/glass-guide(?:\/|$)/,
+];
+
 // Temporary dashboard access while the GA4 OAuth connection is repaired.
 // This expires automatically on 2026-10-06 23:59 Europe/Istanbul.
 const TEMP_PUBLIC_UNTIL = Date.parse('2026-10-06T23:59:59+03:00');
@@ -33,6 +42,14 @@ async function sessionValid(context) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (url.hostname !== CANSU_HOST) {
+    if ((PERSONAL_HOSTS.has(url.hostname) || PERSONAL_PAGES_HOST.test(url.hostname))
+        && (context.request.method === 'GET' || context.request.method === 'HEAD')
+        && RETIRED_PUBLIC_ROUTES.some((route) => route.test(url.pathname))) {
+      return new Response(context.request.method === 'HEAD' ? null : 'This page is no longer available. / Bu sayfa artık yayında değil.', {
+        status:410,
+        headers:{ 'Content-Type':'text/plain; charset=utf-8', 'X-Robots-Tag':'noindex', 'Cache-Control':'public, max-age=300' },
+      });
+    }
     const isReport = ['/api/overview', '/api/umami', '/api/ga4', '/api/sources', '/api/conversions'].includes(url.pathname);
     if (isReport && !['POST', 'OPTIONS'].includes(context.request.method)) {
       return new Response(JSON.stringify({ ok:false, error:'Use authenticated Cansu dashboard' }), { status:401, headers:{'content-type':'application/json', 'cache-control':'no-store'} });
