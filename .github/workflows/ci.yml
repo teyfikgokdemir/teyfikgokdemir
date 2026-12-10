@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run check:analytics
       - run: npm run test:counter
+      - run: node --experimental-strip-types --test tests/dashboard-production.test.mjs
       - run: npm run build
       - run: npm run audit
       - run: npm run verify:premium

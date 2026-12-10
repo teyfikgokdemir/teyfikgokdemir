@@ -1,7 +1,11 @@
+import { assessPagesRelease, assessWorkerRelease, isGithubDeployAttempt, isGithubMainCheck, pickWorkflowRuns } from '../../src/lib/dashboard-production.mjs';
+
 interface Env {
   CF_API_TOKEN?: string;
   CF_API_TOKEN_QCTONE?: string;
   CF_ACCOUNT_ID?: string;
+  CF_PAGES_RELEASE_READ_TOKEN?: string;
+  CF_PAGES_RELEASE_READ_TOKEN_QCTONE?: string;
   GITHUB_TOKEN?: string;
   CANSU_ANALYTICS_DB?: D1Database;
 }
@@ -68,29 +72,37 @@ const runSummary = (run: Record<string, unknown> | undefined) => run ? ({
   html_url: String(run.html_url ?? ''),
 }) : null;
 
-const latestRun = (runs: Array<Record<string, unknown>>, predicate: (run: Record<string, unknown>) => boolean) =>
-  runs.find(predicate);
-
-const isMainPush = (run: Record<string, unknown>) =>
-  String(run.event ?? '') === 'push' && String(run.head_branch ?? '') === 'main';
-
-const isDeployRun = (run: Record<string, unknown>) => {
-  if (!isMainPush(run)) return false;
-  const name = String(run.name ?? '').toLowerCase();
-  return /deploy|cloudflare pages|cloudflare workers|publish/.test(name);
+const pagesAccounts = {
+  primary: 'f94dc9e270a0a5c3f12011783999a1ef',
+  qctone: 'ffa9360a1aa21a626d8798d1f4cb1420',
 };
+const pagesProjects = new Set(['teyfikgokdemir', 'ctseg', 'qct-studio', 'qct-commerce-tr', 'qct-global']);
 
-const isCiRun = (run: Record<string, unknown>) => {
-  if (!isMainPush(run)) return false;
-  const name = String(run.name ?? '').toLowerCase();
-  return /(^|\b)ci(\b|$)|quality|validation|verify|verification|security|audit|test/.test(name) && !isDeployRun(run);
-};
-
-const isPrCheckRun = (run: Record<string, unknown>) => {
-  if (String(run.event ?? '') !== 'pull_request') return false;
-  const name = String(run.name ?? '').toLowerCase();
-  return /preview|ci|quality|validation|verify|verification|security|audit|test/.test(name);
-};
+async function verifyProductionRelease(repo: string, expectedSha: string, env: Env) {
+  if (!/^[a-f0-9]{40}$/i.test(expectedSha)) return { status: 'unknown', source: 'none' };
+  try {
+    const signal = AbortSignal.timeout(3000);
+    if (repo === 'mythborn') {
+      const response = await fetch('https://mythborn.co/api/_release', { cache: 'no-store', redirect: 'error', signal });
+      if (!response.ok) return { status: 'unknown', source: 'worker-release-marker' };
+      const marker = await response.json() as { tag?: string };
+      return assessWorkerRelease(marker.tag, expectedSha);
+    }
+    if (!pagesProjects.has(repo)) return { status: 'unknown', source: 'none' };
+    const isQctone = repo === 'qct-global';
+    const account = isQctone ? pagesAccounts.qctone : pagesAccounts.primary;
+    const token = isQctone ? env.CF_PAGES_RELEASE_READ_TOKEN_QCTONE : env.CF_PAGES_RELEASE_READ_TOKEN;
+    if (!token) return { status: 'unknown', source: 'cloudflare-pages' };
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${repo}`, {
+      headers: { authorization: `Bearer ${token}` }, redirect: 'error', signal,
+    });
+    if (!response.ok) return { status: 'unknown', source: 'cloudflare-pages' };
+    const payload = await response.json() as { success?: boolean; result?: { canonical_deployment?: unknown } };
+    return assessPagesRelease(payload.success ? payload.result?.canonical_deployment : null, expectedSha);
+  } catch {
+    return { status: 'unknown', source: 'none' };
+  }
+}
 
 async function githubRun(repo: string, env: Env) {
   const baseHeaders: Record<string, string> = {
@@ -104,7 +116,7 @@ async function githubRun(repo: string, env: Env) {
     };
     return Promise.all([
       fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?per_page=30`, { headers, signal }),
-      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/commits?per_page=1`, { headers, signal }),
+      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/commits?sha=main&per_page=1`, { headers, signal }),
     ]);
   };
 
@@ -134,15 +146,11 @@ async function githubRun(repo: string, env: Env) {
     const data = await runsResponse.json() as { workflow_runs?: Array<Record<string, unknown>> };
     const runs = data.workflow_runs ?? [];
     const latest = runs[0];
-    const productionRun = latestRun(runs, isDeployRun);
-    const ciRun = latestRun(runs, isCiRun);
-    const mainRun = latestRun(runs, isMainPush);
-    const prRun = latestRun(runs, isPrCheckRun);
-
-    const production = runSummary(productionRun);
-    const ci = runSummary(ciRun);
-    const latestMain = runSummary(mainRun);
-    const prCheckCandidate = runSummary(prRun);
+    const workflowRuns = pickWorkflowRuns(runs, repo);
+    const production = runSummary(workflowRuns.deploy ?? undefined);
+    const ci = runSummary(workflowRuns.ci ?? undefined);
+    const latestMain = runSummary(workflowRuns.main ?? undefined);
+    const prCheckCandidate = runSummary(workflowRuns.pr ?? undefined);
     const prCheckResolved = Boolean(
       prCheckCandidate?.conclusion === 'failure' &&
       latestMain?.updated_at &&
@@ -154,13 +162,15 @@ async function githubRun(repo: string, env: Env) {
       const created = Date.parse(String(run.created_at ?? ''));
       return Date.now() - created < 24 * 60 * 60 * 1000 &&
         run.conclusion === 'failure' &&
-        (isDeployRun(run) || isCiRun(run));
+        (isGithubDeployAttempt(run, repo) || isGithubMainCheck(run));
     }).length;
     let latestCommit: { sha: string; message: string; author: string; date: string; url: string } | null = null;
+    let expectedSha = '';
     if (commitsResponse.ok) {
       const commits = await commitsResponse.json() as Array<{ sha?: string; commit?: { message?: string; author?: { name?: string; date?: string } }; html_url?: string }>;
       const first = commits[0];
       if (first) {
+        expectedSha = first.sha ?? '';
         latestCommit = {
           sha: first.sha?.slice(0, 7) ?? '',
           message: first.commit?.message?.split('\n')[0] ?? '',
@@ -175,6 +185,7 @@ async function githubRun(repo: string, env: Env) {
       latest: runSummary(latest),
       workflow: {
         production,
+        release: await verifyProductionRelease(repo, expectedSha, env),
         ci,
         prCheck,
         latestMain,
