@@ -1,7 +1,6 @@
 ---
 import ContentPage from './ContentPage.astro';
 import { site } from '../data/site';
-import { withWhatsAppSource } from '../i18n/whatsapp';
 import type { Locale } from '../i18n/locales';
 
 interface Props { locale: Locale; }
@@ -106,7 +105,7 @@ const ctsegBase = locale === 'tr' ? 'https://ctseg.com.tr/tr/iletisim/' : locale
 const ctsegUrl = tracked(ctsegBase, 'third_post_ctseg');
 const tradeUrl = tracked(`${site.origin}${locale === 'tr' ? '/instagram/tedarik/' : `/${locale}/instagram/tedarik/`}`, 'from_supplier_verification');
 const instagramUrl = `https://www.instagram.com/teyfikgokdemir/?utm_source=website&utm_medium=referral&utm_campaign=instagram_growth&utm_content=supplier_verification`;
-const whatsappUrl = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(strings.whatsappText))}`;
+const whatsappUrl = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(strings.whatsappText)}`;
 const pageSchema = { '@type': 'HowTo', '@id': siteUrl(locale) + '#howto', name: strings.title, description: strings.description, url: siteUrl(locale), inLanguage: locale, isPartOf: { '@id': site.origin + '/#website' }, author: { '@id': site.origin + '/#person' }, step: strings.signals.map(([name, text], index) => ({ '@type': 'HowToStep', position: index + 1, name, text })) };
 ---
 
