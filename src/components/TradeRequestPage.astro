@@ -1,6 +1,7 @@
 ---
 import ContentPage from './ContentPage.astro';
 import { site } from '../data/site';
+import { withWhatsAppSource } from '../i18n/whatsapp';
 import type { Locale } from '../i18n/locales';
 
 interface Props { locale: Locale; }
@@ -72,7 +73,7 @@ const tracked = (url: string, content: string) => { const target = new URL(url);
 const baseContact = `${ctsegBase}/contact/`;
 const buyerUrl = tracked(`${baseContact}?intent=buyer_request`, `${locale}_buyer`);
 const supplierUrl = tracked(`${baseContact}?intent=supplier_market_entry`, `${locale}_supplier`);
-const whatsapp = (text: string, content: string) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}&utm_source=instagram&utm_medium=post&utm_campaign=${campaign}&utm_content=${content}`;
+const whatsapp = (text: string, content: string) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(text))}&utm_source=instagram&utm_medium=post&utm_campaign=${campaign}&utm_content=${content}`;
 const instagramUrl = `https://www.instagram.com/teyfikgokdemir/?utm_source=website&utm_medium=referral&utm_campaign=instagram_growth&utm_content=trade_intent_${locale}`;
 const pageSchema = { '@type': 'CollectionPage', '@id': siteUrl(locale) + '#trade-request', name: strings.title, description: strings.description, url: siteUrl(locale), inLanguage: locale, isPartOf: { '@id': site.origin + '/#website' }, about: { '@id': site.origin + '/#person' } };
 ---
