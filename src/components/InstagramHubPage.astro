@@ -1,6 +1,7 @@
 ---
 import ContentPage from './ContentPage.astro';
 import { site } from '../data/site';
+import { withWhatsAppSource } from '../i18n/whatsapp';
 import type { Locale } from '../i18n/locales';
 
 interface Props {
@@ -291,7 +292,7 @@ const pageSchema = {
 const whatsappText = locale === 'tr'
   ? 'Merhaba Teyfik, Instagram profilinden ulaşıyorum. Konum: '
   : 'Hello Teyfik, I am reaching you from your Instagram profile. Topic: ';
-const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(whatsappText)}`;
+const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(whatsappText))}`;
 ---
 
 <ContentPage
