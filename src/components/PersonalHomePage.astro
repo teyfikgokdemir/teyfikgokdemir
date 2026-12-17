@@ -1,5 +1,6 @@
 ---
 import Header from './Header.astro';
+import ExecutiveHero from './ExecutiveHero.astro';
 import FloatingActions from './FloatingActions.astro';
 import type { Locale } from '../i18n/locales';
 import { content } from '../i18n/content';
@@ -883,56 +884,7 @@ const intentCards: IntentItem[] = [
 ---
 <Header locale={locale} copy={copy} homePath={homePath} />
 <main id="main-content" class={`personal-home locale-${locale}`}>
-  <!-- STAGE 1: MIDNIGHT SAPPHIRE HERO -->
-  <div class="midnight-stage">
-    <div class="stage-container">
-
-
-      <section class="hero" id="top">
-        <div class="hero-copy">
-          <div class="hero-status-pill">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-label">{ui.eyebrow}</span>
-          </div>
-          <h1 class="hero-title">{ui.title}</h1>
-          <p class="lead">{ui.lead}</p>
-          <div class="actions">
-            <a class="button primary hero-btn-primary" href="#ventures">
-              <span>{ui.primary}</span>
-              <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <a class="button ghost hero-btn-ghost" href={whatsappHref} target="_blank" rel="noopener noreferrer">
-              <span>{ui.secondary}</span>
-            </a>
-          </div>
-          <div class="signal-row" aria-label="Focus areas">
-            <a href="https://qctstudio.com" target="_blank" rel="noopener noreferrer">QCT Studio</a>
-            <a href="https://qctcommerce.com" target="_blank" rel="noopener noreferrer">QCT Commerce</a>
-            <a href="https://ctseg.com.tr" target="_blank" rel="noopener noreferrer">CTSEG</a>
-            <a href="https://growth.teyfikgokdemir.com" target="_blank" rel="noopener noreferrer">Growth OS</a>
-            <a href="https://mythborn.co" target="_blank" rel="noopener noreferrer">Mythborn</a>
-          </div>
-        </div>
-        <div class="hero-media">
-          <div class="portrait-shell">
-            <div class="portrait-frame">
-              <img
-                src={site.images.hero.path}
-                srcset={site.images.hero.srcset}
-                sizes="(max-width:900px) 84vw, 440px"
-                width={site.images.hero.width}
-                height={site.images.hero.height}
-                alt="Teyfik Gökdemir"
-                loading="eager"
-                fetchpriority="high"
-              />
-            </div>
-
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
+  <ExecutiveHero ui={ui} whatsappHref={whatsappHref} />
 
   <!-- STAGE 2: QUIET-LUXURY ECOSYSTEM MATRIX (CORE OPERATING COMPANIES) -->
   <div class="alabaster-stage">
