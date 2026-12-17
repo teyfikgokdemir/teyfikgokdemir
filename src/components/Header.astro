@@ -21,16 +21,16 @@ const nativeLanguageNames: Record<string,string> = {
   tr:'Türkçe', en:'English', ru:'Русский', mk:'Македонски', sr:'Srpski', sq:'Shqip', fa:'فارسی', zh:'中文', vi:'Tiếng Việt'
 };
 const labels = ({
-  tr:{ ecosystem:'Ekosistem', work:'Çalışma modeli', insights:'Yazılar', contact:'İletişim', menu:'Menü', close:'Menüyü kapat', language:'Dil seçimi', owned:'Ana yapılar', assets:'Dijital varlıklar', collaboration:'Ortak proje' },
-  en:{ ecosystem:'Ecosystem', work:'Operating model', insights:'Insights', contact:'Contact', menu:'Menu', close:'Close menu', language:'Language', owned:'Core businesses', assets:'Digital assets', collaboration:'Collaboration' },
-  ru:{ ecosystem:'Экосистема', work:'Модель работы', insights:'Инсайты', contact:'Контакты', menu:'Меню', close:'Закрыть меню', language:'Язык', owned:'Основные структуры', assets:'Цифровые активы', collaboration:'Партнерство' },
-  mk:{ ecosystem:'Екосистем', work:'Модел на работа', insights:'Увиди', contact:'Контакт', menu:'Мени', close:'Затвори мени', language:'Јазик', owned:'Главни структури', assets:'Дигитални средства', collaboration:'Соработка' },
-  sr:{ ecosystem:'Ekosistem', work:'Model rada', insights:'Uvidi', contact:'Kontakt', menu:'Meni', close:'Zatvori meni', language:'Jezik', owned:'Glavne strukture', assets:'Digitalna imovina', collaboration:'Saradnja' },
-  sq:{ ecosystem:'Ekosistemi', work:'Modeli i punës', insights:'Analiza', contact:'Kontakt', menu:'Menu', close:'Mbyll menunë', language:'Gjuha', owned:'Strukturat kryesore', assets:'Asetet digjitale', collaboration:'Bashkëpunim' },
-  fa:{ ecosystem:'اکوسیستم', work:'مدل عملیاتی', insights:'بینش‌ها', contact:'تماس', menu:'منو', close:'بستن منو', language:'زبان', owned:'ساختارهای اصلی', assets:'دارایی‌های دیجیتال', collaboration:'همکاری' },
-  zh:{ ecosystem:'业务生态', work:'运营方式', insights:'洞察', contact:'联系', menu:'菜单', close:'关闭菜单', language:'语言', owned:'核心业务', assets:'数字资产', collaboration:'合作项目' },
-  vi:{ ecosystem:'Hệ sinh thái', work:'Mô hình vận hành', insights:'Góc nhìn', contact:'Liên hệ', menu:'Menu', close:'Đóng menu', language:'Ngôn ngữ', owned:'Cấu trúc chính', assets:'Tài sản số', collaboration:'Hợp tác' },
-}[locale] ?? { ecosystem:'Ecosystem', work:'Operating model', insights:'Insights', contact:'Contact', menu:'Menu', close:'Close menu', language:'Language', owned:'Core businesses', assets:'Digital assets', collaboration:'Collaboration' });
+  tr:{ ecosystem:'Ekosistem', work:'Çalışma modeli', insights:'Yazılar', contact:'İletişim', menu:'Menü', close:'Menüyü kapat', language:'Dil seçimi', owned:'Ana yapılar', assets:'Dijital varlıklar', collaboration:'Dijital reklam' },
+  en:{ ecosystem:'Ecosystem', work:'Operating model', insights:'Insights', contact:'Contact', menu:'Menu', close:'Close menu', language:'Language', owned:'Core businesses', assets:'Digital assets', collaboration:'Digital advertising' },
+  ru:{ ecosystem:'Экосистема', work:'Модель работы', insights:'Инсайты', contact:'Контакты', menu:'Меню', close:'Закрыть меню', language:'Язык', owned:'Основные структуры', assets:'Цифровые активы', collaboration:'Цифровая реклама' },
+  mk:{ ecosystem:'Екосистем', work:'Модел на работа', insights:'Увиди', contact:'Контакт', menu:'Мени', close:'Затвори мени', language:'Јазик', owned:'Главни структури', assets:'Дигитални средства', collaboration:'Дигитално рекламирање' },
+  sr:{ ecosystem:'Ekosistem', work:'Model rada', insights:'Uvidi', contact:'Kontakt', menu:'Meni', close:'Zatvori meni', language:'Jezik', owned:'Glavne strukture', assets:'Digitalna imovina', collaboration:'Digitalno oglašavanje' },
+  sq:{ ecosystem:'Ekosistemi', work:'Modeli i punës', insights:'Analiza', contact:'Kontakt', menu:'Menu', close:'Mbyll menunë', language:'Gjuha', owned:'Strukturat kryesore', assets:'Asetet digjitale', collaboration:'Reklamim digjital' },
+  fa:{ ecosystem:'اکوسیستم', work:'مدل عملیاتی', insights:'بینش‌ها', contact:'تماس', menu:'منو', close:'بستن منو', language:'زبان', owned:'ساختارهای اصلی', assets:'دارایی‌های دیجیتال', collaboration:'تبلیغات دیجیتال' },
+  zh:{ ecosystem:'业务生态', work:'运营方式', insights:'洞察', contact:'联系', menu:'菜单', close:'关闭菜单', language:'语言', owned:'核心业务', assets:'数字资产', collaboration:'数字广告' },
+  vi:{ ecosystem:'Hệ sinh thái', work:'Mô hình vận hành', insights:'Góc nhìn', contact:'Liên hệ', menu:'Menu', close:'Đóng menu', language:'Ngôn ngữ', owned:'Cấu trúc chính', assets:'Tài sản số', collaboration:'Quảng cáo số' },
+}[locale] ?? { ecosystem:'Ecosystem', work:'Operating model', insights:'Insights', contact:'Contact', menu:'Menu', close:'Close menu', language:'Language', owned:'Core businesses', assets:'Digital assets', collaboration:'Digital advertising' });
 
 const ctsegUrl = locale === 'tr' ? 'https://ctseg.com.tr/' : locale === 'fa' ? 'https://ctseg.com.tr/fa/' : locale === 'zh' ? 'https://ctseg.com.tr/zh/' : locale === 'vi' ? 'https://ctseg.com.tr/vi/' : 'https://ctseg.com.tr/en/';
 const ecosystemLinks = [
@@ -39,7 +39,7 @@ const ecosystemLinks = [
   { name:'CTSEG', detail:'Global Trade & Strategic Sourcing', href:ctsegUrl, group:labels.owned },
   { name:'Growth OS', detail:'Growth Intelligence', href:'https://growth.teyfikgokdemir.com', group:labels.assets },
   { name:'Mythborn', detail:'Digital Media & Organic Asset', href:site.links.mythborn, group:labels.assets },
-  { name:'Olivon', detail:'Joint Venture / Collaboration', href:'https://olivon.com.tr', group:labels.collaboration },
+  { name:'QCTONE', detail:'Google Ads · Meta Ads · SEO', href:'https://qctone.com', group:labels.collaboration },
 ];
 ---
 <header class="site-header" data-site-header>

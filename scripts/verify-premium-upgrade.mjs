@@ -14,7 +14,7 @@ const pages = [
   ['vi-VN', 'vi/index.html'],
 ];
 const failures = [];
-const ecosystem = ['QCT Studio','QCT Commerce','CTSEG','Growth OS','Mythborn','Olivon'];
+const ecosystem = ['QCT Studio','QCT Commerce','CTSEG','Growth OS','Mythborn','QCTONE'];
 
 for (const [locale, relative] of pages) {
   const file = path.join(root, relative);
