@@ -67,6 +67,10 @@ const portrait = site.images.hero;
   .tg-portrait:dir(rtl) :is(.tg-label,.tg-links a){font-size:15px;letter-spacing:normal}
   .tg-portrait:dir(rtl) #tg-name{text-align:right}
   .tg-portrait:dir(rtl) #tg-name i{padding:0}
+  @media(min-width:1024px){
+    .tg-portrait .hero-media{width:min(50vw,690px,83svh);margin-inline-end:3vw}
+    .tg-pitch:lang(tr){max-width:none;width:max-content;white-space:nowrap;font-size:clamp(17px,1.55vw,23px)}
+  }
   @media(max-width:767px){
     .tg-portrait.hero{padding:clamp(19rem,82vw,25rem) 6vw 0;min-height:calc(100svh - 70px);background:#08090b}
     .tg-portrait .hero-media{inset:0 auto auto 50%;width:min(122vw,544px);max-width:none;height:auto;transform:translateX(-50%)}
