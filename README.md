@@ -31,4 +31,3 @@
 ### Direct Contact
 
 - **General & Ventures:** [info@teyfikgokdemir.com](mailto:info@teyfikgokdemir.com)
-- **Founder Desk:** [teyfik@teyfikgokdemir.com](mailto:teyfik@teyfikgokdemir.com)
