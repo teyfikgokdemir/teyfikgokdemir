@@ -178,9 +178,9 @@ const expectedBlogLinks = {
 };
 const homeRoutes = ['/', '/en/', '/ru/', '/mk/', '/sr/', '/sq/', '/fa/', '/zh/', '/vi/'];
 const ecosystemMarkers = [
-  'QCT Studio','QCT Commerce','CTSEG','Growth OS','Mythborn','Olivon',
+  'QCT Studio','QCT Commerce','CTSEG','Growth OS','Mythborn','QCTONE',
   'https://qctstudio.com','https://qctcommerce.com','https://ctseg.com.tr',
-  'https://growth.teyfikgokdemir.com','https://mythborn.co','https://olivon.com.tr',
+  'https://growth.teyfikgokdemir.com','https://mythborn.co','https://qctone.com',
 ];
 for (const route of homeRoutes) {
   const page = pageByRoute.get(route);

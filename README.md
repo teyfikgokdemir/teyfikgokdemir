@@ -15,7 +15,7 @@
 | **CTSEG** | Global Trade & Strategic Sourcing | Supplier verification, RFQ structuring, market entry research & cross-border B2B operations. | [ctseg.com.tr](https://ctseg.com.tr) |
 | **Growth OS** | Owned Platform · Growth Intelligence | Private decision-support and telemetry platform unifying SEO, GEO, AEO, AIO, and performance operations. | [growth.teyfikgokdemir.com](https://growth.teyfikgokdemir.com) |
 | **Mythborn** | Owned Asset · Multilingual Media | Independent multilingual digital publishing and symbolic discovery product built on organic search architecture. | [mythborn.co](https://mythborn.co) |
-| **Olivon** | Joint Venture · Agency | Collaborative brand and digital commerce systems agency. | [olivon.com.tr](https://olivon.com.tr) |
+| **QCTONE** | Digital advertising | Conversion tracking, Google and Meta ad setup, and technical SEO for existing websites. | [qctone.com](https://qctone.com) |
 
 ---
 

@@ -16,7 +16,7 @@ LLM information: https://teyfikgokdemir.com/llms.txt
 
 ## Current website scope
 
-The website is Teyfik Gökdemir’s personal operating hub. It connects core businesses, owned digital assets, collaborations and multilingual editorial content.
+The website is Teyfik Gökdemir’s personal operating hub. It connects core businesses, owned digital assets, digital advertising services and multilingual editorial content.
 
 Current visible positioning spans:
 - software and digital systems
@@ -38,8 +38,8 @@ Owned digital assets:
 - Growth OS: https://growth.teyfikgokdemir.com/
 - Mythborn: https://mythborn.co/
 
-Collaboration:
-- Olivon: https://olivon.com.tr/
+Digital advertising:
+- QCTONE: https://qctone.com/
 
 These links establish the current public architecture shown on the personal website. They do not by themselves prove revenue, client results, investment performance, legal ownership percentages or other unstated commercial claims.
 
@@ -77,4 +77,4 @@ Historical articles, redirected product pages and older search snapshots may ref
 - CTSEG: https://ctseg.com.tr/
 - Growth OS: https://growth.teyfikgokdemir.com/
 - Mythborn: https://mythborn.co/
-- Olivon: https://olivon.com.tr/
+- QCTONE: https://qctone.com/
