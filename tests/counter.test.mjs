@@ -321,7 +321,8 @@ test('consent-v1 records allowlisted cookie banner actions without storing ident
     assert.equal(response.status, 202, action);
     const body = await response.json();
     assert.equal(body.collector, 'consent-actions-v1');
-    assert.equal(body.trackingUntil, '2027-01-01');
+    assert.equal(body.timezone, 'UTC');
+    assert.equal(body.trackingUntil, undefined);
     assert.ok(database.operations.some(({ sql }) => /INSERT INTO consent_actions_daily/.test(sql)));
   }
 
@@ -338,7 +339,7 @@ test('consent-v1 records allowlisted cookie banner actions without storing ident
   assert.equal(spoofed.response.status, 403);
 });
 
-test('lossless summary endpoint reports all six sites and 2027-01-01 tracking horizon', async () => {
+test('D1 summary reports all six sites with no artificial date cutoff', async () => {
   const { response } = await invokeSources({
     method: 'GET',
     origin: 'https://teyfikgokdemir.com',
@@ -347,7 +348,8 @@ test('lossless summary endpoint reports all six sites and 2027-01-01 tracking ho
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.ok, true);
-  assert.equal(body.trackingUntil, '2027-01-01');
+  assert.equal(body.timezone, 'UTC');
+    assert.equal(body.trackingUntil, undefined);
   assert.equal(body.sites.length, 6);
   assert.ok(body.sites.every((s) => s.consent && typeof s.consent.accept === 'number' && typeof s.consent.reject === 'number' && typeof s.consent.dismiss === 'number'));
 });
@@ -462,5 +464,112 @@ test('analytics infrastructure contains no Olivon tracking or reporting targets'
   for (const file of files) {
     const source = await readFile(new URL(file, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /olivon(?:-agency|agency)?|olivon\.com\.tr|olivon\.agency/i, file);
+  }
+});
+
+test('bot score zero is unscored; only 1–29, verified bots and bot UAs are flagged', async () => {
+  for (const [score, verifiedBot, ua, expected] of [
+    [0, false, 'Mozilla/5.0', 0],
+    [1, false, 'Mozilla/5.0', 1],
+    [29, false, 'Mozilla/5.0', 1],
+    [30, false, 'Mozilla/5.0', 0],
+    [undefined, false, 'Mozilla/5.0', 0],
+    [0, true, 'Mozilla/5.0', 1],
+    [0, false, 'Googlebot', 1],
+  ]) {
+    const database = new FakeDatabase();
+    const request = new Request('https://cansu.teyfikgokdemir.com/api/sources', {
+      method: 'POST', headers: { origin: 'https://qctone.com', 'user-agent': ua },
+      body: JSON.stringify({ collector_version: '5', site: 'qctone', landing_path: '/' }),
+    });
+    Object.defineProperty(request, 'cf', { value: { country: 'TR', botManagement: { score, verifiedBot } } });
+    assert.equal((await onSourcesRequest({ request, env: { CANSU_ANALYTICS_DB: database } })).status, 202);
+    assert.equal(database.operations.find(op => op.sql.includes('INSERT INTO privacy_pageviews_daily')).params[3], expected);
+  }
+});
+
+test('report queries include post-2027 records and separate legacy QCTONE counts without double counting', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const sql = new DatabaseSync(':memory:');
+  sql.exec(`
+    CREATE TABLE privacy_pageviews_daily(site TEXT, day TEXT, path TEXT, is_bot INTEGER, views INTEGER);
+    CREATE TABLE qctone_cookieless_daily(day TEXT, path TEXT, views INTEGER);
+    INSERT INTO privacy_pageviews_daily VALUES ('qctone','2026-12-31','/',0,5),('qctone','2027-01-02','/',0,3),('qctone','2027-01-02','/',1,2);
+    INSERT INTO qctone_cookieless_daily VALUES ('2026-12-31','/',4);
+  `);
+  const adapter = { prepare(query) {
+    const statement = sql.prepare(query);
+    let params = [];
+    return { bind(...p) { params = p; return this; }, async run() { statement.run(...params); return { success:true }; }, async all() { return {results:statement.all(...params)}; }, async first() { return statement.get(...params); } };
+  } };
+  try {
+    Date.now = () => Date.parse('2027-01-02T12:00:00Z');
+    const result = await onSourcesRequest({ request: new Request('https://cansu.teyfikgokdemir.com/api/sources?version=summary&period=all&site=qctone'), env:{CANSU_ANALYTICS_DB:adapter} });
+    assert.equal(result.status,200);
+    const report = await result.json();
+    assert.equal(report.totals.humanViews, 8);
+    assert.equal(report.totals.allTimeHuman, 8);
+    assert.equal(report.totals.botViews, 2);
+    assert.equal(report.legacyQctoneViews, 4);
+    assert.equal(report.totals.totalViews, 10);
+  } finally { sql.close(); }
+});
+
+test('D1 query failure is not returned as a valid zero', async () => {
+  const database = { prepare() { throw new Error('fixture db unavailable'); } };
+  for (const query of ['version=summary&period=all','version=anonymous&period=today&site=qctone','version=v2&period=today&site=qctone']) {
+    const result = await onSourcesRequest({request:new Request('https://cansu.teyfikgokdemir.com/api/sources?'+query),env:{CANSU_ANALYTICS_DB:database}});
+    assert.equal(result.status,503);
+    assert.equal((await result.json()).ok,false);
+  }
+});
+
+test('conversion periods use 1, 7 and 30 UTC calendar dates, not 2, 8 and 31', async () => {
+  const { onRequest: onConversions } = await import('../functions/api/conversions.ts');
+  const database = new FakeDatabase();
+  Date.now = () => Date.parse('2026-12-18T12:00:00Z');
+  const result = await onConversions({ request:new Request('https://cansu.teyfikgokdemir.com/api/conversions'),env:{CANSU_ANALYTICS_DB:database} });
+  assert.equal(result.status,200);
+  assert.deepEqual(database.operations.filter(op => op.kind === 'all').map(op => op.params[0]), ['2026-12-18','2026-12-12','2026-11-19']);
+});
+
+test('overview only grades current main commit and sums complete hourly CF groups, not a daily total', async () => {
+  const { onRequestGet: onOverview } = await import('../functions/api/overview.ts');
+  const latestSha = 'current-main-commit-fixture';
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/commits?')) return Response.json([{sha:latestSha, commit:{message:'fixture'}}]);
+    if (url.includes('event=pull_request')) return Response.json({workflow_runs:[{name:'CI',event:'pull_request',head_branch:'feature',status:'completed',conclusion:'failure',head_sha:'pr-fixture'}]});
+    if (url.includes('/actions/runs?')) {
+      assert.match(url,/branch=main&event=push/);
+      const row = {event:'push',head_branch:'main',status:'completed',conclusion:'success',head_sha:latestSha};
+      return Response.json({workflow_runs:[
+        {...row,name:'Cloudflare Pages Build Verification'},
+        {...row,name:'Production Verification'},
+        {...row,name:'CI'},
+        {...row,name:'CI',head_sha:'old-main',conclusion:'failure'},
+      ]});
+    }
+    if (url.includes('api.cloudflare.com')) {
+      const variables = JSON.parse(init.body).variables;
+      assert.equal(Date.parse(variables.until)-Date.parse(variables.since),24*3600000-1);
+      return Response.json({data:{viewer:{zones:[{daily:[{sum:{requests:999,bytes:999}}], sevenDays:[{uniq:{uniques:2}},{uniq:{uniques:3}}],thirtyDays:[{uniq:{uniques:4}}],hourly:[
+        {dimensions:{datetime:'2026-12-17T11:00:00Z'},sum:{requests:6,bytes:40,cachedBytes:10},uniq:{uniques:2}},
+        {dimensions:{datetime:'2026-12-17T12:00:00Z'},sum:{requests:7,bytes:50,cachedBytes:5},uniq:{uniques:3}},
+      ]}]}}});
+    }
+    return new Response(null,{status:200});
+  };
+  const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',GITHUB_TOKEN:'fixture'}})).json();
+  assert.equal(data.sites.length,6);
+  for (const site of data.sites) {
+    assert.equal(site.github.workflow.production.name,'Production Verification');
+    assert.equal(site.github.workflow.production.conclusion,'success');
+    assert.equal(site.github.workflow.ci.conclusion,'success');
+    assert.equal(site.github.workflow.prCheck.conclusion,'failure');
+    assert.equal(site.cloudflare.last24h.requests,13);
+    assert.equal(site.cloudflare.last24h.bytes,90);
+    assert.equal(site.cloudflare.last24h.uniqueVisitors,5);
+    assert.deepEqual(site.cloudflare.sources,[]);
   }
 });

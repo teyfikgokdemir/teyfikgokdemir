@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const executablePath = [process.env.CANSU_CHROMIUM_PATH, '/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome','/usr/bin/google-chrome-stable'].find(path => path && existsSync(path));
+if (!executablePath) throw new Error('Chrome/Chromium executable not found');
+const base = 'https://cansu-fixture.invalid';
+const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone'];
+const time = '2026-12-18T10:00:00Z';
+const metric = {visits:4,visitors:3,pageviews:6,totaltime:12,bounces:1};
+const periods = {oneDay:metric,sevenDays:metric,thirtyDays:metric};
+const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate:null};
+const run = {conclusion:'success',status:'completed'};
+const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
+try {
+  for (const width of [390,1440]) {
+    const page = await browser.newPage({viewport:{width,height:950}});
+    const errors = [];
+    const calls = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base) return route.abort();
+      const key = url.searchParams.get('site');
+      const answer = (data,status=200) => route.fulfill({status,json:data});
+      if (url.pathname.startsWith('/api/')) {
+        calls.push(url.pathname+url.search);
+        if (url.pathname === '/api/clarity') return key === 'ctseg'
+          ? answer({ok:true,generatedAt:time,data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
+          : answer({ok:false,code:'rate_limited'},429);
+        if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
+        if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
+        if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10}}}))});
+        if (url.pathname === '/api/conversions') {
+          const events = {total:8,byType:{whatsapp_click:2,rfq_submit:3,purchase:3}};
+          return answer({ok:true,periods:{oneDay:events,sevenDays:events,thirtyDays:events}});
+        }
+        if (url.pathname === '/api/sources') {
+          const version = url.searchParams.get('version');
+          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[],legacyQctoneViews:4});
+          if (key === 'qctone') return answer({ok:false},503);
+          return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2}]}) : answer({ok:true,pageviews:7,botPageviews:2});
+        }
+        return answer({ok:false},404);
+      }
+      const path = url.pathname === '/cansu/' ? 'cansu/index.html' : url.pathname.replace(/^\//,'');
+      const type = {'.html':'text/html','.js':'text/javascript','.css':'text/css'}[extname(path)] || 'application/octet-stream';
+      try { return route.fulfill({status:200,contentType:type,body:await readFile(resolve('dist',path))}); }
+      catch { return route.fulfill({status:404}); }
+    });
+    await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
+    assert.equal(await page.locator('#pipe-google-action').textContent(),'KISMİ / HATA');
+    assert.equal(await page.locator('#pipe-clarity-badge').textContent(),'KISMİ');
+    assert.equal(await page.locator('#pipe-umami-badge').textContent(),'KISMİ');
+    assert.equal(calls.filter(call=>call.startsWith('/api/clarity')).length,6,'one shared export per site');
+    assert.match(await page.locator('#conversion-overview-detail').textContent(),/3 form\/RFQ girişimi · satış doğrulanmadı/);
+    assert.match(await page.locator('#d1-coverage-note').textContent(),/4 sınıflandırılmamış/);
+    assert.match(await page.locator('#attention-grid').textContent(),/GITHUB VERİSİ YOK/);
+    assert.match(await page.locator('tr[data-site="teyfikgokdemir"] td').nth(3).textContent(),/SAĞLIKLI/);
+    await page.locator('[data-tab="traffic"]').click();
+    const qctone = page.locator('#first-party-source-grid .source-panel').filter({hasText:'QCT One'});
+    assert.match(await qctone.textContent(),/— anonim görüntüleme/);
+    assert.match(await qctone.textContent(),/VERİ EKSİK/);
+    assert.match(await page.locator('#first-party-source-grid .source-panel').filter({hasText:'CTSEG'}).textContent(),/16 onaylı oturum/);
+    assert.match(await page.locator('#conversion-types').textContent(),/Satın alma bildirimi \(doğrulanmamış\)/);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('PASS Cansu partial-data dashboard at '+width+'px');
+  }
+} finally { await browser.close(); }

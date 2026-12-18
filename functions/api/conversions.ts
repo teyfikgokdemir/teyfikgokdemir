@@ -114,7 +114,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (request.method === 'GET') {
     const url = new URL(request.url);
     const site = clean(url.searchParams.get('site'), 40);
-    const siteFilter = site && SITES.has(site) ? site : null;
+    if (site && !SITES.has(site)) return json({ ok: false, error: 'Unknown site' }, 400, origin);
+    const siteFilter = site || null;
 
     const queryPeriod = async (since: string) => {
       const sql = siteFilter
@@ -138,9 +139,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     };
 
     const [oneDay, sevenDays, thirtyDays] = await Promise.all([
-      queryPeriod(dayString(1)),
-      queryPeriod(dayString(7)),
-      queryPeriod(dayString(30)),
+      queryPeriod(dayString(0)),
+      queryPeriod(dayString(6)),
+      queryPeriod(dayString(29)),
     ]);
 
     const summarize = (rows: Array<{ site: string; event_type: string; event_quality: string; count: number }>) => ({
@@ -164,6 +165,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       ok: true,
       generatedAt: new Date().toISOString(),
       site: siteFilter,
+      timezone: 'UTC',
       periods: {
         oneDay: summarize(oneDay),
         sevenDays: summarize(sevenDays),

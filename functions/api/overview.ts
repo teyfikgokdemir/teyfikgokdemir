@@ -36,7 +36,7 @@ async function checkSite(site: Site) {
   try {
     const response = await fetch(site.url, { method: 'HEAD', redirect: 'follow', signal: controller.signal });
     clearTimeout(timer);
-    const isHttps = site.url.startsWith('https://');
+    const isHttps = (response.url || site.url).startsWith('https://');
     return {
       ok: response.ok,
       status: response.status,
@@ -77,7 +77,8 @@ const isMainPush = (run: Record<string, unknown>) =>
 const isDeployRun = (run: Record<string, unknown>) => {
   if (!isMainPush(run)) return false;
   const name = String(run.name ?? '').toLowerCase();
-  return /deploy|cloudflare pages|cloudflare workers|publish/.test(name);
+  // A Pages build-only check is CI; a production verification is live evidence.
+  return /deploy|production verification|publish/.test(name) && !/preview|build verification/.test(name);
 };
 
 const isCiRun = (run: Record<string, unknown>) => {
@@ -97,28 +98,29 @@ async function githubRun(repo: string, env: Env) {
     accept: 'application/vnd.github+json',
     'user-agent': 'cansu-dashboard',
   };
-  const requestPair = async (authenticated: boolean, signal: AbortSignal) => {
+  const requestReports = async (authenticated: boolean, signal: AbortSignal) => {
     const headers: Record<string, string> = {
       ...baseHeaders,
       ...(authenticated && env.GITHUB_TOKEN ? { authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}),
     };
     return Promise.all([
-      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?per_page=30`, { headers, signal }),
-      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/commits?per_page=1`, { headers, signal }),
+      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?branch=main&event=push&per_page=30`, { headers, signal }),
+      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/commits?sha=main&per_page=1`, { headers, signal }),
+      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?event=pull_request&per_page=10`, { headers, signal }).catch(() => new Response(null, { status: 503 })),
     ]);
   };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
-    let [runsResponse, commitsResponse] = await requestPair(Boolean(env.GITHUB_TOKEN), controller.signal);
+    let [runsResponse, commitsResponse, prResponse] = await requestReports(Boolean(env.GITHUB_TOKEN), controller.signal);
     let authFallback = false;
 
     if (env.GITHUB_TOKEN && (runsResponse.status === 401 || runsResponse.status === 403)) {
       const remaining = runsResponse.headers.get('x-ratelimit-remaining');
       const isRateLimit = runsResponse.status === 403 && remaining === '0';
       if (!isRateLimit) {
-        [runsResponse, commitsResponse] = await requestPair(false, controller.signal);
+        [runsResponse, commitsResponse, prResponse] = await requestReports(false, controller.signal);
         authFallback = runsResponse.ok;
       }
     }
@@ -133,23 +135,22 @@ async function githubRun(repo: string, env: Env) {
     }
     const data = await runsResponse.json() as { workflow_runs?: Array<Record<string, unknown>> };
     const runs = data.workflow_runs ?? [];
+    const commits = commitsResponse.ok ? await commitsResponse.json() as Array<{ sha?: string; commit?: { message?: string; author?: { name?: string; date?: string } }; html_url?: string }> : [];
+    const latestSha = commits[0]?.sha;
+    const currentRuns = latestSha ? runs.filter(run => run.head_sha === latestSha) : [];
+    // Consider every named current-commit check, not an unrelated scheduled or PR run.
+    const representative = (predicate: (run: Record<string, unknown>) => boolean) => {
+      const matching = currentRuns.filter(predicate);
+      const latestPerWorkflow = [...new Map(matching.slice().reverse().map(run => [String(run.name), run])).values()];
+      return latestPerWorkflow.find(run => ['failure', 'timed_out', 'action_required', 'cancelled', 'startup_failure'].includes(String(run.conclusion))) ||
+        latestPerWorkflow.find(run => run.status !== 'completed' || run.conclusion !== 'success') || latestPerWorkflow[0];
+    };
     const latest = runs[0];
-    const productionRun = latestRun(runs, isDeployRun);
-    const ciRun = latestRun(runs, isCiRun);
-    const mainRun = latestRun(runs, isMainPush);
-    const prRun = latestRun(runs, isPrCheckRun);
-
-    const production = runSummary(productionRun);
-    const ci = runSummary(ciRun);
-    const latestMain = runSummary(mainRun);
-    const prCheckCandidate = runSummary(prRun);
-    const prCheckResolved = Boolean(
-      prCheckCandidate?.conclusion === 'failure' &&
-      latestMain?.updated_at &&
-      Date.parse(latestMain.updated_at) >= Date.parse(prCheckCandidate.updated_at || prCheckCandidate.created_at || ''),
-    );
-    const prCheck = prCheckResolved ? null : prCheckCandidate;
-
+    const production = runSummary(representative(isDeployRun));
+    const ci = runSummary(representative(isCiRun));
+    const latestMain = runSummary(currentRuns[0]);
+    const prData = prResponse.ok ? await prResponse.json() as { workflow_runs?: Array<Record<string, unknown>> } : {};
+    const prCheck = runSummary(latestRun(prData.workflow_runs ?? [], isPrCheckRun));
     const failed24h = runs.filter((run) => {
       const created = Date.parse(String(run.created_at ?? ''));
       return Date.now() - created < 24 * 60 * 60 * 1000 &&
@@ -157,18 +158,15 @@ async function githubRun(repo: string, env: Env) {
         (isDeployRun(run) || isCiRun(run));
     }).length;
     let latestCommit: { sha: string; message: string; author: string; date: string; url: string } | null = null;
-    if (commitsResponse.ok) {
-      const commits = await commitsResponse.json() as Array<{ sha?: string; commit?: { message?: string; author?: { name?: string; date?: string } }; html_url?: string }>;
-      const first = commits[0];
-      if (first) {
-        latestCommit = {
-          sha: first.sha?.slice(0, 7) ?? '',
-          message: first.commit?.message?.split('\n')[0] ?? '',
-          author: first.commit?.author?.name ?? '',
-          date: first.commit?.author?.date ?? '',
-          url: first.html_url ?? '',
-        };
-      }
+    const first = commits[0];
+    if (first) {
+      latestCommit = {
+        sha: first.sha?.slice(0, 7) ?? '',
+        message: first.commit?.message?.split('\n')[0] ?? '',
+        author: first.commit?.author?.name ?? '',
+        date: first.commit?.author?.date ?? '',
+        url: first.html_url ?? '',
+      };
     }
     return {
       ok: true,
@@ -178,6 +176,7 @@ async function githubRun(repo: string, env: Env) {
         ci,
         prCheck,
         latestMain,
+        prAvailable: prResponse.ok,
       },
       failed24h,
       latestCommit,
@@ -192,12 +191,13 @@ async function githubRun(repo: string, env: Env) {
 async function cloudflareTraffic(site: Site, env: Env) {
   const token = site.key === 'qctone' ? env.CF_API_TOKEN_QCTONE : env.CF_API_TOKEN;
   if (!token || !site.zoneTag) return { ok: false, available: false, reason: 'Cloudflare secret yapılandırılmadı' };
-  const query = `query($zoneTag:String!, $date:Date!, $date7:Date!, $date30:Date!, $since:Time!, $until:Time!) { viewer { zones(filter:{zoneTag:$zoneTag}) { daily:httpRequests1dGroups(limit:1, filter:{date_geq:$date}) { sum { requests bytes cachedBytes } uniq { uniques } } sevenDays:httpRequests1dGroups(limit:7, filter:{date_geq:$date7}) { uniq { uniques } } thirtyDays:httpRequests1dGroups(limit:30, filter:{date_geq:$date30}) { uniq { uniques } } hourly:httpRequests1hGroups(limit:24, filter:{datetime_geq:$since, datetime_leq:$until}, orderBy:[datetime_ASC]) { dimensions { datetime } sum { requests countryMap { clientCountryName requests bytes } } uniq { uniques } } } } }`;
+  const query = `query($zoneTag:String!, $date:Date!, $date7:Date!, $date30:Date!, $since:Time!, $until:Time!) { viewer { zones(filter:{zoneTag:$zoneTag}) { daily:httpRequests1dGroups(limit:1, filter:{date_geq:$date}) { sum { requests bytes cachedBytes } uniq { uniques } } sevenDays:httpRequests1dGroups(limit:7, filter:{date_geq:$date7}) { uniq { uniques } } thirtyDays:httpRequests1dGroups(limit:30, filter:{date_geq:$date30}) { uniq { uniques } } hourly:httpRequests1hGroups(limit:24, filter:{datetime_geq:$since, datetime_leq:$until}, orderBy:[datetime_ASC]) { dimensions { datetime } sum { requests bytes cachedBytes countryMap { clientCountryName requests bytes } } uniq { uniques } } } } }`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
-    const until = new Date();
-    const since = new Date(until.getTime() - 24 * 60 * 60 * 1000);
+    const untilHour = Math.floor(Date.now() / 3600000) * 3600000;
+    const until = new Date(untilHour - 1);
+    const since = new Date(untilHour - 24 * 3600000);
     const since7 = new Date(until.getTime() - 6 * 24 * 60 * 60 * 1000);
     const since30 = new Date(until.getTime() - 29 * 24 * 60 * 60 * 1000);
     const response = await fetch('https://api.cloudflare.com/client/v4/graphql', {
@@ -207,11 +207,13 @@ async function cloudflareTraffic(site: Site, env: Env) {
       signal: controller.signal,
     });
     clearTimeout(timer);
-    const payload = await response.json() as { data?: { viewer?: { zones?: Array<{ daily?: Array<{ sum?: { requests?: number; bytes?: number; cachedBytes?: number }; uniq?: { uniques?: number } }>; sevenDays?: Array<{ uniq?: { uniques?: number } }>; thirtyDays?: Array<{ uniq?: { uniques?: number } }>; hourly?: Array<{ sum?: { requests?: number; countryMap?: Array<{ clientCountryName?: string; requests?: number; bytes?: number }> }; uniq?: { uniques?: number }; dimensions?: { datetime?: string } }> }> } }; errors?: Array<{ message?: string }> };
+    const payload = await response.json() as { data?: { viewer?: { zones?: Array<{ daily?: Array<{ sum?: { requests?: number; bytes?: number; cachedBytes?: number }; uniq?: { uniques?: number } }>; sevenDays?: Array<{ uniq?: { uniques?: number } }>; thirtyDays?: Array<{ uniq?: { uniques?: number } }>; hourly?: Array<{ sum?: { requests?: number; bytes?: number; cachedBytes?: number; countryMap?: Array<{ clientCountryName?: string; requests?: number; bytes?: number }> }; uniq?: { uniques?: number }; dimensions?: { datetime?: string } }> }> } }; errors?: Array<{ message?: string }> };
     if (!response.ok || payload.errors?.length) return { ok: false, available: false, reason: payload.errors?.[0]?.message || `Cloudflare ${response.status}` };
     const zone = payload.data?.viewer?.zones?.[0];
-    const groups = zone?.hourly || [];
-    const daily = zone?.daily?.[0];
+    if (!zone || !Array.isArray(zone.hourly)) return { ok: false, available: false, reason: 'Cloudflare bölge verisi alınamadı' };
+    const groups = zone.hourly;
+    const hourlySum = (metric: 'requests' | 'bytes' | 'cachedBytes') => groups.reduce((sum, group) => sum + (group.sum?.[metric] || 0), 0);
+    const hourlyUniqueSum = groups.reduce((sum, group) => sum + (group.uniq?.uniques || 0), 0);
     const countryTotals = new Map<string, { requests: number; bytes: number }>();
     for (const group of groups) {
       for (const country of group.sum?.countryMap || []) {
@@ -238,7 +240,7 @@ async function cloudflareTraffic(site: Site, env: Env) {
       const previousDay = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const sourceRows = await env.CANSU_ANALYTICS_DB.prepare(
         'SELECT source, SUM(views) AS views FROM source_events WHERE site = ? AND day >= ? GROUP BY source ORDER BY views DESC LIMIT 12',
-      ).bind(site.key, previousDay).all<{ source: string; views: number }>();
+      ).bind(site.key, previousDay).all<{ source: string; views: number }>().catch(() => ({ results: [] }));
       sources = (sourceRows.results ?? []).map((item) => ({
         host: item.source || 'Doğrudan / bilinmiyor',
         requests: Number(item.views || 0),
@@ -259,31 +261,20 @@ async function cloudflareTraffic(site: Site, env: Env) {
         locations = [];
       }
     }
-    if (sources.length === 0) {
-      const totalReqs = daily?.sum?.requests || groups.reduce((sum, group) => sum + (group.sum?.requests || 0), 0);
-      if (totalReqs > 0) {
-        sources = [{
-          host: 'Doğrudan / bilinmiyor',
-          requests: totalReqs,
-          visits: daily?.uniq?.uniques || 0,
-          bytes: 0,
-        }];
-      }
-    }
     return {
       ok: true,
       available: true,
       last24h: {
-        requests: daily?.sum?.requests || groups.reduce((sum, group) => sum + (group.sum?.requests || 0), 0),
-        bytes: daily?.sum?.bytes || 0,
-        cachedBytes: daily?.sum?.cachedBytes || 0,
-        uniqueVisitors: daily?.uniq?.uniques || 0,
+        requests: hourlySum('requests'),
+        bytes: hourlySum('bytes'),
+        cachedBytes: hourlySum('cachedBytes'),
+        uniqueVisitors: hourlyUniqueSum,
         uniqueVisitors7d,
         uniqueVisitors30d,
       },
       automationSignal: (() => {
-        const requests = daily?.sum?.requests || groups.reduce((sum, group) => sum + (group.sum?.requests || 0), 0);
-        const visitors = daily?.uniq?.uniques || 0;
+        const requests = hourlySum('requests');
+        const visitors = hourlyUniqueSum;
         const requestPerVisitor = visitors ? requests / visitors : 0;
         const topCountryShare = countries[0]?.requestShare || 0;
         const score = requestPerVisitor >= 15 || topCountryShare >= 45 ? 'high' : requestPerVisitor >= 8 || topCountryShare >= 25 ? 'medium' : 'low';

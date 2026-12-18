@@ -707,7 +707,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 </div>
             </div>
             <div class="cmd-actions">
-                <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Kayıpsız İzleme · 01.01.2027</span>
+                <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Anonim D1 İzleme</span>
                 <span id="live-status" class="pill"><span class="pill-dot"></span> Canlı veriler yükleniyor...</span>
                 <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm verileri yenile">
                     <i class="fa-solid fa-arrows-rotate"></i> Yenile
@@ -719,7 +719,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="pipeline-strip" aria-label="Ölçüm servisleri bağlantı durumu">
             <div class="pipe-card">
                 <div class="pipe-card__left">
-                    <span class="pipe-card__label">1. Parti D1 · Kayıpsız</span>
+                    <span class="pipe-card__label">1. Parti D1</span>
                     <span id="pipe-d1-val" class="pipe-card__val num">Yükleniyor…</span>
                 </div>
                 <span id="pipe-d1-badge" class="badge badge--neutral">KONTROL</span>
@@ -756,7 +756,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
 
         <!-- Primary 6-Module Navigation -->
         <nav class="module-nav" aria-label="Cansu modülleri">
-            <button class="module-tab is-active" type="button" data-tab="overview"><i class="fa-solid fa-wave-square"></i> Kayıpsız Trafik</button>
+            <button class="module-tab is-active" type="button" data-tab="overview"><i class="fa-solid fa-wave-square"></i> 1. Parti Trafik</button>
             <button class="module-tab" type="button" data-tab="services"><i class="fa-solid fa-layer-group"></i> Ölçüm Servisleri</button>
             <button class="module-tab" type="button" data-tab="cloudflare"><i class="fa-solid fa-cloud"></i> Cloudflare &amp; Ülkeler</button>
             <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google"></i> SEO (GSC)</button>
@@ -767,14 +767,14 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <!-- MODULE 1: LOSSLESS FIRST-PARTY TELEMETRY + EXECUTIVE OVERVIEW -->
         <div id="stats-grid" data-dashboard-panel="overview" class="kpi-grid is-active-panel">
             <div class="kpi-card" style="--kpi-accent: #38bdf8;">
-                <p class="kpi-card__label">İnsan Görüntüleme (Kayıpsız)</p>
+                <p class="kpi-card__label">Bot Olarak İşaretlenmeyen Görüntüleme</p>
                 <h3 id="lossless-human-total" class="kpi-card__value">—</h3>
                 <p id="lossless-human-sub" class="kpi-card__sub">1. parti D1 · çerez onayından bağımsız</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #8b5cf6;">
-                <p class="kpi-card__label">Bot / Tarayıcı İsteği</p>
+                <p class="kpi-card__label">Bot Olarak İşaretlenen Görüntüleme</p>
                 <h3 id="lossless-bot-total" class="kpi-card__value">—</h3>
-                <p id="lossless-bot-sub" class="kpi-card__sub">İnsan trafiğinden ayrı filtrelenmiş</p>
+                <p id="lossless-bot-sub" class="kpi-card__sub">Bot sinyallerine göre sınıflandırılmış</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #10b981;">
                 <p class="kpi-card__label">Çerez Banner Kabul Oranı</p>
@@ -782,9 +782,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 <p id="lossless-consent-sub" class="kpi-card__sub">Kabul · Red · Kapatma takibi</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #f59e0b;">
-                <p class="kpi-card__label">Dönüşüm · 30 Gün</p>
+                <p class="kpi-card__label">İletişim Tıklamaları · 30 Gün</p>
                 <h3 id="conversion-overview" class="kpi-card__value">—</h3>
-                <p id="conversion-overview-detail" class="kpi-card__sub">Form · RFQ · WhatsApp olayları</p>
+                <p id="conversion-overview-detail" class="kpi-card__sub">Tıklama, form ve RFQ niyetleri; satış değil</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #34d399;">
                 <p class="kpi-card__label">Sistem &amp; Deploy Durumu</p>
@@ -796,18 +796,18 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="panel is-active-panel" data-dashboard-panel="overview">
             <div class="panel__head">
                 <div>
-                    <h2 class="panel__title">Kayıpsız 1. Parti Trafik &amp; Çerez Banner Analizi (01.01.2027'ye kadar)</h2>
-                    <p class="panel__desc">Çerez bannerında kabul, red veya kapatma seçilse dahi tüm 6 sitenin gerçek insan ve bot görüntülemeleri ile çerez karar oranları kayıpsız olarak Cloudflare D1'de tutulur.</p>
+                    <h2 class="panel__title">1. Parti Trafik &amp; Çerez Banner Analizi</h2>
+                    <p class="panel__desc">D1 anonim sayaç verisi (UTC günleri). Bot ayrımı tahminidir; sayaç bulunmayan, engellenen veya ulaşmayan istekler ölçülemez. GA4 ile birebir eşleşmesi beklenmez.</p>
                 </div>
                 <span id="lossless-sync-chip" class="source-chip">D1 · yükleniyor…</span>
             </div>
 
             <div class="controls-bar">
-                <div class="segmented" role="tablist" aria-label="Kayıpsız dönem seçimi">
+                <div class="segmented" role="tablist" aria-label="D1 dönem seçimi">
                     <button type="button" class="seg-btn" data-lossless-period="today">Bugün</button>
                     <button type="button" class="seg-btn is-active" data-lossless-period="7d">Son 7 Gün</button>
                     <button type="button" class="seg-btn" data-lossless-period="30d">Son 30 Gün</button>
-                    <button type="button" class="seg-btn" data-lossless-period="all">Tüm Dönem (→ 01.01.2027)</button>
+                    <button type="button" class="seg-btn" data-lossless-period="all">Saklanan Tüm Dönem</button>
                 </div>
                 <label class="ctrl-label">
                     Site Filtresi
@@ -826,10 +826,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <!-- Interactive Daily Trend Chart -->
             <div class="chart-wrap">
                 <div class="chart-legend">
-                    <strong style="color:var(--ink-1);font-size:.76rem;">Günlük Kayıpsız Trafik Eğrisi</strong>
+                    <strong style="color:var(--ink-1);font-size:.76rem;">Günlük 1. Parti Trafik Eğrisi</strong>
                     <div class="legend-items">
-                        <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span> İnsan Görüntüleme</span>
-                        <span class="legend-item"><span class="legend-swatch" style="background:#64748b;"></span> Bot / Tarayıcı</span>
+                        <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span> Bot işaretsiz görüntüleme</span>
+                        <span class="legend-item"><span class="legend-swatch" style="background:#64748b;"></span> Bot işaretli</span>
                     </div>
                 </div>
                 <div id="lossless-chart"><div class="country-empty">Grafik yükleniyor…</div></div>
@@ -837,15 +837,15 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
 
             <!-- 6-Site Lossless Matrix + Cookie Consent Breakdown -->
             <div class="table-wrap">
-                <table aria-label="6 site kayıpsız trafik ve çerez banner karar matrisi">
+                <table aria-label="6 site D1 trafik ve çerez banner karar matrisi">
                     <thead>
                         <tr>
                             <th>Site</th>
-                            <th class="th-num">İnsan</th>
+                            <th class="th-num">Bot işaretsiz</th>
                             <th class="th-num">Bot</th>
                             <th class="th-num">Toplam</th>
-                            <th class="th-num">Bugün (İnsan)</th>
-                            <th class="th-num">Kümülatif (→ 2027)</th>
+                            <th class="th-num">Bugün (bot işaretsiz)</th>
+                            <th class="th-num">Kümülatif (bot işaretsiz)</th>
                             <th class="th-num">Banner</th>
                             <th class="th-num">Kabul</th>
                             <th class="th-num">Red</th>
@@ -854,19 +854,20 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                         </tr>
                     </thead>
                     <tbody id="lossless-site-rows">
-                        <tr><td colspan="11" class="country-empty" style="text-align:center;">Kayıpsız D1 verileri yükleniyor…</td></tr>
+                        <tr><td colspan="11" class="country-empty" style="text-align:center;">D1 verileri yükleniyor…</td></tr>
                     </tbody>
                 </table>
             </div>
 
+            <p id="d1-coverage-note" class="source-panel__summary" style="margin:.65rem 0;">D1 ve GA4 farklı kapsama sahiptir; sıfır D1 kaydı, sıfır ziyaret anlamına gelmez.</p>
             <div class="split-2">
                 <div class="quality-card">
                     <div class="quality-card__head">
                         <div>
                             <div class="quality-card__name">Ülke Dağılımı · 1. Parti (Anonim)</div>
-                            <div class="source-panel__summary">Cloudflare ülke kodu bazlı anonim insan görüntülemeleri</div>
+                            <div class="source-panel__summary">Cloudflare ülke kodu bazlı anonim D1 görüntülemeleri</div>
                         </div>
-                        <span class="badge badge--good">CANLI</span>
+                        <span class="badge badge--neutral">D1</span>
                     </div>
                     <div id="lossless-countries"><div class="country-empty">Yükleniyor…</div></div>
                 </div>
@@ -874,7 +875,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     <div class="quality-card__head">
                         <div>
                             <div class="quality-card__name">En Çok Ziyaret Edilen Bölümler</div>
-                            <div class="source-panel__summary">Anonimleştirilmiş yol gruplarına göre insan/bot dağılımı</div>
+                            <div class="source-panel__summary">Anonim yol gruplarına göre bot işaretli / işaretsiz dağılım</div>
                         </div>
                         <span class="badge badge--neutral">TOP 12</span>
                     </div>
@@ -977,7 +978,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
             <div class="clarity-insight-grid">
                 <div><strong>Toplam oturum · 24s</strong><span id="clarity-sessions" class="num">—</span></div>
-                <div><strong>Toplam tekil ziyaretçi · 24s</strong><span id="clarity-visitors" class="num">—</span></div>
+                <div><strong>Site bazlı tekil ziyaretçi toplamı · 24s</strong><span id="clarity-visitors" class="num">—</span></div>
                 <div><strong>API durumu</strong><span id="clarity-api-status" style="font-size:.82rem;">Kontrol ediliyor</span></div>
             </div>
             <p id="clarity-api-updated" style="color:var(--ink-4);font-size:.68rem;margin:.65rem 0 0;">—</p>
@@ -994,7 +995,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
             <div id="umami-portfolio-summary" class="cards-auto" style="margin-bottom:.9rem;">
                 <div class="quality-card"><div class="quality-card__name">Oturumlar · 24s</div><strong id="umami-visits-1d" class="kpi-card__value" style="font-size:1.35rem;">—</strong></div>
-                <div class="quality-card"><div class="quality-card__name">Ziyaretçiler · 24s</div><strong id="umami-visitors-1d" class="kpi-card__value" style="font-size:1.35rem;">—</strong></div>
+                <div class="quality-card"><div class="quality-card__name">Site bazlı ziyaretçi toplamı · 24s</div><strong id="umami-visitors-1d" class="kpi-card__value" style="font-size:1.35rem;">—</strong></div>
                 <div class="quality-card"><div class="quality-card__name">Sayfa Görüntüleme · 24s</div><strong id="umami-pageviews-1d" class="kpi-card__value" style="font-size:1.35rem;">—</strong></div>
                 <div class="quality-card"><div class="quality-card__name">Oturumlar · 30g</div><strong id="umami-visits-30d" class="kpi-card__value" style="font-size:1.35rem;">—</strong></div>
             </div>
@@ -1007,7 +1008,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="panel" data-dashboard-panel="cloudflare">
             <div class="panel__head">
                 <div>
-                    <h2 class="panel__title">Cloudflare Edge · Ülke Dağılımı (24 Saat)</h2>
+                    <h2 class="panel__title">Cloudflare Edge · Ülke Dağılımı (Son 24 Tam Saat)</h2>
                     <p class="panel__desc">Cloudflare üzerinden geçen tüm HTTP isteklerinin ülke bazlı dağılımı (ilk 15 ülke ve bant genişliği).</p>
                 </div>
                 <span class="source-chip">Cloudflare GraphQL</span>
@@ -1018,10 +1019,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="panel" data-dashboard-panel="cloudflare">
             <div class="panel__head">
                 <div>
-                    <h2 class="panel__title">Cloudflare HTTP Yönlendirme Sinyalleri</h2>
-                    <p class="panel__desc">Son 24 saatte Cloudflare edge katmanında gözlenen üst yönlendiren alan adları.</p>
+                    <h2 class="panel__title">D1 Eski Yönlendirme Sinyalleri</h2>
+                    <p class="panel__desc">D1 eski kaynak sayacının bugün ve önceki UTC gündeki kayıtları; Cloudflare referrer raporu değildir.</p>
                 </div>
-                <span class="source-chip">Top 12 Referrer</span>
+                <span class="source-chip">D1 · Eski Kaynak</span>
             </div>
             <div id="source-grid" class="cards-auto"><div class="country-empty">Kaynak verileri yükleniyor…</div></div>
         </section>
@@ -1047,13 +1048,13 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="panel" data-dashboard-panel="traffic">
             <div class="panel__head">
                 <div>
-                    <h2 class="panel__title">Dönüşüm Olayları (Form · RFQ · WhatsApp · E-posta)</h2>
-                    <p class="panel__desc">6 sitenin tamamından (`www.` ve `qctone.com` dahil) D1 `conversion_events` tablosuna akan iş sonuçları.</p>
+                    <h2 class="panel__title">Etkileşim Olayları (Form · RFQ · WhatsApp · E-posta)</h2>
+                    <p class="panel__desc">D1'e ulaşan tıklamalar, form/RFQ girişimleri ve bildirilen olaylar. Başarılı gönderim, nitelikli müşteri veya satış doğrulaması değildir. Dönemler UTC takvim günleridir.</p>
                 </div>
                 <span class="source-chip">D1 · conversion_events</span>
             </div>
             <div class="cards-3" style="margin-bottom:.9rem;">
-                <div class="quality-card"><div class="quality-card__name">Son 24 saat</div><strong id="conv-1d" class="kpi-card__value" style="font-size:1.45rem;">—</strong></div>
+                <div class="quality-card"><div class="quality-card__name">Bugün (UTC)</div><strong id="conv-1d" class="kpi-card__value" style="font-size:1.45rem;">—</strong></div>
                 <div class="quality-card"><div class="quality-card__name">Son 7 gün</div><strong id="conv-7d" class="kpi-card__value" style="font-size:1.45rem;">—</strong></div>
                 <div class="quality-card"><div class="quality-card__name">Son 30 gün</div><strong id="conv-30d" class="kpi-card__value" style="font-size:1.45rem;">—</strong></div>
             </div>
@@ -1064,7 +1065,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">First-Party Oturum Kaynakları &amp; Anonim Sayaçlar</h2>
-                    <p class="panel__desc">Bugün için onaylı first-party oturum kaynakları ve çerez onayından bağımsız anonim toplu sayfa görüntülemeleri.</p>
+                    <p class="panel__desc">Bugün (UTC) için onaylı oturum kaynakları ve D1 kayıtlarına ulaşan anonim toplu sayfa görüntüleme. Veri yoksa sıfır yerine — gösterilir.</p>
                 </div>
                 <span class="source-chip">D1 · v2 + anonymous v5</span>
             </div>
@@ -1271,8 +1272,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         activateTab(window.location.hash.replace('#', '') || 'overview', false);
         window.addEventListener('hashchange', () => activateTab(window.location.hash.replace('#', '') || 'overview', false));
 
-        // 1. LOSSLESS FIRST-PARTY D1 TELEMETRY (THROUGH 2027-01-01)
+        // 1. FIRST-PARTY D1 TELEMETRY
         let activeLosslessPeriod = '7d';
+        let losslessRequestId = 0;
 
         const renderLosslessChart = (series) => {
             if (!losslessChart) return;
@@ -1307,10 +1309,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 : '').join('');
 
             const dots = series.map((d, i) =>
-                `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.humanViews).toFixed(1)}" r="3.4" fill="#38bdf8" stroke="#060911" stroke-width="1.5"><title>${escapeHtml(d.day)} · İnsan: ${formatNumber(d.humanViews)} · Bot: ${formatNumber(d.botViews)} · Kabul: ${formatNumber(d.accept)} · Red: ${formatNumber(d.reject)}</title></circle>`
+                `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.humanViews).toFixed(1)}" r="3.4" fill="#38bdf8" stroke="#060911" stroke-width="1.5"><title>${escapeHtml(d.day)} · Bot işaretsiz: ${formatNumber(d.humanViews)} · Bot: ${formatNumber(d.botViews)} · Kabul: ${formatNumber(d.accept)} · Red: ${formatNumber(d.reject)}</title></circle>`
             ).join('');
 
-            losslessChart.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Günlük kayıpsız insan ve bot trafik grafiği">
+            losslessChart.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Günlük D1 bot işaretli / işaretsiz trafik grafiği">
                 <defs>
                     <linearGradient id="humanAreaGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
@@ -1327,13 +1329,15 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         };
 
         async function loadLosslessSummary() {
+            const requestId = ++losslessRequestId;
             const site = losslessSiteFilter?.value || '';
             const qs = new URLSearchParams({ version: 'summary', period: activeLosslessPeriod });
             if (site) qs.set('site', site);
             try {
-                const res = await fetch(`/api/sources?${qs.toString()}`, { cache: 'no-store' });
+                const res = await fetch(`/api/sources?${qs.toString()}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                if (requestId !== losslessRequestId) return;
+                if (!res.ok || !data.ok || !data.totals || !Array.isArray(data.sites)) throw new Error('D1 raporu alınamadı');
 
                 const t = data.totals || {};
                 const c = t.consent || {};
@@ -1341,15 +1345,17 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const humanShare = totalAll > 0 ? ((numericValue(t.humanViews) / totalAll) * 100).toFixed(1) : '0.0';
 
                 if (losslessHumanTotal) losslessHumanTotal.textContent = formatNumber(numericValue(t.humanViews));
-                if (losslessHumanSub) losslessHumanSub.textContent = `Toplamın %${humanShare}'i · Tüm dönem (→ 2027): ${formatNumber(numericValue(t.allTimeHuman))}`;
+                if (losslessHumanSub) losslessHumanSub.textContent = `Toplamın %${humanShare}'i · Saklanan dönem: ${formatNumber(numericValue(t.allTimeHuman))}`;
                 if (losslessBotTotal) losslessBotTotal.textContent = formatNumber(numericValue(t.botViews));
                 if (losslessBotSub) losslessBotSub.textContent = `Tüm dönem bot: ${formatNumber(numericValue(t.allTimeBot))}`;
 
-                if (losslessConsentRate) losslessConsentRate.textContent = c.acceptRate !== null && c.acceptRate !== undefined ? `%${c.acceptRate}` : 'Takip aktif';
+                if (losslessConsentRate) losslessConsentRate.textContent = c.acceptRate !== null && c.acceptRate !== undefined ? `%${c.acceptRate}` : '—';
                 if (losslessConsentSub) losslessConsentSub.textContent = `Kabul ${formatNumber(numericValue(c.accept))} · Red ${formatNumber(numericValue(c.reject))} · Kapat/İhmal ${formatNumber(numericValue(c.dismiss) + numericValue(c.ignored))}`;
 
-                if (losslessSyncChip) losslessSyncChip.textContent = `D1 Kayıpsız · saklama ${data.retentionDays}g · hedef ${data.trackingUntil} · ${formatTime(data.generatedAt)}`;
-                setPipe('d1', `${formatNumber(numericValue(t.humanViews))} insan · ${formatNumber(numericValue(t.botViews))} bot`, 'KAYIPSIZ', 'good');
+                if (losslessSyncChip) losslessSyncChip.textContent = `D1 · UTC · saklama ${data.retentionDays}g · ${formatTime(data.generatedAt)}`;
+                setPipe('d1', `${formatNumber(numericValue(t.humanViews))} bot işaretsiz · ${formatNumber(numericValue(t.botViews))} bot`, 'VERİ VAR', 'good');
+                const coverageNote = document.getElementById('d1-coverage-note');
+                if (coverageNote) coverageNote.textContent = 'D1 ve GA4 farklı kapsama sahiptir; sıfır kayıt, sıfır ziyaret anlamına gelmez. QCTONE güncel ölçümünde GA4 ayrı raporlanır; D1 kaydı kapsamı eksik olabilir.' + (data.legacyQctoneViews ? ` QCTONE eski v4 sayacı: ${formatNumber(data.legacyQctoneViews)} sınıflandırılmamış görüntüleme (ayrı, v5 toplamına eklenmedi).` : '');
 
                 renderLosslessChart(data.dailySeries || []);
 
@@ -1381,7 +1387,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const countries = data.topCountries || [];
                 if (losslessCountries) {
                     if (!countries.length) {
-                        losslessCountries.innerHTML = '<div class="country-empty">Yeni anonim ülke sayacı az önce devreye alındı; ilk ziyaretlerle dolacak.</div>';
+                        losslessCountries.innerHTML = '<div class="country-empty">Seçili dönemde anonim ülke kaydı yok.</div>';
                     } else {
                         const maxC = Math.max(1, ...countries.map((x) => x.humanViews + x.botViews));
                         losslessCountries.innerHTML = countries.map((x) => {
@@ -1405,7 +1411,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     }
                 }
             } catch (err) {
-                if (losslessSyncChip) losslessSyncChip.textContent = `D1 hata: ${err?.message || 'erişilemedi'}`;
+                if (requestId !== losslessRequestId) return;
+                if (losslessSyncChip) losslessSyncChip.textContent = 'D1 erişim hatası';
+                for (const el of [losslessHumanTotal, losslessBotTotal, losslessConsentRate]) if (el) el.textContent = '—';
+                for (const el of [losslessHumanSub, losslessBotSub, losslessConsentSub]) if (el) el.textContent = 'Veri alınamadı';
+                if (losslessSiteRows) losslessSiteRows.innerHTML = '<tr><td colspan="11" class="country-empty">D1 raporu alınamadı.</td></tr>';
+                for (const el of [losslessChart, losslessCountries, losslessPaths]) if (el) el.innerHTML = '<div class="country-empty">D1 verisi alınamadı.</div>';
                 setPipe('d1', 'D1 erişim hatası', 'HATA', 'bad');
             }
         }
@@ -1436,12 +1447,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const h = site.health || {};
             const g = site.github || {};
             const traffic = site.cloudflare?.last24h;
-            const productionFailed = g.ok && g.workflow?.production?.conclusion === 'failure';
-            const ciFailed = g.ok && g.workflow?.ci?.conclusion === 'failure';
-            const prCheckFailed = g.ok && g.workflow?.prCheck?.conclusion === 'failure';
-            const healthFailed = !h.ok || h.ssl?.valid === false;
-            const status = healthFailed ? 'ERİŞİM SORUNU' : productionFailed ? 'DEPLOY HATASI' : ciFailed ? 'CI HATASI' : prCheckFailed ? 'PR HATASI' : !g.ok ? 'GITHUB YOK' : 'SAĞLIKLI';
-            const tone = healthFailed || productionFailed ? '#fb7185' : (ciFailed || prCheckFailed || !g.ok) ? '#fbbf24' : '#34d399';
+            const state = operationalStatus(site);
+            const status = state.label;
+            const tone = state.tone === 'bad' ? '#fb7185' : state.tone === 'warn' ? '#fbbf24' : '#34d399';
             const signal = site.cloudflare?.automationSignal;
             const sig = signalMeta(signal);
             const commitHtml = g.latestCommit ? `<div class="analytics-card__commit"><a href="${escapeHtml(g.latestCommit.url)}" target="_blank" rel="noreferrer">${escapeHtml(g.latestCommit.sha)}</a><span class="analytics-card__commit-msg" title="${escapeHtml(g.latestCommit.message)}">${escapeHtml(g.latestCommit.message)}</span></div>` : '';
@@ -1452,9 +1460,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 </div>
                 <div class="analytics-card__metrics">
                     <div class="analytics-metric"><span class="analytics-metric__label">HTTP istek · 24s</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.requests) : '—'}</strong></div>
-                    <div class="analytics-metric"><span class="analytics-metric__label">CF unique · 24s</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors) : '—'}</strong></div>
-                    <div class="analytics-metric analytics-metric--period"><span class="analytics-metric__label">CF unique · 7g</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors7d) : '—'}</strong></div>
-                    <div class="analytics-metric analytics-metric--period"><span class="analytics-metric__label">CF unique · 30g</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors30d) : '—'}</strong></div>
+                    <div class="analytics-metric"><span class="analytics-metric__label">CF saatlik tekil toplamı · 24s</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors) : '—'}</strong></div>
+                    <div class="analytics-metric analytics-metric--period"><span class="analytics-metric__label">CF günlük tekil toplamı · 7g</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors7d) : '—'}</strong></div>
+                    <div class="analytics-metric analytics-metric--period"><span class="analytics-metric__label">CF günlük tekil toplamı · 30g</span><strong class="analytics-metric__value">${traffic ? formatNumber(traffic.uniqueVisitors30d) : '—'}</strong></div>
                     <div class="analytics-metric"><span class="analytics-metric__label">Yanıt süresi</span><strong class="analytics-metric__value">${typeof h.ms === 'number' ? h.ms + ' ms' : '—'}</strong></div>
                     <div class="analytics-metric"><span class="analytics-metric__label">SSL / TLS</span><strong class="analytics-metric__value" style="color:${h.ssl?.valid ? '#34d399' : '#fb7185'}">${h.ssl?.valid ? 'Geçerli' : 'Sorun'}</strong></div>
                     <div class="analytics-metric"><span class="analytics-metric__label">Veri · 24s</span><strong class="analytics-metric__value">${traffic ? formatBytes(traffic.bytes) : '—'}</strong></div>
@@ -1465,16 +1473,21 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </article>`;
         };
 
+        const operationalStatus = site => {
+            const h = site.health || {}, g = site.github || {}, w = g.workflow || {};
+            if (!h.ok || h.ssl?.valid !== true) return { label: 'HTTP / SSL SORUNU', tone: 'bad', detail: `HTTP ${h.status || 'yanıt yok'}` };
+            if (!g.ok || !g.latestCommit) return { label: 'GITHUB VERİSİ YOK', tone: 'warn', detail: 'Ana dal doğrulanamadı' };
+            const failed = run => ['failure','timed_out','action_required','cancelled','startup_failure'].includes(run?.conclusion);
+            if (failed(w.production)) return { label: 'YAYIN KONTROLÜ HATALI', tone: 'bad', detail: formatTime(w.production.updated_at) };
+            if (failed(w.ci)) return { label: 'CI HATASI', tone: 'warn', detail: formatTime(w.ci.updated_at) };
+            if (!w.production || !w.ci) return { label: 'YAYIN / CI KANITI EKSİK', tone: 'warn', detail: 'Güncel ana dal için kontrol sonucu bulunamadı' };
+            if (w.production.conclusion !== 'success' || w.ci.conclusion !== 'success') return { label: 'KONTROL BEKLENİYOR', tone: 'warn', detail: 'Güncel ana dal işlemleri tamamlanmadı' };
+            return { label: 'SAĞLIKLI', tone: 'good', detail: 'HTTP, SSL ve güncel ana dal kontrolleri başarılı' };
+        };
         const renderAttention = (sites) => {
-            const issues = [];
-            for (const site of sites || []) {
-                if (!site.health?.ok) issues.push({ site: site.name, title: 'Site erişilemiyor', detail: `HTTP ${site.health?.status || 'yanıt yok'}`, tone: 'bad' });
-                else if (site.health?.ssl?.valid === false) issues.push({ site: site.name, title: 'SSL/TLS hatası', detail: site.health?.ssl?.error || 'Sertifika doğrulanamadı', tone: 'bad' });
-                if (site.github?.ok && site.github?.workflow?.production?.conclusion === 'failure') issues.push({ site: site.name, title: 'Production deploy başarısız', detail: formatTime(site.github?.workflow?.production?.updated_at), tone: 'bad' });
-                else if (site.github?.ok && site.github?.workflow?.ci?.conclusion === 'failure') issues.push({ site: site.name, title: 'CI başarısız', detail: formatTime(site.github?.workflow?.ci?.updated_at), tone: 'warn' });
-            }
+            const issues = (sites || []).map(site => ({ site: site.name, ...operationalStatus(site) })).filter(i => i.tone !== 'good').map(i => ({ ...i, title: i.label }));
             if (!issues.length) {
-                attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>6 sitenin tamamı HTTP 200, geçerli SSL ve sağlıklı deploy durumunda.</span></div>`;
+                attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>Altı sitenin HTTP/SSL ve güncel ana dal kontrolleri başarılı.</span></div>`;
                 return;
             }
             attentionGrid.innerHTML = issues.map((i) => `<div class="attention-card" style="border-color:${i.tone === 'bad' ? 'rgba(244,63,94,.4)' : 'rgba(245,158,11,.4)'}"><strong style="color:${i.tone === 'bad' ? '#fb7185' : '#fbbf24'}">${escapeHtml(i.site)} · ${escapeHtml(i.title)}</strong><span>${escapeHtml(i.detail)}</span></div>`).join('');
@@ -1486,12 +1499,13 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const res = await fetch('/api/overview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                const sites = sortOverviewSites(data.sites || []);
+                if (!Array.isArray(data.sites) || data.sites.length !== 6) throw new Error('Eksik portföy yanıtı');
+                const sites = sortOverviewSites(data.sites);
                 const cfActive = sites.filter((s) => s.cloudflare?.available).length;
                 const totalReqs = sites.reduce((sum, s) => sum + numericValue(s.cloudflare?.last24h?.requests), 0);
                 setPipe('cf', `${cfActive}/${sites.length} site · ${formatNumber(totalReqs)} istek/24s`, cfActive === sites.length ? 'CANLI' : 'KISMİ', cfActive === sites.length ? 'good' : 'warn');
 
-                const siteIssues = sites.filter((s) => !s.health?.ok || s.health?.ssl?.valid === false || s.github?.workflow?.production?.conclusion === 'failure').length;
+                const siteIssues = sites.filter(s => operationalStatus(s).tone !== 'good').length;
                 if (issueSummary) {
                     issueSummary.textContent = siteIssues ? `${siteIssues} Uyarı` : '0 Kritik';
                     issueSummary.style.color = siteIssues ? '#fbbf24' : '#34d399';
@@ -1520,8 +1534,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
 
                 if (sourceGrid) {
                     sourceGrid.innerHTML = sites.map((site) => {
-                        const rows = sortSources(site.cloudflare?.sources).slice(0, 8).map((item) => `<div class="source-row"><div><div class="source-row__host">${escapeHtml(item.host)}</div><div class="source-row__meta">${formatNumber(item.requests)} istek · ${formatBytes(item.bytes)}</div></div><strong class="source-row__value">${formatNumber(item.visits)}</strong></div>`).join('');
-                        return `<article class="source-panel"><div class="source-panel__head"><div><div class="source-panel__name">${escapeHtml(site.name)}</div><div class="source-panel__summary">Son 24 saat · Cloudflare HTTP kaynakları</div></div><span class="seo-panel__badge">TOP 8</span></div>${rows || '<div class="country-empty">Kaynak verisi yok</div>'}</article>`;
+                        const rows = sortSources(site.cloudflare?.sources).slice(0, 8).map((item) => `<div class="source-row"><div><div class="source-row__host">${escapeHtml(item.host)}</div><div class="source-row__meta">${formatNumber(item.requests)} eski sayaç kaydı</div></div><strong class="source-row__value">${formatNumber(item.visits)}</strong></div>`).join('');
+                        return `<article class="source-panel"><div class="source-panel__head"><div><div class="source-panel__name">${escapeHtml(site.name)}</div><div class="source-panel__summary">Bugün + önceki UTC gün · D1 eski kaynak</div></div><span class="seo-panel__badge">TOP 8</span></div>${rows || '<div class="country-empty">Kaynak verisi yok</div>'}</article>`;
                     }).join('');
                 }
 
@@ -1545,9 +1559,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     const row = depBody?.querySelector(`tr[data-site="${site.key}"]`);
                     if (!row) return;
                     const h = site.health || {};
-                    const g = site.github || {};
-                    const ok = h.ok && (!g.latest || g.latest.conclusion === 'success');
-                    row.cells[3].innerHTML = `${statusBadge(ok ? 'Sağlıklı' : 'Kontrol Gerekli', ok ? 'good' : 'bad')}<div style="color:#64748b;font-size:.66rem;margin-top:.25rem;">HTTP ${h.status || '—'} · ${h.ms ?? '—'} ms${h.ssl?.valid ? ' · SSL ✓' : ''}</div>`;
+                    const state = operationalStatus(site);
+                    row.cells[3].innerHTML = `${statusBadge(state.label, state.tone)}<div style="color:#64748b;font-size:.66rem;margin-top:.25rem;">HTTP ${h.status || '—'} · ${h.ms ?? '—'} ms${h.ssl?.valid ? ' · SSL ✓' : ''}</div>`;
                 });
 
                 const note = document.getElementById('data-source-note');
@@ -1557,7 +1570,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 setLiveState(`Canlı · ${formatTime(data.generatedAt)}`, '#34d399');
             } catch {
                 setPipe('cf', 'API erişilemedi', 'HATA', 'bad');
-                setLiveState('Bağlantı hatası', '#fb7185');
+                setLiveState('Bağlantı hatası · son durum doğrulanamadı', '#fb7185');
+                if (issueSummary) { issueSummary.textContent = '—'; issueSummary.style.color = '#fbbf24'; }
+                if (attentionGrid) attentionGrid.innerHTML = '<div class="country-empty">Sistem durumu doğrulanamadı.</div>';
             }
         }
 
@@ -1570,20 +1585,31 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             return `<div style="margin-top:.85rem;"><div style="color:#7dd3fc;font-size:.62rem;font-weight:780;text-transform:uppercase;letter-spacing:.05em;">${title}</div>${body ? `<table class="seo-table"><thead><tr><th>${type === 'query' ? 'Sorgu' : 'Sayfa'}</th><th>Tık.</th><th>Göst.</th><th>CTR</th><th>Konum</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="country-empty">Veri yok</div>'}</div>`;
         };
 
-        async function loadSeo() {
+        let googleState = { ga4: null, gsc: null };
+        function renderGooglePipe() {
             const gVal = document.getElementById('pipe-google-val');
             const gAct = document.getElementById('pipe-google-action');
+            const { ga4, gsc } = googleState;
+            if (gVal) gVal.textContent = `GA4 ${ga4 ? ga4.fresh + '/6' : '—'} · GSC ${gsc ? gsc.fresh + '/6' : '—'}`;
+            if (gAct) {
+                const complete = ga4?.fresh === 6 && gsc?.fresh === 6;
+                gAct.textContent = complete ? 'BAĞLI' : !ga4 || !gsc ? 'KONTROL' : 'KISMİ / HATA';
+                gAct.className = 'badge badge--' + (complete ? 'good' : 'warn');
+            }
+        }
+        window.addEventListener('cansu:ga4-status', event => { googleState.ga4 = event.detail; renderGooglePipe(); });
+        if (window.cansuGa4Status) { googleState.ga4 = window.cansuGa4Status; renderGooglePipe(); }
+
+        async function loadSeo() {
             try {
                 const res = await fetch('/api/gsc/seo', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 const data = await res.json();
-                if (!data.connected) {
-                    if (gVal) gVal.textContent = 'OAuth token süresi dolmuş';
-                    if (gAct) { gAct.textContent = 'BAĞLA ↗'; gAct.className = 'badge badge--warn'; }
-                    seoContent.innerHTML = `<div class="attention-card" style="border-color:rgba(245,158,11,.35)"><strong style="color:#fbbf24">Google OAuth bağlantısı yenilenmeli</strong><span>${escapeHtml(data.error || 'Search Console ve GA4 için tek tıkla yeniden yetkilendirme gerekir.')}</span><div style="margin-top:.85rem;display:flex;gap:.6rem;flex-wrap:wrap;"><a class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 + Search Console'u Yeniden Bağla</a></div></div>`;
+                if (!res.ok || !data.connected) {
+                    googleState.gsc = { fresh: 0 }; renderGooglePipe();
+                    seoContent.innerHTML = `<div class="attention-card" style="border-color:rgba(245,158,11,.35)"><strong style="color:#fbbf24">Search Console verisi alınamadı</strong><span>${escapeHtml(data.error || 'Google bağlantısı ve API erişimi kontrol edilmeli.')}</span><div style="margin-top:.85rem;display:flex;gap:.6rem;flex-wrap:wrap;"><a class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 + Search Console'u Yeniden Bağla</a></div></div>`;
                     return;
                 }
-                if (gVal) gVal.textContent = `${(data.sites || []).filter((s) => s.ok).length}/${(data.sites || []).length} mülk canlı`;
-                if (gAct) { gAct.textContent = 'CANLI'; gAct.className = 'badge badge--good'; }
+                googleState.gsc = { fresh: (data.sites || []).filter(s => s.ok).length }; renderGooglePipe();
                 const cards = (data.sites || []).map((site) => {
                     if (!site.ok) return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div></div><span class="badge badge--warn">VERİ YOK</span></div><div class="country-empty">${escapeHtml(site.error || 'Veri alınamadı')}</div></article>`;
                     const s7 = site.periods?.sevenDays || {}, s30 = site.periods?.thirtyDays || {};
@@ -1591,7 +1617,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 }).join('');
                 seoContent.innerHTML = `<div style="color:#64748b;font-size:.7rem;margin-bottom:.75rem;">Son GSC verisi: ${escapeHtml(data.dataThrough || '—')}</div><div class="seo-sites-grid">${cards}</div>`;
             } catch {
-                if (gVal) gVal.textContent = 'Erişim hatası';
+                googleState.gsc = { fresh: 0 }; renderGooglePipe();
                 seoContent.innerHTML = '<div class="country-empty">Search Console verisi şu anda alınamadı.</div>';
             }
         }
@@ -1603,24 +1629,25 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             window.dispatchEvent(new CustomEvent('cansu:umami', { detail: { data, cached: Boolean(options.cached) } }));
             const connected = (data?.sites || []).filter((s) => s.connected);
             const sum = (p, m) => connected.reduce((acc, s) => acc + numericValue(s.periods?.[p]?.[m]), 0);
-            if (umamiVisits1d) umamiVisits1d.textContent = formatNumber(sum('oneDay', 'visits'));
-            if (umamiVisitors1d) umamiVisitors1d.textContent = formatNumber(sum('oneDay', 'visitors'));
-            if (umamiPageviews1d) umamiPageviews1d.textContent = formatNumber(sum('oneDay', 'pageviews'));
-            if (umamiVisits30d) umamiVisits30d.textContent = formatNumber(sum('thirtyDays', 'visits'));
-            if (overviewUmamiVisits1d) overviewUmamiVisits1d.textContent = formatNumber(sum('oneDay', 'visits'));
-            if (overviewUmamiVisitors1d) overviewUmamiVisitors1d.textContent = formatNumber(sum('oneDay', 'visitors'));
-            if (overviewUmamiPageviews1d) overviewUmamiPageviews1d.textContent = formatNumber(sum('oneDay', 'pageviews'));
+            const displaySum = (p, m) => connected.length ? formatNumber(sum(p, m)) : '—';
+            if (umamiVisits1d) umamiVisits1d.textContent = displaySum('oneDay', 'visits');
+            if (umamiVisitors1d) umamiVisitors1d.textContent = displaySum('oneDay', 'visitors');
+            if (umamiPageviews1d) umamiPageviews1d.textContent = displaySum('oneDay', 'pageviews');
+            if (umamiVisits30d) umamiVisits30d.textContent = displaySum('thirtyDays', 'visits');
+            if (overviewUmamiVisits1d) overviewUmamiVisits1d.textContent = displaySum('oneDay', 'visits');
+            if (overviewUmamiVisitors1d) overviewUmamiVisitors1d.textContent = displaySum('oneDay', 'visitors');
+            if (overviewUmamiPageviews1d) overviewUmamiPageviews1d.textContent = displaySum('oneDay', 'pageviews');
 
-            const label = options.cached ? `Umami · önbellek (${connected.length}/6)` : `Umami · canlı (${connected.length}/6)`;
+            const label = options.cached ? `Umami · önbellek (${connected.length}/6)` : `Umami · ${connected.length === 6 ? 'bağlı' : 'kısmi'} (${connected.length}/6)`;
             if (umamiSourceChip) umamiSourceChip.textContent = label;
             if (overviewUmamiSourceChip) overviewUmamiSourceChip.textContent = label;
-            setPipe('umami', `${connected.length}/6 site · ${formatNumber(sum('oneDay', 'visits'))} oturum`, options.cached ? 'ÖNBELLEK' : 'CANLI', options.cached ? 'warn' : 'good');
+            setPipe('umami', `${connected.length}/6 site · ${displaySum('oneDay', 'visits')} oturum`, options.cached ? 'ÖNBELLEK' : connected.length === 6 ? 'BAĞLI' : connected.length ? 'KISMİ' : 'HATA', options.cached || connected.length !== 6 ? 'warn' : 'good');
 
             if (umamiSiteGrid) {
                 umamiSiteGrid.innerHTML = (data?.sites || []).map((s) => {
                     if (!s.connected) return `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(s.name)}</div>${statusBadge('VERİ YOK', 'warn')}</div><div class="quality-lines"><div class="quality-line"><span>Durum</span><strong>${escapeHtml(s.reason || 'Bağlantı yok')}</strong></div></div></article>`;
                     const d = s.periods?.oneDay || {}, m = s.periods?.thirtyDays || {};
-                    return `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(s.name)}</div>${statusBadge('CANLI', 'good')}</div><div class="quality-lines"><div class="quality-line"><span>Oturum · 24s</span><strong>${formatNumber(d.visits || 0)}</strong></div><div class="quality-line"><span>Ziyaretçi · 24s</span><strong>${formatNumber(d.visitors || 0)}</strong></div><div class="quality-line"><span>Görüntüleme · 24s</span><strong>${formatNumber(d.pageviews || 0)}</strong></div><div class="quality-line"><span>Oturum · 30g</span><strong>${formatNumber(m.visits || 0)}</strong></div></div></article>`;
+                    return `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(s.name)}</div>${statusBadge(options.cached ? 'ÖNBELLEK' : 'BAĞLI', options.cached ? 'warn' : 'good')}</div><div class="quality-lines"><div class="quality-line"><span>Oturum · 24s</span><strong>${formatNumber(d.visits || 0)}</strong></div><div class="quality-line"><span>Ziyaretçi · 24s</span><strong>${formatNumber(d.visitors || 0)}</strong></div><div class="quality-line"><span>Görüntüleme · 24s</span><strong>${formatNumber(d.pageviews || 0)}</strong></div><div class="quality-line"><span>Oturum · 30g</span><strong>${formatNumber(m.visits || 0)}</strong></div></div></article>`;
                 }).join('');
             }
         }
@@ -1631,7 +1658,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const raw = localStorage.getItem(UMAMI_CACHE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed?.data?.ok && parsed?.data?.configured) {
+                    if (parsed?.data?.ok && parsed?.data?.configured && Number.isFinite(parsed.savedAt) && Date.now() - parsed.savedAt >= 0 && Date.now() - parsed.savedAt < 60 * 60 * 1000) {
                         cachedData = parsed.data;
                         renderUmamiData(cachedData, { cached: true });
                     }
@@ -1652,25 +1679,18 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     setPipe('umami', 'Render zaman aşımı (502)', 'UYKUDA', 'bad');
                     if (umamiSourceChip) umamiSourceChip.textContent = `Umami · erişilemiyor (${reason})`;
                     if (overviewUmamiSourceChip) overviewUmamiSourceChip.textContent = `Umami · erişilemiyor (${reason})`;
-                    if (umamiSiteGrid) umamiSiteGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(244,63,94,.35)"><strong style="color:#fb7185">Umami sunucusu (Render) yanıt vermiyor</strong><span>${escapeHtml(reason)} · Kayıpsız 1. parti D1 sayacı etkilenmez ve tüm trafiği kaydetmeye devam eder.</span></div>`;
+                    if (umamiSiteGrid) umamiSiteGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(244,63,94,.35)"><strong style="color:#fb7185">Umami sunucusu (Render) yanıt vermiyor</strong><span>${escapeHtml(reason)} · D1 bağımsız bir ölçüm kaynağıdır.</span></div>`;
                 }
             }
         }
 
-        // 5. CLARITY PIPE PING (fast single check for top strip)
-        async function loadClarityPipe() {
-            try {
-                const res = await fetch('/api/clarity?numOfDays=1&site=ctseg', { signal: AbortSignal.timeout(12000) });
-                const data = await res.json();
-                if (res.ok && data.ok) {
-                    setPipe('clarity', 'API aktif · 6 proje', 'CANLI', 'good');
-                } else {
-                    setPipe('clarity', data.reason || 'Kısmi', 'UYARI', 'warn');
-                }
-            } catch {
-                setPipe('clarity', 'Yanıt alınamadı', 'HATA', 'bad');
-            }
+        // 5. CLARITY — shared six-project result published by portfolio script.
+        function renderClarityPipe(status) {
+            const connected = status?.connected || 0;
+            setPipe('clarity', `${connected}/6 proje · ${status?.generatedAt ? formatTime(status.generatedAt) : 'yanıt yok'}`, connected === 6 ? 'BAĞLI' : connected ? 'KISMİ' : 'HATA', connected === 6 ? 'good' : connected ? 'warn' : 'bad');
         }
+        window.addEventListener('cansu:clarity-status', event => renderClarityPipe(event.detail));
+        if (window.cansuClarityStatus) renderClarityPipe(window.cansuClarityStatus);
 
         // 6. FIRST-PARTY SOURCES & CONVERSIONS
         async function loadFirstPartySources() {
@@ -1681,17 +1701,18 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             try {
                 const results = await Promise.all(sites.map(async ([key, name]) => {
                     const [v2Res, anonRes] = await Promise.all([
-                        fetch('/api/sources?site=' + encodeURIComponent(key) + '&period=today&version=v2', { cache: 'no-store' }),
-                        fetch('/api/sources?site=' + encodeURIComponent(key) + '&period=today&version=anonymous', { cache: 'no-store' }),
+                        fetch('/api/sources?site=' + encodeURIComponent(key) + '&period=today&version=v2', { cache: 'no-store', signal: AbortSignal.timeout(15000) }).catch(() => new Response(null, { status: 503 })),
+                        fetch('/api/sources?site=' + encodeURIComponent(key) + '&period=today&version=anonymous', { cache: 'no-store', signal: AbortSignal.timeout(15000) }).catch(() => new Response(null, { status: 503 })),
                     ]);
-                    const [data, anonymous] = await Promise.all([v2Res.json(), anonRes.json()]);
-                    const total = (data.sources || []).reduce((sum, item) => sum + numericValue(item.views), 0);
-                    return { key, name, total, sources: data.sources || [], pageviews: numericValue(anonymous.pageviews), botPageviews: numericValue(anonymous.botPageviews) };
+                    const [data, anonymous] = await Promise.all([v2Res.json().catch(() => null), anonRes.json().catch(() => null)]);
+                    const sourceOk = v2Res.ok && data?.ok === true && Array.isArray(data.sources) && Number.isFinite(data.totalSessions);
+                    const anonymousOk = anonRes.ok && anonymous?.ok === true && Number.isFinite(anonymous.pageviews) && Number.isFinite(anonymous.botPageviews);
+                    return { key, name, sourceOk, anonymousOk, total: sourceOk ? data.totalSessions : null, sources: sourceOk ? data.sources : [], pageviews: anonymousOk ? anonymous.pageviews : null, botPageviews: anonymousOk ? anonymous.botPageviews : null };
                 }));
                 if (firstPartySourceGrid) {
                     firstPartySourceGrid.innerHTML = results.map((site) => {
                         const rows = site.sources.slice(0, 6).map((item) => `<div class="source-row"><div><div class="source-row__host">${escapeHtml(item.source || 'Bilinmiyor')}</div><div class="source-row__meta">first-party oturum</div></div><strong class="source-row__value">${formatNumber(numericValue(item.views))}</strong></div>`).join('');
-                        return `<article class="source-panel"><div class="source-panel__head"><div><div class="source-panel__name">${escapeHtml(site.name)}</div><div class="source-panel__summary">Bugün · ${formatNumber(site.pageviews)} anonim toplu sayfa görüntüleme · ${formatNumber(site.botPageviews)} bot · ${formatNumber(site.total)} onaylı oturum</div></div><span class="badge badge--good">D1</span></div>${rows || '<div class="country-empty">Bugün onaylı oturum kaynağı yok; anonim sayaç yukarıda kayıtlı.</div>'}</article>`;
+                        return `<article class="source-panel"><div class="source-panel__head"><div><div class="source-panel__name">${escapeHtml(site.name)}</div><div class="source-panel__summary">Bugün (UTC) · ${site.anonymousOk ? formatNumber(site.pageviews) : '—'} anonim görüntüleme · ${site.anonymousOk ? formatNumber(site.botPageviews) : '—'} bot · ${site.sourceOk ? formatNumber(site.total) : '—'} onaylı oturum</div></div>${statusBadge(site.sourceOk && site.anonymousOk ? 'D1' : 'VERİ EKSİK', site.sourceOk && site.anonymousOk ? 'good' : 'warn')}</div>${rows || '<div class="country-empty">' + (site.sourceOk ? 'Bugün onaylı oturum kaynağı yok.' : 'Oturum kaynağı alınamadı.') + '</div>'}</article>`;
                     }).join('');
                 }
             } catch {
@@ -1700,30 +1721,34 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         }
 
         const conversionLabels = {
-            form_submit: 'Form gönderimi', rfq_submit: 'RFQ / teklif', whatsapp_click: 'WhatsApp tıklaması',
+            form_submit: 'Form gönderim girişimi', rfq_submit: 'RFQ / teklif girişimi', whatsapp_click: 'WhatsApp tıklaması',
             telegram_click: 'Telegram tıklaması', phone_click: 'Telefon tıklaması', email_click: 'E-posta tıklaması',
-            purchase: 'Satın alma', lead: 'Nitelikli lead',
+            purchase: 'Satın alma bildirimi (doğrulanmamış)', lead: 'Lead bildirimi (doğrulanmamış)',
         };
 
         async function loadConversions() {
             try {
-                const res = await fetch('/api/conversions', { cache: 'no-store' });
+                const res = await fetch('/api/conversions', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error('conversion API failed');
+                if (!res.ok || !data.ok || !['oneDay','sevenDays','thirtyDays'].every(p => Number.isFinite(data.periods?.[p]?.total))) throw new Error('conversion API failed');
                 if (conv1d) conv1d.textContent = formatNumber(numericValue(data.periods?.oneDay?.total));
                 if (conv7d) conv7d.textContent = formatNumber(numericValue(data.periods?.sevenDays?.total));
                 if (conv30d) conv30d.textContent = formatNumber(numericValue(data.periods?.thirtyDays?.total));
-                if (conversionOverview) conversionOverview.textContent = formatNumber(numericValue(data.periods?.thirtyDays?.total));
                 const totals = data.periods?.thirtyDays?.byType || {};
+                const clicks = ['whatsapp_click','telegram_click','phone_click','email_click'].reduce((sum,type) => sum + numericValue(totals[type]),0);
+                const attempts = numericValue(totals.form_submit) + numericValue(totals.rfq_submit);
+                if (conversionOverview) conversionOverview.textContent = formatNumber(clicks);
                 const byType = Object.entries(totals).sort((a, b) => numericValue(b[1]) - numericValue(a[1]));
-                if (conversionOverviewDetail) conversionOverviewDetail.textContent = `${formatNumber(numericValue(data.periods?.thirtyDays?.byQuality?.browser))} tarayıcı · ${formatNumber(numericValue(data.periods?.thirtyDays?.byQuality?.server))} sunucu olayı`;
+                if (conversionOverviewDetail) conversionOverviewDetail.textContent = `${formatNumber(attempts)} form/RFQ girişimi · satış doğrulanmadı`;
                 if (conversionTypes) {
                     conversionTypes.innerHTML = byType.length
                         ? byType.map(([type, count]) => `<div class="attention-card"><strong>${escapeHtml(conversionLabels[type] || type)}</strong><span>${formatNumber(numericValue(count))} olay · son 30 gün</span></div>`).join('')
-                        : '<div class="attention-card"><strong>Henüz dönüşüm olayı kaydedilmedi</strong><span>CORS (www. + qctone.com) düzeltildi; onaylı form/CTA olayları burada toplanacak.</span></div>';
+                        : '<div class="attention-card"><strong>Henüz etkileşim olayı kaydedilmedi</strong><span>Yalnızca D1 kayıtlarına ulaşan olaylar gösterilir.</span></div>';
                 }
             } catch {
-                if (conversionOverview) conversionOverview.textContent = '—';
+                for (const el of [conversionOverview, conv1d, conv7d, conv30d]) if (el) el.textContent = '—';
+                if (conversionOverviewDetail) conversionOverviewDetail.textContent = 'Olay verisi alınamadı';
+                if (conversionTypes) conversionTypes.innerHTML = '<div class="country-empty">Olay verisi alınamadı.</div>';
             }
         }
 
@@ -1732,7 +1757,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             loadOverview();
             loadSeo();
             loadUmami();
-            loadClarityPipe();
+            window.dispatchEvent(new CustomEvent('cansu:refresh-ga4'));
             loadFirstPartySources();
             loadConversions();
         };
