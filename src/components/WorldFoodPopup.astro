@@ -1,0 +1,126 @@
+---
+interface Props {
+  locale: 'tr' | 'en';
+}
+
+const { locale } = Astro.props;
+const copy = locale === 'tr' ? {
+  date: '18 Aralık 2026 · Fuar notu',
+  title: 'WorldFood İstanbul’dan bir fuar notu',
+  body: '18 Aralık’ta WorldFood İstanbul’u ziyaret ettim. Kuru meyve ve kuruyemişte üreticilerin ürünlerini yerinde görmek, katalogdan anlaşılmayan farkları ortaya çıkarıyor. Benim için fuarın en değerli yanı da bu: Ürünü görmek ve üreten kişiyle doğrudan konuşabilmek.',
+  image: 'Teyfik Gökdemir’in WorldFood İstanbul ziyaretçi kartı',
+  close: 'Fuar notunu kapat',
+} : {
+  date: '18 December 2026 · Field note',
+  title: 'A field note from WorldFood Istanbul',
+  body: 'I visited WorldFood Istanbul on 18 December. Seeing producers’ dried fruit and nuts in person reveals differences you can’t pick up from a catalogue. That’s the most valuable part of the fair for me: seeing the product and speaking directly with the people who make it.',
+  image: 'Teyfik Gökdemir’s visitor badge for WorldFood Istanbul',
+  close: 'Close the field note',
+};
+---
+
+<aside class="worldfood-note" data-worldfood-popup hidden aria-labelledby="worldfood-note-title">
+  <button type="button" data-worldfood-close aria-label={copy.close}>×</button>
+  <div class="worldfood-frame">
+    <img data-worldfood-image data-src="/images/worldfood-istanbul-2026.jpg" alt={copy.image} width="1080" height="1440" decoding="async" />
+  </div>
+  <div class="worldfood-copy">
+    <p class="worldfood-date">{copy.date}</p>
+    <h2 id="worldfood-note-title">{copy.title}</h2>
+    <p>{copy.body}</p>
+  </div>
+</aside>
+
+<script is:inline>
+  (() => {
+    const popup = document.querySelector('[data-worldfood-popup]');
+    if (!popup) return;
+    const expiry = Date.parse('2027-01-01T00:00:00+03:00');
+    const key = 'tg-worldfood-istanbul-2026-seen';
+    let seen = false;
+    try { seen = sessionStorage.getItem(key) === '1'; } catch {}
+    if (seen || Date.now() >= expiry) return;
+
+    const banner = document.querySelector('[data-cookie-banner]');
+    const image = popup.querySelector('[data-worldfood-image]');
+    const button = popup.querySelector('[data-worldfood-close]');
+    const close = () => { popup.hidden = true; };
+    const update = () => {
+      if (banner && !banner.hidden) {
+        close();
+        return;
+      }
+      if (seen || Date.now() >= expiry) return;
+
+      seen = true;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+      if (image) image.src = image.dataset.src;
+      popup.hidden = false;
+      window.setTimeout(close, expiry - Date.now());
+    };
+
+    button?.addEventListener('click', close);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !popup.hidden) close();
+    });
+    if (banner) {
+      new MutationObserver(update).observe(banner, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    window.addEventListener('load', update, { once: true });
+    if (document.readyState === 'complete') update();
+    window.addEventListener('pageshow', () => { if (Date.now() >= expiry) close(); });
+  })();
+</script>
+
+<style>
+  .worldfood-note {
+    position: fixed;
+    inset-inline-end: clamp(.75rem, 3vw, 2rem);
+    inset-block-end: clamp(.75rem, 3vw, 2rem);
+    z-index: 100;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(5.25rem, 8.25rem) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    width: min(31rem, calc(100% - 1.5rem));
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid #5b5041;
+    border-radius: 1.25rem;
+    background: #111116;
+    color: #f4f1ec;
+    box-shadow: 0 1.25rem 3.5rem #0008;
+    text-align: start;
+  }
+
+  .worldfood-note[hidden] { display: none; }
+  .worldfood-frame { min-width: 0; }
+  .worldfood-frame img { display: block; width: 100%; height: auto; border-radius: .7rem; }
+  .worldfood-copy { padding-block-start: 1.6rem; }
+  .worldfood-copy h2 { margin: .3rem 0 .5rem; font-size: clamp(1.08rem, 3.6vw, 1.38rem); color: #f4f1ec; line-height: 1.24; }
+  .worldfood-copy p { margin: 0; font-size: .82rem; line-height: 1.5; color: #d5d1cb; }
+  .worldfood-copy .worldfood-date { color: #dfbf84; font-size: .68rem; font-weight: 700; letter-spacing: .04em; }
+  .worldfood-note button {
+    position: absolute;
+    inset-block-start: .3rem;
+    inset-inline-end: .4rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #f4f1ec;
+    font: 1.6rem/1 sans-serif;
+    cursor: pointer;
+  }
+  .worldfood-note button:hover { background: #ffffff14; }
+  .worldfood-note button:focus-visible { outline: 2px solid #dfbf84; outline-offset: -3px; }
+  @media (max-width: 480px) {
+    .worldfood-note { grid-template-columns: minmax(4.5rem, 6rem) minmax(0, 1fr); gap: .75rem; }
+  }
+</style>
