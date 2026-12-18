@@ -1,5 +1,5 @@
 ---
-const title = 'Cansu Operations Center';
+const title = 'Cansu Operations Center — Executive Intelligence';
 const description = 'Kaynak bazlı web operasyon, trafik, SEO ve deployment merkezi';
 const canonical = 'https://cansu.teyfikgokdemir.com/';
 ---
@@ -693,30 +693,186 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { transition: none !important; animation: none !important; }
         }
+        /* Executive workspace: neutral surfaces, compact navigation, semantic status colours. */
+        :root {
+            --bg-0: #0b0e15; --bg-1: #10151f; --bg-2: #151b27; --bg-3: #1c2534;
+            --line-subtle: #242c3b; --line-strong: #394455;
+            --ink-1: #f4f6fa; --ink-2: #d3dae5; --ink-3: #a9b5c6; --ink-4: #92a1b6;
+            --cyan: #65b9f4; --cyan-dim: #172d41;
+            --radius-xl: 12px; --radius-lg: 10px; --radius-md: 7px; --radius-sm: 5px;
+            --shadow-card: none;
+        }
+        body { background: var(--bg-0); font-size: 14px; }
+        .shell { max-width: none; margin: 0; padding: 0; display: grid; grid-template-columns: 242px minmax(0,1fr); align-items: start; min-height: 100vh; }
+        .workspace-sidebar { min-width: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: 1px solid var(--line-subtle); background: #0f141d; padding: 23px 15px 20px; scrollbar-width: thin; }
+        .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 7px 26px; }
+        .cmd-mark { width: 39px; height: 39px; border-radius: 9px; border: 1px solid #3b4a62; background: #202c40; box-shadow: none; font-size: 20px; color: #e6eef9; }
+        .sidebar-brand__name { font-size: 23px; font-weight: 750; letter-spacing: -.055em; line-height: 1.08; }
+        .sidebar-brand__sub { color: var(--ink-3); margin-top: 4px; font-size: 9.5px; line-height: 1.4; }
+        .module-nav { position: static; display: flex; flex-direction: column; gap: 3px; background: transparent; padding: 0; border: 0; border-radius: 0; margin: 0 0 24px; box-shadow: none; backdrop-filter: none; }
+        .module-tab { position: relative; justify-content: flex-start; text-align: left; min-height: 42px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); border: 1px solid transparent; border-radius: 7px; }
+        .module-tab i { display: none; }
+        .module-tab.is-active { color: #ecf4ff; background: #1b2a3e; border-color: #314661; box-shadow: none; }
+        .module-tab.is-active::before { content: ""; position: absolute; inset: 9px auto 9px 0; width: 3px; border-radius: 0 2px 2px 0; background: #6bbcff; }
+        .module-tab:hover { background: #1a2433; }
+        .sidebar-services { border-top: 1px solid var(--line-subtle); padding: 17px 3px 0; }
+        .sidebar-label { margin: 0 4px 10px; color: var(--ink-3); font-size: 11px; font-weight: 650; }
+        .pipeline-strip { display: flex; flex-direction: column; gap: 0; margin: 0; }
+        .pipe-card { position: relative; min-width: 0; padding: 11px 4px; border: 0; border-bottom: 1px solid #252e3b; border-radius: 0; background: transparent; gap: 5px; align-items: start; display: grid; grid-template-columns: minmax(0,1fr) auto; }
+        .pipe-card:last-child { border-bottom: 0; }
+        .pipe-card__label { font-size: 10px; letter-spacing: 0; font-weight: 650; text-transform: none; color: #a9b5c6; line-height: 1.45; }
+        .pipe-card__val { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: unset; font-size: 11px; line-height: 1.5; font-weight: 610; margin-top: 3px; color: #e1e6ef; }
+        .pipe-card .badge { font-size: 8px; padding: 3px 5px; border-radius: 4px; margin-top: 1px; }
+        .workspace-main { min-width: 0; width: 100%; max-width: 1650px; padding: 29px clamp(20px,3vw,42px) 48px; margin: 0 auto; }
+        .cmd-header { display: flex; align-items: flex-start; gap: 17px; padding: 0; margin: 0 0 22px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+        .cmd-brand { flex: 1 1 340px; }
+        .workspace-context { color: var(--ink-3); font-size: 11px; font-weight: 600; margin: 0 0 8px; } .workspace-context span { color: #68778c; margin: 0 5px; }
+        .cmd-title { font-size: clamp(25px,2.2vw,32px); font-weight: 730; letter-spacing: -.045em; line-height: 1.1; }
+        .cmd-sub { font-size: 12px; color: var(--ink-3); margin-top: 7px; }
+        .cmd-actions { justify-content: flex-end; align-self: center; gap: 8px; }
+        .pill { padding: 7px 9px; border-radius: 6px; font-size: 10px; gap: 6px; font-weight: 600; background: #141c28; }
+        .pill--window { color: #c7d6e9; background: #141c28; border-color: #344155; }
+        .pill-dot { box-shadow: none; height: 6px; width: 6px; }
+        .btn, .seo-connect { font-size: 12px; background: #192230; border-color: #364459; border-radius: 7px; box-shadow: none; }
+        .btn--primary { background: #d7e8fc; color: #132339; border-color: #d7e8fc; font-weight: 720; }
+        .btn:hover, .seo-connect:hover { background: #26364b; color: #f1f7ff; border-color: #667c99; transform: none; }
+        .kpi-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+        .kpi-card { background: #121824; border: 1px solid var(--line-subtle); padding: 13px 14px 14px; box-shadow: none; border-radius: 10px; display: flex; flex-direction: column; }
+        .kpi-card::before { display: none; }
+        .kpi-card__label { margin: 0; font-size: 11px; text-transform: none; font-weight: 640; color: var(--ink-3); letter-spacing: 0; min-height: 30px; line-height: 1.4; }
+        .kpi-card__value { font-size: clamp(25px,2.2vw,33px); font-weight: 690; letter-spacing: -.045em; line-height: 1.1; margin: 5px 0 8px; }
+        .kpi-card__sub { margin: auto 0 0; font-size: 10.5px; line-height: 1.42; color: var(--ink-3); }
+        #ops-issue-summary { font-size: clamp(21px,1.9vw,29px); }
+        .panel { border: 1px solid var(--line-subtle); border-radius: 12px; background: #101620; box-shadow: none; padding: 19px; margin-bottom: 14px; }
+        .panel__head { margin-bottom: 13px; gap: 10px; }
+        .panel__title { font-size: 17px; font-weight: 690; letter-spacing: -.025em; }
+        .panel__desc { font-size: 11.5px; line-height: 1.55; color: var(--ink-3); margin-top: 5px; }
+        .source-chip { font-size: 10px; background: #151e2b; border: 1px solid #2b3749; border-radius: 5px; color: var(--ink-2); padding: 5px 7px; }
+        .controls-bar { gap: 9px; margin-bottom: 13px; }
+        .segmented,.source-tabs { background: #0c111a; border-color: #2c3646; border-radius: 7px; padding: 3px; gap: 3px; flex-wrap: wrap; max-width: 100%; }
+        .seg-btn,.source-tab { font-weight: 600; font-size: 12px; padding: 6px 11px; border-radius: 5px; }
+        .seg-btn.is-active,.source-tab.is-active { color: #f0f5fd; background: #243449; box-shadow: inset 0 0 0 1px #3e5876; }
+        select.ctrl-select { background: #131c29; border: 1px solid #344258; border-radius: 7px; font-size: 12px; }
+        label.ctrl-label { font-size: 12px; color: var(--ink-2); }
+        .chart-wrap { padding: 12px 12px 8px; margin-bottom: 17px; background: #0d131d; border-radius: 8px; border-color: #273445; }
+        .chart-legend { margin-bottom: 6px; font-size: 11px; color: var(--ink-2); }
+        .chart-legend strong { font-size: 12px !important; font-weight: 650; }
+        .chart-svg { height: 180px; overflow: visible; }
+        .matrix-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 5px 0 9px; }
+        .matrix-head h3 { margin: 0; font-size: 14px; letter-spacing: -.02em; font-weight: 680; }
+        .matrix-head p { color: var(--ink-3); margin: 0; font-size: 10.5px; }
+        .table-wrap { border-color: #293445; border-radius: 8px; background: #101620; scrollbar-width: thin; }
+        table th { background: #192231; color: #aab8ca; text-transform: none; font-size: 10.5px; letter-spacing: 0; font-weight: 650; }
+        th,td { padding: 10px 12px; font-size: 12px; border-bottom: 1px solid #27303e; }
+        td { color: #dce3ee; }
+        tbody tr:hover { background: #172232; }
+        .matrix-wrap th { white-space: normal; line-height: 1.25; }
+        .matrix-wrap th,.matrix-wrap td { padding: 8px 7px; }
+        .matrix-wrap td { font-size: 11.5px; }
+        .matrix-wrap th:first-child,.matrix-wrap td:first-child { position: sticky; left: 0; text-align: left; z-index: 1; }
+        .matrix-wrap th:first-child { background: #192231; }
+        .matrix-wrap td:first-child { background: #101620; white-space: nowrap; }
+        .matrix-wrap tbody tr:hover td:first-child { background: #172232; }
+        .matrix-wrap table { min-width: 790px; }
+        .badge,.status-pill { border-radius: 5px; letter-spacing: 0; font-size: 9px; font-weight: 680; padding: 3px 6px; }
+        .badge--good,.status-pill--good { color: #6bdbac; background: #153124; border-color: #27543e; }
+        .badge--warn,.status-pill--warn { color: #efc373; background: #352b18; border-color: #5c4929; }
+        .badge--bad { color: #ff9aab; background: #391f2a; border-color: #633445; }
+        .quality-card,.analytics-card,.source-panel,.country-panel,.seo-site { background: #121a26; border-color: #2b3747; border-radius: 9px; box-shadow: none; }
+        .quality-card:hover,.analytics-card:hover,.country-panel:hover { transform: none; border-color: #42546b; }
+        .quality-card__name,.analytics-card__name,.source-panel__name,.country-panel__name,.seo-site__name { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 680; }
+        .source-panel__summary,.country-panel__summary,.seo-site__property { color: var(--ink-3); font-size: 11px; line-height: 1.5; }
+        .quality-line,.analytics-metric,.seo-period,.clarity-insight-grid>div,.attention-card { background: #101620; border-color: #2a3545; box-shadow: none; }
+        .quality-line { color: var(--ink-2); font-size: 11.5px; }
+        .analytics-metric__label,.analytics-metric__hint,.analytics-card__check,.analytics-card__footer,.source-row__meta,.country-row__traffic,.country-row__share { color: var(--ink-3); font-size: 10px; }
+        .analytics-metric--period { background: #152638; border-color: #30495b; }
+        .analytics-metric__value { font-size: 15px; }
+        .bar-row,.country-row,.source-row { font-size: 12px; }
+        .bar-row>span:first-child { overflow-wrap: anywhere; min-width: 0; }
+        .bar-fill,.country-row__bar { background: #6aade3; }
+        .bar-track,.country-row__track { background: #27384b; }
+        .attention-grid { grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
+        .attention-card { border-radius: 8px; }
+        .attention-card strong { font-size: 12px; font-weight: 680; }
+        .attention-card span { color: var(--ink-3); font-size: 11px; }
+        .cards-auto { grid-template-columns: repeat(auto-fit,minmax(min(270px,100%),1fr)); }
+        .seo-sites-grid { grid-template-columns: repeat(auto-fit,minmax(min(325px,100%),1fr)); }
+        .seo-table th,.seo-table td { font-size: 10.5px; }
+        .country-empty { color: var(--ink-3); font-size: 12px; }
+        @media (max-width: 1280px) and (min-width: 901px) {
+            .shell { grid-template-columns: 218px minmax(0,1fr); }
+            .workspace-sidebar { padding-left: 12px; padding-right: 12px; }
+            .workspace-main { padding-left: 24px; padding-right: 24px; }
+            .kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+        }
+        @media (max-width: 900px) {
+            .shell { display: block; }
+            .workspace-sidebar { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line-subtle); padding: 14px 18px 10px; }
+            .sidebar-brand { padding: 0 0 14px; }
+            .sidebar-brand__sub { font-size: 10px; }
+            .module-nav { flex-direction: row; overflow-x: auto; scrollbar-width: thin; gap: 5px; margin: 0 0 12px; }
+            .module-tab { flex-shrink: 0; font-size: 12px; min-height: 38px; }
+            .module-tab.is-active::before { inset: auto 10px 0; height: 2px; width: auto; }
+            .sidebar-services { padding: 7px 0 0; }
+            .sidebar-label { margin: 0 0 6px; font-size: 10px; }
+            .pipeline-strip { display: flex; flex-direction: row; overflow-x: auto; scrollbar-width: thin; gap: 12px; }
+            .pipe-card { width: 177px; flex-shrink: 0; border-bottom: 0; border-right: 1px solid var(--line-subtle); padding: 4px 8px 9px 0; }
+            .pipe-card:last-child { border-right: 0; }
+            .workspace-main { padding: 19px 18px 35px; }
+            .cmd-header { gap: 12px; margin-bottom: 15px; }
+            .cmd-brand { flex-basis: auto; }
+            .cmd-actions { justify-content: flex-start; }
+            .kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+            .kpi-card__value { font-size: 29px; }
+        }
+        @media (max-width: 560px) {
+            .workspace-main { padding: 18px 12px 30px; }
+            .workspace-sidebar { padding-left: 12px; padding-right: 12px; }
+            .cmd-header { display: block; }
+            .cmd-title { font-size: 27px; }
+            .cmd-sub { font-size: 11.5px; }
+            .cmd-actions { margin-top: 13px; }
+            .pill { font-size: 9px; padding: 6px; }
+            .btn { font-size: 11px; padding: 6px 9px; }
+            .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+            .kpi-card { padding: 11px 12px; }
+            .kpi-card:last-child { grid-column: 1/-1; }
+            .kpi-card__value { font-size: 26px; }
+            .kpi-card__label { min-height: auto; font-size: 11px; }
+            .panel { padding: 12px; }
+            .panel__title { font-size: 16px; }
+            .seg-btn { font-size: 11px; padding: 6px 8px; }
+            .chart-wrap { padding: 10px 6px; }
+            .chart-svg { height: 150px; }
+            .chart-legend { padding: 0 4px; }
+            .legend-items { gap: 8px; font-size: 10px; }
+            .cards-auto,.seo-sites-grid { grid-template-columns: 1fr; }
+            .country-row { grid-template-columns: 1rem minmax(4rem,1fr) minmax(2rem,1fr) auto; gap: 4px; }
+            .country-row__traffic { display: none; }
+        }
     </style>
 </head>
 <body>
     <div id="dashboard-content" class="shell">
-        <!-- Executive Command Header -->
-        <header class="cmd-header">
-            <div class="cmd-brand">
+        <aside class="workspace-sidebar" aria-label="Cansu menüsü">
+            <div class="sidebar-brand">
                 <div class="cmd-mark" aria-hidden="true">C</div>
-                <div>
-                    <h1 class="cmd-title">Cansu Operations Center</h1>
-                    <p class="cmd-sub">6 site · kaynak bazlı operasyon, trafik, SEO ve deployment merkezi</p>
-                </div>
+                <div><div class="sidebar-brand__name">Cansu</div><div class="sidebar-brand__sub">Executive Intelligence Center</div></div>
             </div>
-            <div class="cmd-actions">
-                <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Anonim D1 İzleme</span>
-                <span id="live-status" class="pill"><span class="pill-dot"></span> Canlı veriler yükleniyor...</span>
-                <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm verileri yenile">
-                    <i class="fa-solid fa-arrows-rotate"></i> Yenile
-                </button>
-            </div>
-        </header>
+        <!-- Primary 6-Module Navigation -->
+        <nav class="module-nav" aria-label="Cansu modülleri">
+            <button class="module-tab is-active" type="button" data-tab="overview" aria-current="page"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Trafik &amp; genel bakış</button>
+            <button class="module-tab" type="button" data-tab="services"><i class="fa-solid fa-layer-group"></i> Ölçüm servisleri</button>
+            <button class="module-tab" type="button" data-tab="cloudflare"><i class="fa-solid fa-cloud"></i> Cloudflare &amp; ülkeler</button>
+            <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google"></i> SEO (GSC)</button>
+            <button class="module-tab" type="button" data-tab="traffic"><i class="fa-solid fa-bullseye"></i> Dönüşüm &amp; kaynak</button>
+            <button class="module-tab" type="button" data-tab="health"><i class="fa-solid fa-heart-pulse"></i> Sistem &amp; yayınlar</button>
+        </nav>
 
+            <div class="sidebar-services">
+                <h2 class="sidebar-label">Veri bağlantıları</h2>
         <!-- 5-Pipeline Live Health Strip -->
-        <section class="pipeline-strip" aria-label="Ölçüm servisleri bağlantı durumu">
+        <section class="pipeline-strip" aria-label="Ölçüm servisleri bağlantı durumu" tabindex="0">
             <div class="pipe-card">
                 <div class="pipe-card__left">
                     <span class="pipe-card__label">1. Parti D1</span>
@@ -754,50 +910,61 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
         </section>
 
-        <!-- Primary 6-Module Navigation -->
-        <nav class="module-nav" aria-label="Cansu modülleri">
-            <button class="module-tab is-active" type="button" data-tab="overview"><i class="fa-solid fa-wave-square"></i> 1. Parti Trafik</button>
-            <button class="module-tab" type="button" data-tab="services"><i class="fa-solid fa-layer-group"></i> Ölçüm Servisleri</button>
-            <button class="module-tab" type="button" data-tab="cloudflare"><i class="fa-solid fa-cloud"></i> Cloudflare &amp; Ülkeler</button>
-            <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google"></i> SEO (GSC)</button>
-            <button class="module-tab" type="button" data-tab="traffic"><i class="fa-solid fa-bullseye"></i> Dönüşüm &amp; Kaynak</button>
-            <button class="module-tab" type="button" data-tab="health"><i class="fa-solid fa-heart-pulse"></i> Sağlık &amp; Deploy</button>
-        </nav>
+            </div>
+        </aside>
+        <main class="workspace-main" aria-label="Cansu yönetim paneli">
+        <!-- Executive Command Header -->
+        <header class="cmd-header">
+            <div class="cmd-brand">
+                <div>
+                    <p class="workspace-context">Portföy yönetimi</p>
+                    <h1 class="cmd-title" id="module-heading">Trafik ve operasyon</h1>
+                    <p class="cmd-sub">6 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.</p>
+                </div>
+            </div>
+            <div class="cmd-actions">
+                <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Anonim D1 İzleme</span>
+                <span id="live-status" class="pill"><span class="pill-dot"></span> Canlı veriler yükleniyor...</span>
+                <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm verileri yenile">
+                    <i class="fa-solid fa-arrows-rotate"></i> Yenile
+                </button>
+            </div>
+        </header>
 
         <!-- MODULE 1: LOSSLESS FIRST-PARTY TELEMETRY + EXECUTIVE OVERVIEW -->
         <div id="stats-grid" data-dashboard-panel="overview" class="kpi-grid is-active-panel">
             <div class="kpi-card" style="--kpi-accent: #38bdf8;">
-                <p class="kpi-card__label">Bot Olarak İşaretlenmeyen Görüntüleme</p>
+                <p class="kpi-card__label">Bot işaretsiz görüntüleme</p>
                 <h3 id="lossless-human-total" class="kpi-card__value">—</h3>
                 <p id="lossless-human-sub" class="kpi-card__sub">1. parti D1 · çerez onayından bağımsız</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #8b5cf6;">
-                <p class="kpi-card__label">Bot Olarak İşaretlenen Görüntüleme</p>
+                <p class="kpi-card__label">Bot işaretli görüntüleme</p>
                 <h3 id="lossless-bot-total" class="kpi-card__value">—</h3>
                 <p id="lossless-bot-sub" class="kpi-card__sub">Bot sinyallerine göre sınıflandırılmış</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #10b981;">
-                <p class="kpi-card__label">Çerez Banner Kabul Oranı</p>
+                <p class="kpi-card__label">Kabul oranı · yanıt verenler</p>
                 <h3 id="lossless-consent-rate" class="kpi-card__value">—</h3>
                 <p id="lossless-consent-sub" class="kpi-card__sub">Kabul · Red · Kapatma takibi</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #f59e0b;">
-                <p class="kpi-card__label">İletişim Tıklamaları · 30 Gün</p>
+                <p class="kpi-card__label">İletişim tıklamaları · 30 gün</p>
                 <h3 id="conversion-overview" class="kpi-card__value">—</h3>
                 <p id="conversion-overview-detail" class="kpi-card__sub">Tıklama, form ve RFQ niyetleri; satış değil</p>
             </div>
             <div class="kpi-card" style="--kpi-accent: #34d399;">
-                <p class="kpi-card__label">Sistem &amp; Deploy Durumu</p>
+                <p class="kpi-card__label">Sistem &amp; yayın durumu</p>
                 <h3 id="ops-issue-summary" class="kpi-card__value">Kontrol ediliyor</h3>
                 <p id="workflow-detail" class="kpi-card__sub">HTTP · SSL · GitHub Actions</p>
             </div>
         </div>
 
-        <section class="panel is-active-panel" data-dashboard-panel="overview">
+        <section class="panel overview-traffic is-active-panel" data-dashboard-panel="overview">
             <div class="panel__head">
                 <div>
-                    <h2 class="panel__title">1. Parti Trafik &amp; Çerez Banner Analizi</h2>
-                    <p class="panel__desc">D1 anonim sayaç verisi (UTC günleri). Bot ayrımı tahminidir; sayaç bulunmayan, engellenen veya ulaşmayan istekler ölçülemez. GA4 ile birebir eşleşmesi beklenmez.</p>
+                    <h2 class="panel__title">Trafik ve çerez tercihleri</h2>
+                    <p class="panel__desc">D1 anonim sayaç · UTC. Bot ayrımı tahminidir; engellenen veya sayaca ulaşmayan istekler ölçülemez. GA4 ile birebir eşleşmez.</p>
                 </div>
                 <span id="lossless-sync-chip" class="source-chip">D1 · yükleniyor…</span>
             </div>
@@ -826,7 +993,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <!-- Interactive Daily Trend Chart -->
             <div class="chart-wrap">
                 <div class="chart-legend">
-                    <strong style="color:var(--ink-1);font-size:.76rem;">Günlük 1. Parti Trafik Eğrisi</strong>
+                    <strong style="color:var(--ink-1);font-size:.76rem;">Günlük D1 trafiği</strong>
                     <div class="legend-items">
                         <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span> Bot işaretsiz görüntüleme</span>
                         <span class="legend-item"><span class="legend-swatch" style="background:#64748b;"></span> Bot işaretli</span>
@@ -836,7 +1003,11 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
 
             <!-- 6-Site Lossless Matrix + Cookie Consent Breakdown -->
-            <div class="table-wrap">
+            <div class="matrix-head">
+                <h3>Site karşılaştırması</h3>
+                <p>Seçili dönem · D1</p>
+            </div>
+            <div class="table-wrap matrix-wrap" tabindex="0" role="region" aria-label="Site trafik tablosu, yatay kaydırılabilir">
                 <table aria-label="6 site D1 trafik ve çerez banner karar matrisi">
                     <thead>
                         <tr>
@@ -850,7 +1021,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                             <th class="th-num">Kabul</th>
                             <th class="th-num">Red</th>
                             <th class="th-num">Kapat / İhmal</th>
-                            <th class="th-num">Kabul %</th>
+                            <th class="th-num" title="Kabul / (kabul + red)">Kabul %</th>
                         </tr>
                     </thead>
                     <tbody id="lossless-site-rows">
@@ -1161,6 +1332,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
             <div id="data-quality-grid" class="cards-3"><div class="country-empty">Yükleniyor…</div></div>
         </section>
+        </main>
     </div>
 
     <script>
@@ -1256,7 +1428,15 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const mapped = tabAliases[tab] || tab;
             const allowed = new Set(['overview', 'services', 'cloudflare', 'seo', 'traffic', 'health']);
             const target = allowed.has(mapped) ? mapped : 'overview';
-            moduleTabs.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === target));
+            const moduleTitles = { overview: 'Trafik ve operasyon', services: 'Ölçüm servisleri', cloudflare: 'Cloudflare ve ülkeler', seo: 'Arama görünürlüğü', traffic: 'Dönüşüm ve kaynaklar', health: 'Sistem ve yayınlar' };
+            const heading = document.getElementById('module-heading');
+            if (heading) heading.textContent = moduleTitles[target];
+            moduleTabs.forEach((btn) => {
+                const active = btn.dataset.tab === target;
+                btn.classList.toggle('is-active', active);
+                if (active) btn.setAttribute('aria-current', 'page');
+                else btn.removeAttribute('aria-current');
+            });
             dashboardPanels.forEach((panel) => {
                 panel.classList.toggle('is-active-panel', panel.dataset.dashboardPanel === target);
             });
@@ -1276,14 +1456,16 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         let activeLosslessPeriod = '7d';
         let losslessRequestId = 0;
 
+        let chartSeries = [];
         const renderLosslessChart = (series) => {
             if (!losslessChart) return;
+            chartSeries = series || [];
             if (!series || !series.length) {
                 losslessChart.innerHTML = '<div class="country-empty">Seçili dönem için günlük veri henüz yok.</div>';
                 return;
             }
-            const width = 920;
-            const height = 185;
+            const width = Math.max(280, Math.round(losslessChart.clientWidth || Math.min(920, window.innerWidth - 60)));
+            const height = width < 480 ? 150 : 185;
             const padL = 38, padR = 16, padT = 14, padB = 28;
             const plotW = width - padL - padR;
             const plotH = height - padT - padB;
@@ -1300,12 +1482,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const gridLines = [0, 0.5, 1].map((ratio) => {
                 const y = (padT + plotH * (1 - ratio)).toFixed(1);
                 const val = Math.round(maxVal * ratio);
-                return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 4"/><text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" fill="#64748b" font-size="10">${formatNumber(val)}</text>`;
+                return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 4"/><text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" fill="#9aa8bc" font-size="11">${formatNumber(val)}</text>`;
             }).join('');
 
-            const step = Math.max(1, Math.ceil(series.length / 8));
+            const step = Math.max(1, Math.ceil(series.length / (width < 480 ? 5 : 8)));
             const xLabels = series.map((d, i) => (i % step === 0 || i === series.length - 1)
-                ? `<text x="${xAt(i).toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="#64748b" font-size="10">${escapeHtml(d.day.slice(5))}</text>`
+                ? `<text x="${xAt(i).toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="#9aa8bc" font-size="11">${escapeHtml(d.day.slice(5))}</text>`
                 : '').join('');
 
             const dots = series.map((d, i) =>
@@ -1315,18 +1497,31 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             losslessChart.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Günlük D1 bot işaretli / işaretsiz trafik grafiği">
                 <defs>
                     <linearGradient id="humanAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14"/>
                         <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01"/>
                     </linearGradient>
                 </defs>
                 ${gridLines}
                 <path d="${areaPath}" fill="url(#humanAreaGrad)"/>
-                <polyline fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 4" points="${botPts}"/>
+                <polyline fill="none" stroke="#92a0b4" stroke-width="1.6" stroke-dasharray="4 4" points="${botPts}"/>
                 <polyline fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${humanPts}"/>
                 ${dots}
                 ${xLabels}
             </svg>`;
         };
+
+        // Redraw only the presentation on size changes; do not refetch measurement data.
+        if (losslessChart && typeof ResizeObserver === 'function') {
+            let lastChartWidth = 0;
+            const chartResize = new ResizeObserver(() => {
+                const width = losslessChart.clientWidth;
+                if (width > 0 && width !== lastChartWidth && chartSeries.length) {
+                    lastChartWidth = width;
+                    renderLosslessChart(chartSeries);
+                }
+            });
+            chartResize.observe(losslessChart);
+        }
 
         async function loadLosslessSummary() {
             const requestId = ++losslessRequestId;
@@ -1412,6 +1607,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 }
             } catch (err) {
                 if (requestId !== losslessRequestId) return;
+                chartSeries = [];
                 if (losslessSyncChip) losslessSyncChip.textContent = 'D1 erişim hatası';
                 for (const el of [losslessHumanTotal, losslessBotTotal, losslessConsentRate]) if (el) el.textContent = '—';
                 for (const el of [losslessHumanSub, losslessBotSub, losslessConsentSub]) if (el) el.textContent = 'Veri alınamadı';
