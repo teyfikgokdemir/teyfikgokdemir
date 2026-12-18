@@ -215,11 +215,6 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         const score = cf?.botManagement?.score;
         // Zero means not evaluated, not an automated request. UA/verified-bot signals still apply.
         const isBot = BOT_UA.test(userAgent) || cf?.botManagement?.verifiedBot === true || (typeof score === 'number' && score >= 1 && score < 30) ? 1 : 0;
-        if (retentionCleanupDay !== day) {
-          retentionCleanupDay = day;
-          const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
-          await env.CANSU_ANALYTICS_DB.prepare('DELETE FROM privacy_pageviews_daily WHERE day < ?').bind(cutoff).run();
-        }
         await env.CANSU_ANALYTICS_DB.prepare(
           'INSERT INTO privacy_pageviews_daily (site, day, path, is_bot, views) VALUES (?, ?, ?, ?, 1) ON CONFLICT(site, day, path, is_bot) DO UPDATE SET views = views + 1'
         ).bind(site, day, path, isBot).run();
@@ -233,6 +228,17 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
           ).bind(site, day, country, isBot).run();
         } catch {
           /* Best-effort country aggregate must not block primary pageview recording */
+        }
+
+        // Maintenance must not turn a recorded pageview into a failed event.
+        if (retentionCleanupDay !== day) {
+          retentionCleanupDay = day;
+          const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
+          try {
+            await env.CANSU_ANALYTICS_DB.prepare('DELETE FROM privacy_pageviews_daily WHERE day < ?').bind(cutoff).run();
+          } catch {
+            console.warn('Anonymous pageview retention cleanup failed');
+          }
         }
 
         return response({ ok: true, collector: 'privacy-pageviews-v5', retentionDays: RETENTION_DAYS }, 202, origin);
