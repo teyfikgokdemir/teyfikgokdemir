@@ -20,7 +20,8 @@
     "audit:trend-blog-parity": "node scripts/audit-trend-blog-parity.mjs",
     "check:blog-responsive": "node scripts/check-blog-responsive.mjs",
     "check:analytics": "node scripts/check-analytics.mjs && node scripts/check-clarity-status.mjs",
-    "test:counter": "node --experimental-strip-types --test tests/counter.test.mjs"
+    "test:counter": "node --experimental-strip-types --test tests/counter.test.mjs",
+    "check:cansu": "node scripts/check-cansu-dashboard.mjs"
   },
   "dependencies": {
     "astro": "7.4.11"

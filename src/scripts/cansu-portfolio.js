@@ -22,11 +22,11 @@ let clarityLoadPromise;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const clarityFailureLabel = code => ({ missing_token: 'token bekleniyor', rate_limited: 'istek limiti aşıldı', auth_error: 'yetkilendirme hatası' }[code] || 'API kullanılamıyor');
 const number = value => new Intl.NumberFormat('tr-TR').format(value);
-const overviewCard = (name, label, value, detail) => `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(name)}</div><span class="status-pill status-pill--good">CANLI</span></div><div class="quality-lines"><div class="quality-line"><span>${escapeHtml(label)}</span><strong>${number(value)}</strong></div><div class="quality-line"><span>Durum</span><strong>${escapeHtml(detail)}</strong></div></div></article>`;
+const overviewCard = (name, label, value, detail, stale = false) => `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(name)}</div><span class="status-pill ${stale ? 'status-pill--warn' : 'status-pill--good'}">${stale ? 'ÖNBELLEK' : 'BAĞLI'}</span></div><div class="quality-lines"><div class="quality-line"><span>${escapeHtml(label)}</span><strong>${number(value)}</strong></div><div class="quality-line"><span>Durum</span><strong>${escapeHtml(detail)}</strong></div></div></article>`;
 const renderGa4Overview = data => {
   if (!ga4OverviewGrid) return;
   const sites = (data?.sites || []).filter(site => site.connected).sort((a, b) => Number(b.periods?.sevenDays?.visits || 0) - Number(a.periods?.sevenDays?.visits || 0)).slice(0, 3);
-  ga4OverviewGrid.innerHTML = sites.map(site => overviewCard(site.name, 'Oturum · 7g', Number(site.periods?.sevenDays?.visits || 0), 'GA4 rapor verisi')).join('') || '<div class="country-empty">GA4 verisi bekleniyor…</div>';
+  ga4OverviewGrid.innerHTML = sites.map(site => overviewCard(site.name, 'Oturum · 7g', Number(site.periods?.sevenDays?.visits || 0), site.stale ? `Son başarılı GA4 verisi · ${site.cachedAt ? new Date(site.cachedAt).toLocaleString('tr-TR') : 'tarih yok'}` : 'GA4 rapor verisi', Boolean(site.stale))).join('') || '<div class="country-empty">GA4 verisi bekleniyor…</div>';
 };
 const renderClarityOverview = results => {
   if (!clarityOverviewGrid) return;
@@ -41,10 +41,16 @@ const loadAllClaritySites = () => {
       const response = await fetch(`/api/clarity?numOfDays=1&site=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(15000) });
       const payload = await response.json();
       if (!payload.code && response.status === 429) payload.code = 'rate_limited';
-      return { key, name, payload, ok: response.ok && payload.ok };
+      return { key, name, payload, ok: response.ok && payload.ok === true && Array.isArray(payload.data) };
     }
     catch (error) { return { key, name, payload: { reason: error instanceof Error ? error.message : 'API verisi alınamadı' }, ok: false }; }
   }));
+  clarityLoadPromise.then(results => {
+    const status = { connected: results.filter(result => result.ok).length, generatedAt: results.find(result => result.ok)?.payload.generatedAt || null };
+    window.cansuClarityStatus = status;
+    window.dispatchEvent?.(new CustomEvent('cansu:clarity-status', {detail: status}));
+    renderClarityOverview(results);
+  });
   return clarityLoadPromise;
 };
 function render() {
@@ -66,9 +72,9 @@ function render() {
   const sites = (data.sites || []).filter(site => !search.value || site.key === search.value);
   sites.sort((a,b) => (b.periods?.[period.value]?.visits || 0) - (a.periods?.[period.value]?.visits || 0));
   for (const site of sites) {
-    const metrics = site.periods?.[period.value];
+    const metrics = site.connected ? site.periods?.[period.value] : null;
     const visits = Number(metrics?.visits || 0);
-    const values = [site.name, metrics ? number(visits) : '—', metrics ? number(metrics.visitors) : '—', metrics ? number(metrics.pageviews) : '—', metrics && visits ? `${number(Math.round(metrics.totaltime / visits))} sn` : '—', metrics && visits ? `${number(Math.round(metrics.bounces / visits * 100))}%` : '—', site.stale ? 'Son başarılı veri · Google yanıtı gecikti' : site.connected ? (cached ? 'Önbellek' : 'Bağlı') : (site.reason || 'Veri yok')];
+    const values = [site.name, metrics ? number(visits) : '—', metrics ? number(metrics.visitors) : '—', metrics ? number(metrics.pageviews) : '—', metrics && visits ? `${number(Math.round(metrics.totaltime / visits))} sn` : '—', metrics && visits ? `${number(Math.round(metrics.bounces / visits * 100))}%` : '—', site.stale ? 'Son başarılı veri · Google yanıtı gecikti' : site.connected ? (cached ? 'Önbellek' : source.value === 'ga4' && visits > 0 && Number(metrics?.pageviews) === 0 ? 'Oturum var, page_view bekleniyor' : 'Bağlı') : (site.reason || 'Veri yok')];
     const row = document.createElement('tr');
     for (const value of values) {
       const cell = document.createElement('td');
@@ -117,25 +123,35 @@ async function loadClarity() {
     if (claritySiteGrid) claritySiteGrid.textContent = 'Clarity verisi alınamadı.';
   } finally { if (clarityState) clarityState.dataset.loading = 'false'; }
 }
-async function loadGa4() {
-  try {
+let ga4LoadPromise;
+function loadGa4() {
+  if (ga4LoadPromise) return ga4LoadPromise;
+  ga4LoadPromise = (async () => {
     const sites = [];
     for (const [key, name] of claritySites) {
       try {
         const response = await fetch(`/api/ga4?site=${encodeURIComponent(key)}`, {signal:AbortSignal.timeout(15000)});
-        if (!response.ok) throw new Error('unavailable');
         const payload = await response.json();
-        sites.push(...(payload.sites || []));
-      } catch {
-        sites.push({key, name, connected:false, reason:'GA4 rapor isteği zaman aşımına uğradı'});
+        if (!response.ok || payload.ok !== true || payload.configured === false) throw new Error(payload.reason || 'GA4 raporu alınamadı');
+        const site = (payload.sites || []).find(item => item.key === key);
+        if (!site || (site.connected && !site.periods)) throw new Error('GA4 mülk raporu eksik');
+        sites.push(site);
+      } catch (error) {
+        sites.push({key, name, connected:false, reason:error instanceof Error ? error.message : 'GA4 raporu alınamadı'});
       }
     }
     const data = {ok:true,configured:true,source:'GA4',generatedAt:new Date().toISOString(),connectedCount:sites.filter(site=>site.connected).length,sites};
     snapshots.ga4 = {data,cached:false};
-    renderGa4Overview(snapshots.ga4.data);
-  } catch { snapshots.ga4 = {data:{ok:false,reason:'GA4 verisi alınamadı; oturum ve bağlantı kontrol edilmeli'}}; }
-  render();
+    const status = { fresh: sites.filter(site => site.connected && !site.stale).length, stale: sites.filter(site => site.connected && site.stale).length };
+    window.cansuGa4Status = status;
+    window.dispatchEvent?.(new CustomEvent('cansu:ga4-status', {detail: status}));
+    renderGa4Overview(data);
+    render();
+  })().finally(() => { ga4LoadPromise = undefined; });
+  return ga4LoadPromise;
 }
+window.addEventListener('cansu:refresh-ga4', loadGa4);
+loadAllClaritySites();
 loadGa4();
 period.addEventListener('change', render);
 search.addEventListener('change', render);

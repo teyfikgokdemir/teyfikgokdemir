@@ -20,12 +20,12 @@ const dateRanges = [
 ];
 const emptyPeriod = () => ({visits:0, visitors:0, pageviews:0, totaltime:0, bounces:0});
 const reportCacheKey = (siteKey: string) => `ga4_report:${siteKey}`;
-async function readCachedReport(env: Env, siteKey: string) {
+async function readCachedReport(env: Env, siteKey: string, property: string) {
   try {
     const raw = await env.CANSU_GSC_TOKENS?.get(reportCacheKey(siteKey));
     if (!raw) return null;
     const cached = JSON.parse(raw) as Record<string, any>;
-    return cached?.connected === true && cached?.periods && typeof cached.periods === 'object' ? cached : null;
+    return cached?.connected === true && cached?.property === property && cached?.periods && typeof cached.periods === 'object' ? cached : null;
   } catch { return null; }
 }
 async function writeCachedReport(env: Env, siteKey: string, report: Record<string, any>) {
@@ -34,8 +34,8 @@ async function writeCachedReport(env: Env, siteKey: string, report: Record<strin
   } catch { /* Reporting must not fail when the fallback cache is unavailable. */ }
 }
 function parsePeriod(row: Record<string, any>) {
-  const values = row.metricValues?.map((v:any)=>Number(v.value)) || [0,0,0,0,0];
-  if (values.length !== metricNames.length || values.some((v:number)=>!Number.isFinite(v))) throw new Error('invalid_metrics');
+  const values = Array.isArray(row.metricValues) ? row.metricValues.map((v:any)=>Number(v.value)) : [];
+  if (values.length !== metricNames.length || values.some((v:number)=>!Number.isFinite(v) || v < 0)) throw new Error('invalid_metrics');
   return {visits:values[0], visitors:values[1], pageviews:values[2], totaltime:values[3]*values[0], bounces:values[4]*values[0]};
 }
 async function runPeriods(property: string, accessToken: string) {
@@ -45,12 +45,14 @@ async function runPeriods(property: string, accessToken: string) {
     body:JSON.stringify({dateRanges,metrics:metricNames.map(name=>({name}))}),
   });
   if (report.rows && !Array.isArray(report.rows)) throw new Error('invalid_response');
+  if (report.metricHeaders && (!Array.isArray(report.metricHeaders) || report.metricHeaders.map((h:any)=>h.name).join(',') !== metricNames.join(','))) throw new Error('invalid_metrics');
   const periods: Record<string, ReturnType<typeof emptyPeriod>> = {
     oneDay:emptyPeriod(), sevenDays:emptyPeriod(), thirtyDays:emptyPeriod(),
   };
   for (const row of report.rows || []) {
     const rangeName = row.dimensionValues?.at(-1)?.value;
-    if (typeof rangeName === 'string' && rangeName in periods) periods[rangeName] = parsePeriod(row);
+    if (typeof rangeName !== 'string' || !Object.hasOwn(periods, rangeName)) throw new Error('invalid_response');
+    periods[rangeName] = parsePeriod(row);
   }
   return periods;
 }
@@ -76,7 +78,7 @@ export const onRequestGet: PagesFunction<Env> = async ({request,env}) => {
           return report;
         } catch (error) {
           const detail = error instanceof Error && /^(upstream_\d+|invalid_(response|reports|metrics))$/.test(error.message) ? error.message : 'timeout';
-          const cached = await readCachedReport(env, key);
+          const cached = await readCachedReport(env, key, property);
           if (cached) return {...cached,key,name,property,connected:true,stale:true,reason:'Google Data API yanıtı gecikti; son başarılı rapor gösteriliyor'};
           const reason = detail === 'timeout'
             ? 'Google Data API yanıtı zaman aşımına uğradı'

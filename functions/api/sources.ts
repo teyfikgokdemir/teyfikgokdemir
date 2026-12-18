@@ -36,8 +36,8 @@ const SITE_ORIGINS: Record<string, string[]> = {
 };
 const CONSENT_ACTIONS = new Set(['banner_shown', 'accept', 'reject', 'dismiss', 'ignored']);
 const BOT_UA = /bot|spider|crawl|slurp|headlesschrome|playwright|puppeteer|lighthouse|pagespeed/i;
-const RETENTION_DAYS = 450; // Preserves lossless aggregate history well past 2027-01-01
-const TRACKING_UNTIL = '2027-01-01';
+const RETENTION_DAYS = 450; // Existing retention policy; reporting includes all retained dates.
+const REPORTING_TIMEZONE = 'UTC';
 const SAFE_PATH_BUCKETS = new Set([
   'about', 'blog', 'contact', 'en', 'tr', 'de', 'it', 'fa', 'ru', 'zh', 'vi', 'uk', 'ro', 'bg', 'he', 'ar', 'sq', 'mk', 'sr', 'az', 'gr', 'es', 'el',
   'services', 'solutions', 'insights', 'work', 'markets', 'trade-products', 'privacy-policy', 'cookie-policy', 'terms', 'kvkk',
@@ -172,7 +172,7 @@ const periodSinceDay = (period: string): string => {
   if (period === 'today') return new Date(now).toISOString().slice(0, 10);
   if (period === '7d' || period === 'sevendays') return new Date(now - 6 * 86400000).toISOString().slice(0, 10);
   if (period === '30d' || period === 'thirtydays') return new Date(now - 29 * 86400000).toISOString().slice(0, 10);
-  if (period === 'all' || period === '2027') return '2026-01-01';
+  if (period === 'all' || period === '2027') return '0001-01-01';
   return new Date(now - 6 * 86400000).toISOString().slice(0, 10);
 };
 
@@ -203,7 +203,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         await env.CANSU_ANALYTICS_DB.prepare(
           'INSERT INTO consent_actions_daily (site, day, action, count) VALUES (?, ?, ?, 1) ON CONFLICT(site, day, action) DO UPDATE SET count = count + 1'
         ).bind(site, day, action).run();
-        return response({ ok: true, collector: 'consent-actions-v1', trackingUntil: TRACKING_UNTIL }, 202, origin);
+        return response({ ok: true, collector: 'consent-actions-v1', timezone: REPORTING_TIMEZONE }, 202, origin);
       }
 
       const path = cleanPath(body.landing_path);
@@ -212,7 +212,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       if (collectorVersion === '5') {
         const cf = (request as RequestWithCf).cf;
         const userAgent = request.headers.get('user-agent') || '';
-        const isBot = BOT_UA.test(userAgent) || cf?.botManagement?.verifiedBot === true || (typeof cf?.botManagement?.score === 'number' && cf.botManagement.score < 30) ? 1 : 0;
+        const score = cf?.botManagement?.score;
+        // Zero means not evaluated, not an automated request. UA/verified-bot signals still apply.
+        const isBot = BOT_UA.test(userAgent) || cf?.botManagement?.verifiedBot === true || (typeof score === 'number' && score >= 1 && score < 30) ? 1 : 0;
         if (retentionCleanupDay !== day) {
           retentionCleanupDay = day;
           const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
@@ -233,7 +235,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
           /* Best-effort country aggregate must not block primary pageview recording */
         }
 
-        return response({ ok: true, collector: 'privacy-pageviews-v5', retentionDays: RETENTION_DAYS, trackingUntil: TRACKING_UNTIL }, 202, origin);
+        return response({ ok: true, collector: 'privacy-pageviews-v5', retentionDays: RETENTION_DAYS }, 202, origin);
       }
 
       // Consent-free QCTONE aggregate: no session ID, identity, referrer, geo or UTM is stored.
@@ -305,18 +307,19 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const version = clean(url.searchParams.get('version'), 16).toLowerCase();
     const period = clean(url.searchParams.get('period'), 20).toLowerCase();
 
-    // Unified lossless 6-site summary for Cansu Operations Center (through 2027-01-01)
+    // Unified 6-site summary for Cansu Operations Center; UTC calendar buckets.
+    try {
     if (version === 'summary') {
       const requestedSite = clean(url.searchParams.get('site'), 40);
       if (requestedSite && !SITES.has(requestedSite)) return response({ ok: false, error: 'Unknown site' }, 400, origin);
       const activePeriod = ['today', '7d', '30d', 'all'].includes(period) ? period : '7d';
       const since = periodSinceDay(activePeriod);
-      const todayDay = new Date().toISOString().slice(0, 10);
+      const todayDay = new Date(Date.now()).toISOString().slice(0, 10);
 
-      await Promise.all([ensureConsentTable(env), ensureCountryTable(env)]).catch(() => {});
+      await Promise.all([ensureConsentTable(env), ensureCountryTable(env)]);
 
       const siteFilterSql = requestedSite ? ' AND site = ?' : '';
-      const bindBase = requestedSite ? [since, requestedSite] : [since];
+      const bindBase = requestedSite ? [since, todayDay, requestedSite] : [since, todayDay];
 
       const [siteTotalsRes, allTimeTotalsRes, consentRes, dailyPvRes, dailyConsentRes, pathsRes, countriesRes] = await Promise.all([
         env.CANSU_ANALYTICS_DB.prepare(
@@ -328,7 +331,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
                   MIN(day) AS first_day,
                   MAX(day) AS last_day
            FROM privacy_pageviews_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY site`
         ).bind(todayDay, todayDay, ...bindBase).all<{ site: string; human_views: number; bot_views: number; today_human: number; today_bot: number; first_day: string; last_day: string }>(),
 
@@ -337,23 +340,23 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
                   SUM(CASE WHEN is_bot = 0 THEN views ELSE 0 END) AS human_views,
                   SUM(CASE WHEN is_bot = 1 THEN views ELSE 0 END) AS bot_views
            FROM privacy_pageviews_daily
-           WHERE day >= '2026-01-01' AND day <= '${TRACKING_UNTIL}'${siteFilterSql}
+           WHERE day <= ?${siteFilterSql}
            GROUP BY site`
-        ).bind(...(requestedSite ? [requestedSite] : [])).all<{ site: string; human_views: number; bot_views: number }>(),
+        ).bind(todayDay, ...(requestedSite ? [requestedSite] : [])).all<{ site: string; human_views: number; bot_views: number }>(),
 
         env.CANSU_ANALYTICS_DB.prepare(
           `SELECT site, action, SUM(count) AS total
            FROM consent_actions_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY site, action`
-        ).bind(...bindBase).all<{ site: string; action: string; total: number }>().catch(() => ({ results: [] })),
+        ).bind(...bindBase).all<{ site: string; action: string; total: number }>(),
 
         env.CANSU_ANALYTICS_DB.prepare(
           `SELECT day,
                   SUM(CASE WHEN is_bot = 0 THEN views ELSE 0 END) AS human_views,
                   SUM(CASE WHEN is_bot = 1 THEN views ELSE 0 END) AS bot_views
            FROM privacy_pageviews_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY day
            ORDER BY day ASC`
         ).bind(...bindBase).all<{ day: string; human_views: number; bot_views: number }>(),
@@ -361,17 +364,17 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         env.CANSU_ANALYTICS_DB.prepare(
           `SELECT day, action, SUM(count) AS total
            FROM consent_actions_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY day, action
            ORDER BY day ASC`
-        ).bind(...bindBase).all<{ day: string; action: string; total: number }>().catch(() => ({ results: [] })),
+        ).bind(...bindBase).all<{ day: string; action: string; total: number }>(),
 
         env.CANSU_ANALYTICS_DB.prepare(
           `SELECT path,
                   SUM(CASE WHEN is_bot = 0 THEN views ELSE 0 END) AS human_views,
                   SUM(CASE WHEN is_bot = 1 THEN views ELSE 0 END) AS bot_views
            FROM privacy_pageviews_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY path
            ORDER BY human_views DESC, bot_views DESC
            LIMIT 20`
@@ -382,11 +385,11 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
                   SUM(CASE WHEN is_bot = 0 THEN views ELSE 0 END) AS human_views,
                   SUM(CASE WHEN is_bot = 1 THEN views ELSE 0 END) AS bot_views
            FROM privacy_country_daily
-           WHERE day >= ?${siteFilterSql}
+           WHERE day >= ? AND day <= ?${siteFilterSql}
            GROUP BY country
            ORDER BY human_views DESC, bot_views DESC
            LIMIT 20`
-        ).bind(...bindBase).all<{ country: string; human_views: number; bot_views: number }>().catch(() => ({ results: [] })),
+        ).bind(...bindBase).all<{ country: string; human_views: number; bot_views: number }>(),
       ]);
 
       const siteMap = new Map((siteTotalsRes.results || []).map((r) => [r.site, r]));
@@ -457,22 +460,34 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         if (row.action in cur) (cur as Record<string, number>)[row.action] = Number(row.total || 0);
         dailyConsentByDay.set(row.day, cur);
       }
-      const dailySeries = (dailyPvRes.results || []).map((row) => {
-        const dc = dailyConsentByDay.get(row.day) || { accept: 0, reject: 0, dismiss: 0, ignored: 0 };
-        return {
-          day: row.day,
-          humanViews: Number(row.human_views || 0),
-          botViews: Number(row.bot_views || 0),
-          ...dc,
-        };
+      const dailyPvByDay = new Map((dailyPvRes.results || []).map(row => [row.day, row]));
+      const days = [...new Set([...dailyPvByDay.keys(), ...dailyConsentByDay.keys()])].sort();
+      const dailySeries = days.map(day => {
+        const row = dailyPvByDay.get(day);
+        const dc = dailyConsentByDay.get(day) || { accept: 0, reject: 0, dismiss: 0, ignored: 0 };
+        return { day, humanViews: Number(row?.human_views || 0), botViews: Number(row?.bot_views || 0), ...dc };
       });
 
+      // Legacy v4 did not classify bots. Keep it separate, since v4/v5 overlap cannot be ruled out.
+      let legacyQctoneViews = 0;
+      if (!requestedSite || requestedSite === 'qctone') {
+        const legacyTable = await env.CANSU_ANALYTICS_DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'qctone_cookieless_daily'"
+        ).first();
+        if (legacyTable) {
+          const legacy = await env.CANSU_ANALYTICS_DB.prepare(
+            'SELECT SUM(views) AS views FROM qctone_cookieless_daily WHERE day >= ? AND day <= ?'
+          ).bind(since, todayDay).first<{ views: number | null }>();
+          legacyQctoneViews = Number(legacy?.views || 0);
+        }
+      }
       return response({
         ok: true,
         collector: 'lossless-summary-v5',
         period: activePeriod,
         since,
-        trackingUntil: TRACKING_UNTIL,
+        timezone: REPORTING_TIMEZONE,
+        legacyQctoneViews,
         retentionDays: RETENTION_DAYS,
         generatedAt: new Date().toISOString(),
         totals: {
@@ -517,10 +532,15 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       const since = period === 'today'
         ? new Date().toISOString().slice(0, 10)
         : new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      const result = await env.CANSU_ANALYTICS_DB.prepare(
-        'SELECT source, COUNT(*) AS views FROM first_party_sessions_v2 WHERE site = ? AND day >= ? GROUP BY source ORDER BY views DESC LIMIT 12'
-      ).bind(site, since).all<{ source: string; views: number }>();
-      return response({ ok: true, collector: 'v2-clean', site, period: period === 'today' ? 'today' : 'rolling-day-buckets', since, sources: result.results ?? [] }, 200, origin);
+      const [result, total] = await Promise.all([
+        env.CANSU_ANALYTICS_DB.prepare(
+          'SELECT source, COUNT(*) AS views FROM first_party_sessions_v2 WHERE site = ? AND day >= ? GROUP BY source ORDER BY views DESC LIMIT 12'
+        ).bind(site, since).all<{ source: string; views: number }>(),
+        env.CANSU_ANALYTICS_DB.prepare(
+          'SELECT COUNT(*) AS total FROM first_party_sessions_v2 WHERE site = ? AND day >= ?'
+        ).bind(site, since).first<{ total: number }>(),
+      ]);
+      return response({ ok: true, collector: 'v2-clean', site, period: period === 'today' ? 'today' : 'rolling-day-buckets', since, totalSessions: Number(total?.total || 0), sources: result.results ?? [] }, 200, origin);
     }
     const since = period === 'today'
       ? new Date().toISOString().slice(0, 10)
@@ -529,6 +549,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       'SELECT source, SUM(views) AS views FROM source_events WHERE site = ? AND day >= ? GROUP BY source ORDER BY views DESC LIMIT 12',
     ).bind(site, since).all<{ source: string; views: number }>();
     return response({ ok: true, site, period: period === 'today' ? 'today' : 'rolling-day-buckets', since, sources: result.results ?? [] }, 200, origin);
+    } catch {
+      return response({ ok: false, error: 'Analytics report unavailable' }, 503, origin);
+    }
   }
 
   return response({ ok: false, error: 'Method not allowed' }, 405, origin);
