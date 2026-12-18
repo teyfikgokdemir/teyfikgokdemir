@@ -15,7 +15,7 @@ const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
 try {
-  for (const width of [390,1440]) {
+  for (const width of [390,1024,1440]) {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
@@ -53,6 +53,9 @@ try {
     });
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
+    assert.match(await page.title(), /Cansu Operations Center/);
+    assert.equal(await page.locator('.sidebar-brand__name').textContent(),'Cansu');
+    assert.equal(await page.locator('[data-tab="overview"]').getAttribute('aria-current'),'page');
     assert.equal(await page.locator('#pipe-google-action').textContent(),'KISMİ / HATA');
     assert.equal(await page.locator('#pipe-clarity-badge').textContent(),'KISMİ');
     assert.equal(await page.locator('#pipe-umami-badge').textContent(),'KISMİ');
@@ -67,6 +70,21 @@ try {
     assert.match(await qctone.textContent(),/VERİ EKSİK/);
     assert.match(await page.locator('#first-party-source-grid .source-panel').filter({hasText:'CTSEG'}).textContent(),/16 onaylı oturum/);
     assert.match(await page.locator('#conversion-types').textContent(),/Satın alma bildirimi \(doğrulanmamış\)/);
+    for (const tab of ['services','cloudflare','seo','traffic','health','overview']) {
+      await page.locator('[data-tab="'+tab+'"]').click();
+      assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
+      assert.ok(await page.locator('[data-dashboard-panel="'+tab+'"].is-active-panel').count());
+      const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
+      assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
+    }
+    await Promise.all([
+      page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('site=qctone')),
+      page.locator('#lossless-site-filter').selectOption('qctone')
+    ]);
+    await Promise.all([
+      page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('period=today') && req.url().includes('site=qctone')),
+      page.locator('[data-lossless-period="today"]').click()
+    ]);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS Cansu partial-data dashboard at '+width+'px');
