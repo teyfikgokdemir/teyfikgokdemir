@@ -243,6 +243,61 @@ test('client telemetry remains cookie-free and sends no credentials', async () =
   assert.match(source, /credentials:\s*['"]omit['"]/);
 });
 
+test('retention failure does not discard the first anonymous pageview', async () => {
+  const database = new FakeDatabase();
+  const prepare = database.prepare.bind(database);
+  database.prepare = (sql) => {
+    const statement = prepare(sql);
+    if (/^DELETE FROM privacy_pageviews_daily/.test(sql)) {
+      statement.run = async () => {
+        database.operations.push({ kind: 'failed', sql });
+        throw new Error('retention fixture failure');
+      };
+    }
+    return statement;
+  };
+  const response = await onSourcesRequest({
+    request: new Request('https://teyfikgokdemir.com/api/sources', {
+      method: 'POST',
+      headers: { origin: 'https://qctone.com', 'user-agent': 'Mozilla/5.0' },
+      body: JSON.stringify({ site: 'qctone', collector_version: '5', landing_path: '/' }),
+    }),
+    env: { CANSU_ANALYTICS_DB: database },
+  });
+  assert.equal(response.status, 202);
+  assert.equal(database.operations.filter(({ sql }) => sql.startsWith('INSERT INTO privacy_pageviews_daily')).length, 1);
+  assert.equal(database.operations.filter(({ sql }) => sql.startsWith('INSERT INTO privacy_country_daily')).length, 1);
+  assert.equal(database.operations.at(-1)?.kind, 'failed');
+});
+
+test('day index preserves all stored rows and retention boundaries, and avoids a full scan', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const sql = new DatabaseSync(':memory:');
+  try {
+    sql.exec(await readFile(new URL('../migrations/0004_privacy_pageviews_daily.sql', import.meta.url), 'utf8'));
+    const cutoff = '2025-09-24';
+    sql.exec(`
+      INSERT INTO privacy_pageviews_daily VALUES
+      ('ctseg','2025-09-23','/',0,5),
+      ('ctseg','2025-09-24','/',0,7),
+      ('ctseg','2025-09-24','/',1,2),
+      ('qctone','2026-12-18','/',0,9);
+    `);
+    const readRows = () => sql.prepare('SELECT * FROM privacy_pageviews_daily ORDER BY site, day, path, is_bot').all();
+    const previous = readRows();
+    const migration = await readFile(new URL('../migrations/0006_privacy_pageviews_day_index.sql', import.meta.url), 'utf8');
+    sql.exec(migration);
+    sql.exec(migration);
+    assert.deepEqual(readRows(), previous);
+    const deletion = 'DELETE FROM privacy_pageviews_daily WHERE day < ?';
+    const plan = sql.prepare('EXPLAIN QUERY PLAN ' + deletion).all(cutoff).map((row) => row.detail).join(' ');
+    assert.match(plan, /SEARCH .* USING INDEX idx_privacy_pageviews_day/);
+    assert.equal(sql.prepare(deletion).run(cutoff).changes, 1);
+    assert.deepEqual(readRows(), previous.filter(({ day }) => day >= cutoff));
+    assert.equal(sql.prepare(deletion).run(cutoff).changes, 0);
+  } finally { sql.close(); }
+});
+
 test('persistent anonymous aggregate accepts all six sites without session identity', async () => {
   for (const [site, origin] of ACTIVE_SITES) {
     const { response, database } = await invokeSources({ origin, body: JSON.stringify({ site, landing_path: '/safe', collector_version: '5' }) });
@@ -512,6 +567,50 @@ test('report queries include post-2027 records and separate legacy QCTONE counts
     assert.equal(report.totals.botViews, 2);
     assert.equal(report.legacyQctoneViews, 4);
     assert.equal(report.totals.totalViews, 10);
+  } finally { sql.close(); }
+});
+
+test('the day index leaves dashboard reports and raw counters unchanged', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const sql = new DatabaseSync(':memory:');
+  const db = { prepare(query) {
+    const statement = sql.prepare(query);
+    let params = [];
+    return { bind(...args) { params = args; return this; }, async run() { statement.run(...params); return { success: true }; }, async all() { return { results: statement.all(...params) }; }, async first() { return statement.get(...params); } };
+  } };
+  try {
+    for (const name of ['0004_privacy_pageviews_daily.sql', '0005_cansu_consent_and_country.sql']) {
+      sql.exec(await readFile(new URL('../migrations/' + name, import.meta.url), 'utf8'));
+    }
+    sql.exec(`
+      CREATE TABLE qctone_cookieless_daily(day TEXT, path TEXT, views INTEGER);
+      INSERT INTO qctone_cookieless_daily VALUES ('2026-12-12','/',3);
+      INSERT INTO privacy_pageviews_daily VALUES
+      ('qctone','2026-11-18','/',0,99),('qctone','2026-11-19','/',0,1),
+      ('qctone','2026-12-11','/sss',0,2),('qctone','2026-12-12','/',0,4),
+      ('qctone','2026-12-18','/',0,8),('qctone','2026-12-18','/',1,16),
+      ('ctseg','2026-12-18','/blog',0,32),('qctone','2026-12-19','/',0,64);
+      INSERT INTO consent_actions_daily (site,day,action,count) VALUES ('qctone','2026-12-18','accept',4);
+      INSERT INTO privacy_country_daily (site,day,country,is_bot,views) VALUES ('qctone','2026-12-18','TR',0,8);
+    `);
+    Date.now = () => Date.parse('2026-12-18T12:00:00Z');
+    const snapshots = async () => {
+      const results = [];
+      for (const period of ['today','7d','30d','all']) {
+        for (const site of ['', '&site=qctone', '&site=ctseg', '&site=mythborn']) {
+          const request = new Request('https://cansu.teyfikgokdemir.com/api/sources?version=summary&period=' + period + site);
+          const response = await onSourcesRequest({ request, env: { CANSU_ANALYTICS_DB: db } });
+          assert.equal(response.status, 200);
+          const { generatedAt, ...report } = await response.json();
+          results.push(report);
+        }
+      }
+      return results;
+    };
+    const before = await snapshots();
+    assert.deepEqual(before.filter((_, i) => i % 4 === 1).map(r => r.totals.humanViews), [8,12,15,114]);
+    sql.exec(await readFile(new URL('../migrations/0006_privacy_pageviews_day_index.sql', import.meta.url), 'utf8'));
+    assert.deepEqual(await snapshots(), before);
   } finally { sql.close(); }
 });
 
