@@ -23,10 +23,10 @@ export async function onRequestPost(context){
   const wa = channel === 'whatsapp';
   if (!wa && channel !== 'email') return json({ok:false,error:'invalid_channel'},400);
   if (wa && !whatsappReady(env)) return json({ok:false,error:'channel_unavailable'},503);
-  const key = env.RESEND_API_KEY?.trim();
+  const key = env.CANSU_RESEND_API_KEY?.trim() || env.RESEND_API_KEY?.trim();
   const owner = env.CANSU_ACCESS_EMAIL?.trim();
   if (!wa && (!key || !owner)) {
-    console.error('Cansu missing mail setting', !key ? 'RESEND_API_KEY' : 'CANSU_ACCESS_EMAIL');
+    console.error('Cansu missing mail setting', !key ? 'Resend key' : 'CANSU_ACCESS_EMAIL');
     return json({ok:false,error:'mail_not_configured'},503);
   }
   const db=context.env.CANSU_ANALYTICS_DB;
