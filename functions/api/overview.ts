@@ -75,6 +75,9 @@ const isMainPush = (run: Record<string, unknown>) =>
   String(run.event ?? '') === 'push' && String(run.head_branch ?? '') === 'main';
 
 const isDeployRun = (run: Record<string, unknown>) => {
+  if (run.event === 'workflow_run') {
+    return run.head_branch === 'main' && run.name === 'Production Verification';
+  }
   if (!isMainPush(run)) return false;
   const name = String(run.name ?? '').toLowerCase();
   // A Pages build-only check is CI; a production verification is live evidence.
@@ -93,6 +96,48 @@ const isPrCheckRun = (run: Record<string, unknown>) => {
   return /preview|ci|quality|validation|verify|verification|security|audit|test/.test(name);
 };
 
+// QCTONE deploys directly via Pages. Never use a preview or the Contracts project.
+async function qctoneProduction(sha: string, env: Env) {
+  if (!env.CF_API_TOKEN_QCTONE || !/^[a-f0-9]{40}$/.test(sha)) return null;
+  try {
+    const response = await fetch('https://api.cloudflare.com/client/v4/accounts/ffa9360a1aa21a626d8798d1f4cb1420/pages/projects/qct-global', {
+      headers: { authorization: `Bearer ${env.CF_API_TOKEN_QCTONE}` },
+      redirect: 'manual', signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return null;
+    const { success, result: project } = await response.json() as {
+      success: boolean;
+      result?: {
+        name: string; production_branch: string; domains: string[];
+        source?: { config?: { owner: string; repo_name: string } };
+        canonical_deployment?: PagesDeployment; latest_deployment?: PagesDeployment;
+      };
+    };
+    const source = project?.source?.config;
+    if (!success || project?.name !== 'qct-global' || project.production_branch !== 'main' ||
+        !project.domains.includes('qctone.com') || source?.owner !== 'teyfikgokdemir' ||
+        source.repo_name !== 'qct-global') return null;
+    const latest = project.latest_deployment;
+    const live = project.canonical_deployment;
+    const deployment = latest?.environment === 'production' && latest.latest_stage?.status !== 'success'
+      ? latest : live;
+    const meta = deployment?.deployment_trigger?.metadata;
+    if (deployment?.environment !== 'production' || meta?.branch !== 'main' || meta.commit_hash !== sha) return null;
+    const stage = deployment.latest_stage;
+    const conclusion = stage?.status === 'success' && deployment === live ? 'success' :
+      stage?.status === 'failure' ? 'failure' : stage?.status === 'canceled' ? 'cancelled' : null;
+    return runSummary({ name: 'Cloudflare Pages', event: 'pages', head_branch: 'main',
+      status: conclusion ? 'completed' : 'in_progress', conclusion, updated_at: stage?.ended_on,
+      html_url: 'https://qctone.com/' });
+  } catch { return null; }
+}
+
+type PagesDeployment = {
+  environment: string;
+  deployment_trigger?: { metadata?: { branch: string; commit_hash: string } };
+  latest_stage?: { status: string; ended_on?: string };
+};
+
 async function githubRun(repo: string, env: Env) {
   const baseHeaders: Record<string, string> = {
     accept: 'application/vnd.github+json',
@@ -104,7 +149,7 @@ async function githubRun(repo: string, env: Env) {
       ...(authenticated && env.GITHUB_TOKEN ? { authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}),
     };
     return Promise.all([
-      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?branch=main&event=push&per_page=30`, { headers, signal }),
+      fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?branch=main&${['qct-commerce-tr', 'qct-studio'].includes(repo) ? '' : 'event=push&'}per_page=50`, { headers, signal }),
       fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/commits?sha=main&per_page=1`, { headers, signal }),
       fetch(`https://api.github.com/repos/teyfikgokdemir/${repo}/actions/runs?event=pull_request&per_page=10`, { headers, signal }).catch(() => new Response(null, { status: 503 })),
     ]);
@@ -145,10 +190,11 @@ async function githubRun(repo: string, env: Env) {
       return latestPerWorkflow.find(run => ['failure', 'timed_out', 'action_required', 'cancelled', 'startup_failure'].includes(String(run.conclusion))) ||
         latestPerWorkflow.find(run => run.status !== 'completed' || run.conclusion !== 'success') || latestPerWorkflow[0];
     };
-    const latest = runs[0];
-    const production = runSummary(representative(isDeployRun));
+    const latest = runs.find(isMainPush);
+    const production = runSummary(representative(isDeployRun)) ??
+      (repo === 'qct-global' && latestSha ? await qctoneProduction(latestSha, env) : null);
     const ci = runSummary(representative(isCiRun));
-    const latestMain = runSummary(currentRuns[0]);
+    const latestMain = runSummary(currentRuns.find(isMainPush));
     const prData = prResponse.ok ? await prResponse.json() as { workflow_runs?: Array<Record<string, unknown>> } : {};
     const prCheck = runSummary(latestRun(prData.workflow_runs ?? [], isPrCheckRun));
     const failed24h = runs.filter((run) => {
