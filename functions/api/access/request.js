@@ -62,21 +62,26 @@ export async function onRequestPost(context){
   } : {
     from:env.CANSU_ACCESS_FROM || 'Cansu Access <onboarding@resend.dev>',
     to:[owner], subject:'Cansu erişim kodu',
-    text:'Cansu Operations Center giriş kodunuz: '+code+'\\n10 dakika geçerlidir. Kodu kimseyle paylaşmayın.'
+    text:'Cansu Operations Center giriş kodunuz: '+code+'\n10 dakika geçerlidir. Kodu kimseyle paylaşmayın.'
   };
   const endpoint = wa ? 'https://graph.facebook.com/v27.0/'+env.CANSU_WA_PHONE_ID+'/messages' : 'https://api.resend.com/emails';
   try {
     const result = await fetch(endpoint, {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
-      headers:{authorization:'Bearer '+(wa ? env.CANSU_WA_TOKEN : key),'content-type':'application/json'},
+      headers:{
+        authorization:'Bearer '+(wa ? env.CANSU_WA_TOKEN : key),
+        'content-type':'application/json',
+        ...(!wa ? {'user-agent':'Cansu-Access/1.0'} : {})
+      },
       body:JSON.stringify(payload)
     });
-    const data = await result.json();
+    const data = result.ok ? await result.json() : null;
     if (!result.ok || !(wa ? data.messages?.[0]?.id : data.id)) {
       console.error('Cansu delivery refused',channel,result.status);
       return json({ok:false,error:'delivery_failed'},502);
     }
   } catch {
+    console.error("Cansu delivery transport or response error",channel);
     return json({ok:false,error:'delivery_failed'},502);
   }
   const activated = await db.prepare('UPDATE cansu_access_codes SET code_hash=? WHERE code_hash=? AND used_at IS NULL')
