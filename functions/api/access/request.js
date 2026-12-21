@@ -34,9 +34,8 @@ export async function onRequestPost(context){
   const now=Date.now();
   const ip=context.request.headers.get('CF-Connecting-IP')||'unknown';
   const ipHash=await sha256(ip);
-  const recent=await db.prepare('SELECT COUNT(*) c FROM cansu_access_codes WHERE requester_ip_hash=? AND requested_at>?')
-    .bind(ipHash,now-15*60*1000).first();
-  if(Number(recent?.c||0)>=3) return json({ok:false,error:'rate_limited'},429);
+  const windowStart = now - 15 * 60 * 1000;
+  const requestLimit = 10;
 
   const code=randomCode();
   const hash=await sha256(code);
@@ -44,8 +43,14 @@ export async function onRequestPost(context){
   const ua=(context.request.headers.get('user-agent')||'').slice(0,240);
   // Count attempts even on provider failure, without storing a usable code.
   const pending = await sha256(crypto.randomUUID());
-  await db.prepare('INSERT INTO cansu_access_codes(code_hash,requested_at,expires_at,requester_ip_hash,requester_ua) VALUES(?,?,?,?,?)')
-    .bind(pending,now,expires,ipHash,ua).run();
+  // Reserve the slot atomically so concurrent clicks share the same limit.
+  const slot = await db.prepare(`
+    INSERT INTO cansu_access_codes(code_hash,requested_at,expires_at,requester_ip_hash,requester_ua)
+    SELECT ?,?,?,?,?
+    WHERE (SELECT COUNT(*) FROM cansu_access_codes
+           WHERE requester_ip_hash=? AND requested_at>?) < ?
+  `).bind(pending,now,expires,ipHash,ua,ipHash,windowStart,requestLimit).run();
+  if (slot.meta.changes === 0) return json({ok:false,error:'rate_limited'},429);
 
   const parameters = [{type:'text',text:code}];
   const payload = wa ? {
