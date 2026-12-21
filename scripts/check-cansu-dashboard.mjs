@@ -15,7 +15,7 @@ const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
 try {
-  for (const width of [390,1024,1440]) {
+  for (const width of [390,1024,1440,1912]) {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
@@ -33,7 +33,7 @@ try {
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
         if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
-        if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10}}}))});
+        if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
           const events = {total:8,byType:{whatsapp_click:2,rfq_submit:3,purchase:3}};
           return answer({ok:true,periods:{oneDay:events,sevenDays:events,thirtyDays:events}});
@@ -74,6 +74,24 @@ try {
       await page.locator('[data-tab="'+tab+'"]').click();
       assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
       assert.ok(await page.locator('[data-dashboard-panel="'+tab+'"].is-active-panel').count());
+      if (tab === 'cloudflare') {
+        await page.waitForSelector('.country-row__traffic');
+        const layout = await page.locator('#country-grid').evaluate(grid => {
+          const cards = [...grid.querySelectorAll('.country-panel')];
+          const rects = cards.map(card => card.getBoundingClientRect());
+          return {
+            count: cards.length,
+            columns: rects.filter(r => r.top === rects[0].top).length,
+            equal: rects.every(r => r.top !== rects[0].top || r.height === rects[0].height),
+            fits: cards.every(card => [...card.querySelectorAll('.country-row > span')].every(el =>
+              el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= card.getBoundingClientRect().right))
+          };
+        });
+        assert.equal(layout.count,6);
+        assert.ok(layout.equal && layout.fits, JSON.stringify({width,layout}));
+        if (width === 390) assert.equal(layout.columns,1);
+        if (width === 1912) assert.equal(layout.columns,3);
+      }
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
     }
