@@ -536,6 +536,7 @@ test('conversion periods use 1, 7 and 30 UTC calendar dates, not 2, 8 and 31', a
 test('overview only grades current main commit and sums complete hourly CF groups, not a daily total', async () => {
   const { onRequestGet: onOverview } = await import('../functions/api/overview.ts');
   const latestSha = 'a'.repeat(40);
+  let pagesCalls = 0, denyPages = false;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (url.includes('/commits?')) return Response.json([{sha:latestSha, commit:{message:'fixture'}}]);
@@ -554,12 +555,16 @@ test('overview only grades current main commit and sums complete hourly CF group
       ]});
     }
     if (url.endsWith('/pages/projects/qct-global')) {
+      pagesCalls++;
+      assert.equal(init.headers.authorization, 'Bearer pages-fixture');
+      if (denyPages) return new Response(null, {status:403});
       // QCTONE quality 50697752716 is CI, only the canonical production SHA proves release.
       return Response.json({success:true,result:{name:'qct-global',production_branch:'main',domains:['qctone.com'],
         source:{config:{owner:'teyfikgokdemir',repo_name:'qct-global'}},
         canonical_deployment:{environment:'production',deployment_trigger:{metadata:{branch:'main',commit_hash:latestSha}},latest_stage:{status:'success'}}}});
     }
     if (url.includes('api.cloudflare.com')) {
+      assert.equal(init.headers.authorization, 'Bearer fixture');
       const variables = JSON.parse(init.body).variables;
       assert.equal(Date.parse(variables.until)-Date.parse(variables.since),24*3600000-1);
       return Response.json({data:{viewer:{zones:[{daily:[{sum:{requests:999,bytes:999}}], sevenDays:[{uniq:{uniques:2}},{uniq:{uniques:3}}],thirtyDays:[{uniq:{uniques:4}}],hourly:[
@@ -569,7 +574,7 @@ test('overview only grades current main commit and sums complete hourly CF group
     }
     return new Response(null,{status:200});
   };
-  const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',GITHUB_TOKEN:'fixture'}})).json();
+  const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',CF_PAGES_READ_TOKEN_QCTONE:'pages-fixture',GITHUB_TOKEN:'fixture'}})).json();
   assert.equal(data.sites.length,6);
   for (const site of data.sites) {
     assert.equal(site.github.workflow.production.name,site.key==='qctone'?'Cloudflare Pages':'Production Verification');
@@ -580,5 +585,15 @@ test('overview only grades current main commit and sums complete hourly CF group
     assert.equal(site.cloudflare.last24h.bytes,90);
     assert.equal(site.cloudflare.last24h.uniqueVisitors,5);
     assert.deepEqual(site.cloudflare.sources,[]);
+  }
+  assert.equal(pagesCalls, 1);
+  denyPages = true;
+  for (const token of [undefined, 'pages-fixture']) {
+    const response = await onOverview({env:{CF_API_TOKEN_QCTONE:'fixture',CF_PAGES_READ_TOKEN_QCTONE:token}});
+    const site = (await response.json()).sites.find(s => s.key === 'qctone');
+    assert.equal(site.github.workflow.production, null);
+    assert.equal(site.github.workflow.ci.conclusion, 'success');
+    assert.equal(site.cloudflare.last24h.requests, 13);
+    assert.equal(pagesCalls, token ? 2 : 1);
   }
 });
