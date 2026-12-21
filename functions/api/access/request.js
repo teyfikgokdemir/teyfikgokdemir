@@ -67,7 +67,8 @@ export async function onRequestPost(context){
   const endpoint = wa ? 'https://graph.facebook.com/v27.0/'+env.CANSU_WA_PHONE_ID+'/messages' : 'https://api.resend.com/emails';
   try {
     const result = await fetch(endpoint, {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
+      // Pages compatibility date predates fetch_redirect_error. Reject 3xx via result.ok.
+      method:'POST', redirect:'manual', signal:AbortSignal.timeout(12000),
       headers:{
         authorization:'Bearer '+(wa ? env.CANSU_WA_TOKEN : key),
         'content-type':'application/json',
