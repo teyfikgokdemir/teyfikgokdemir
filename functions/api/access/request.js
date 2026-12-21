@@ -4,7 +4,31 @@ async function sha256(v){ return hex(await crypto.subtle.digest('SHA-256', enc.e
 function json(body,status=200){ return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}}); }
 function randomCode(){ const a=new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6,'0'); }
 
+
+function whatsappReady(e) {
+  return Boolean(e.CANSU_WA_TOKEN && /^\d+$/.test(e.CANSU_WA_PHONE_ID || '') &&
+    /^[1-9]\d{7,14}$/.test(e.CANSU_WA_TO || '') && /^[a-z0-9_]+$/.test(e.CANSU_WA_TEMPLATE || ''));
+}
+
+export function onRequestGet({env}) {
+  return json({whatsapp: whatsappReady(env)});
+}
+
 export async function onRequestPost(context){
+  const {env, request} = context;
+  const url = new URL(request.url);
+  if (url.origin !== 'https://cansu.teyfikgokdemir.com' || request.headers.get('Origin') !== url.origin)
+    return json({ok:false,error:'forbidden'},403);
+  const channel = url.searchParams.get('channel') || 'email';
+  const wa = channel === 'whatsapp';
+  if (!wa && channel !== 'email') return json({ok:false,error:'invalid_channel'},400);
+  if (wa && !whatsappReady(env)) return json({ok:false,error:'channel_unavailable'},503);
+  const key = env.CANSU_RESEND_API_KEY?.trim() || env.RESEND_API_KEY?.trim();
+  const owner = env.CANSU_ACCESS_EMAIL?.trim();
+  if (!wa && (!key || !owner)) {
+    console.error('Cansu missing mail setting', !key ? 'Resend key' : 'CANSU_ACCESS_EMAIL');
+    return json({ok:false,error:'mail_not_configured'},503);
+  }
   const db=context.env.CANSU_ANALYTICS_DB;
   if(!db) return json({ok:false,error:'db_unavailable'},503);
   const now=Date.now();
@@ -18,27 +42,40 @@ export async function onRequestPost(context){
   const hash=await sha256(code);
   const expires=now+10*60*1000;
   const ua=(context.request.headers.get('user-agent')||'').slice(0,240);
+  // Count attempts even on provider failure, without storing a usable code.
+  const pending = await sha256(crypto.randomUUID());
   await db.prepare('INSERT INTO cansu_access_codes(code_hash,requested_at,expires_at,requester_ip_hash,requester_ua) VALUES(?,?,?,?,?)')
-    .bind(hash,now,expires,ipHash,ua).run();
+    .bind(pending,now,expires,ipHash,ua).run();
 
-  const apiKey=context.env.RESEND_API_KEY;
-  const owner=context.env.CANSU_ACCESS_EMAIL;
-  if(!apiKey||!owner) return json({ok:false,error:'mail_not_configured'},503);
-  const mail=await fetch('https://api.resend.com/emails',{
-    method:'POST',
-    headers:{authorization:'Bearer '+apiKey,'content-type':'application/json'},
-    body:JSON.stringify({
-      from: context.env.CANSU_ACCESS_FROM || 'Cansu Access <onboarding@resend.dev>',
-      to:[owner],
-      subject:'Cansu erişim kodu: '+code,
-      text:'Cansu Operations Center erişim talebi.\n\nTek kullanımlık kod: '+code+'\nGeçerlilik: 10 dakika.\n\nIP hash: '+ipHash.slice(0,12)
-    })
-  });
-  if(!mail.ok) {
-    let detail='';
-    try { detail=(await mail.text()).slice(0,500); } catch {}
-    console.error('Cansu access mail failed', mail.status, detail);
-    return json({ok:false,error:'mail_failed'},502);
+  const parameters = [{type:'text',text:code}];
+  const payload = wa ? {
+    messaging_product:'whatsapp', to:env.CANSU_WA_TO, type:'template',
+    template:{name:env.CANSU_WA_TEMPLATE, language:{code:'tr'}, components:[
+      {type:'body',parameters},
+      {type:'button',sub_type:'url',index:'0',parameters}
+    ]}
+  } : {
+    from:env.CANSU_ACCESS_FROM || 'Cansu Access <onboarding@resend.dev>',
+    to:[owner], subject:'Cansu erişim kodu',
+    text:'Cansu Operations Center giriş kodunuz: '+code+'\\n10 dakika geçerlidir. Kodu kimseyle paylaşmayın.'
+  };
+  const endpoint = wa ? 'https://graph.facebook.com/v27.0/'+env.CANSU_WA_PHONE_ID+'/messages' : 'https://api.resend.com/emails';
+  try {
+    const result = await fetch(endpoint, {
+      method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
+      headers:{authorization:'Bearer '+(wa ? env.CANSU_WA_TOKEN : key),'content-type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const data = await result.json();
+    if (!result.ok || !(wa ? data.messages?.[0]?.id : data.id)) {
+      console.error('Cansu delivery refused',channel,result.status);
+      return json({ok:false,error:'delivery_failed'},502);
+    }
+  } catch {
+    return json({ok:false,error:'delivery_failed'},502);
   }
+  const activated = await db.prepare('UPDATE cansu_access_codes SET code_hash=? WHERE code_hash=? AND used_at IS NULL')
+    .bind(hash,pending).run();
+  if (activated.meta.changes !== 1) return json({ok:false,error:'activation_failed'},503);
   return json({ok:true,expiresIn:600});
 }
