@@ -1,6 +1,7 @@
 interface Env {
   CF_API_TOKEN?: string;
   CF_API_TOKEN_QCTONE?: string;
+  CF_PAGES_READ_TOKEN_QCTONE?: string;
   CF_ACCOUNT_ID?: string;
   GITHUB_TOKEN?: string;
   CANSU_ANALYTICS_DB?: D1Database;
@@ -98,10 +99,10 @@ const isPrCheckRun = (run: Record<string, unknown>) => {
 
 // QCTONE deploys directly via Pages. Never use a preview or the Contracts project.
 async function qctoneProduction(sha: string, env: Env) {
-  if (!env.CF_API_TOKEN_QCTONE || !/^[a-f0-9]{40}$/.test(sha)) return null;
+  if (!env.CF_PAGES_READ_TOKEN_QCTONE || !/^[a-f0-9]{40}$/.test(sha)) return null;
   try {
     const response = await fetch('https://api.cloudflare.com/client/v4/accounts/ffa9360a1aa21a626d8798d1f4cb1420/pages/projects/qct-global', {
-      headers: { authorization: `Bearer ${env.CF_API_TOKEN_QCTONE}` },
+      headers: { authorization: `Bearer ${env.CF_PAGES_READ_TOKEN_QCTONE}` },
       redirect: 'manual', signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return null;
