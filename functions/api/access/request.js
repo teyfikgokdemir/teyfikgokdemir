@@ -14,6 +14,24 @@ export function onRequestGet({env}) {
   return json({whatsapp: whatsappReady(env)});
 }
 
+// Only retain the latest failure category privately. Never persist provider text.
+async function recordMailFailure(db, status, reason) {
+  try {
+    await db.prepare('CREATE TABLE IF NOT EXISTS cansu_mail_failure (id INTEGER PRIMARY KEY CHECK(id=1), observed_at INTEGER, status INTEGER, reason TEXT)').run();
+    await db.prepare('INSERT OR REPLACE INTO cansu_mail_failure VALUES(1,?,?,?)')
+      .bind(Date.now(), status, reason).run();
+  } catch { console.error('Cansu mail diagnostic unavailable'); }
+}
+
+function mailReason(data) {
+  const known = ['invalid_api_key','restricted_api_key','missing_api_key','invalid_from_address',
+    'validation_error','rate_limit_exceeded','daily_quota_exceeded','monthly_quota_exceeded',
+    'application_error','internal_server_error','invalid_access','security_error'];
+  if (/domain.*not verified/i.test(data?.message)) return 'domain_unverified';
+  if (/testing emails/i.test(data?.message)) return 'test_only';
+  return known.includes(data?.name) ? data.name : 'provider_rejection';
+}
+
 export async function onRequestPost(context){
   const {env, request} = context;
   const url = new URL(request.url);
@@ -65,6 +83,7 @@ export async function onRequestPost(context){
     text:'Cansu Operations Center giriş kodunuz: '+code+'\n10 dakika geçerlidir. Kodu kimseyle paylaşmayın.'
   };
   const endpoint = wa ? 'https://graph.facebook.com/v27.0/'+env.CANSU_WA_PHONE_ID+'/messages' : 'https://api.resend.com/emails';
+  let status = 0;
   try {
     const result = await fetch(endpoint, {
       // Pages compatibility date predates fetch_redirect_error. Reject 3xx via result.ok.
@@ -76,12 +95,16 @@ export async function onRequestPost(context){
       },
       body:JSON.stringify(payload)
     });
-    const data = result.ok ? await result.json() : null;
-    if (!result.ok || !(wa ? data.messages?.[0]?.id : data.id)) {
+    status = result.status;
+    const data = await result.json().catch(() => null);
+    if (!result.ok || !(wa ? data?.messages?.[0]?.id : data?.id)) {
+      if (!wa) await recordMailFailure(db, status, !data ? 'non_json' : result.ok ? 'missing_id' : mailReason(data));
       console.error('Cansu delivery refused',channel,result.status);
       return json({ok:false,error:'delivery_failed'},502);
     }
-  } catch {
+  } catch (error) {
+    if (!wa) await recordMailFailure(db, status, error?.name === 'TimeoutError' ? 'timeout' :
+      !/^re_\S+$/.test(key) ? 'key_format' : 'transport');
     console.error("Cansu delivery transport or response error",channel);
     return json({ok:false,error:'delivery_failed'},502);
   }
