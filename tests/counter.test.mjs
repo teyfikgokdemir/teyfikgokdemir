@@ -535,20 +535,29 @@ test('conversion periods use 1, 7 and 30 UTC calendar dates, not 2, 8 and 31', a
 
 test('overview only grades current main commit and sums complete hourly CF groups, not a daily total', async () => {
   const { onRequestGet: onOverview } = await import('../functions/api/overview.ts');
-  const latestSha = 'current-main-commit-fixture';
+  const latestSha = 'a'.repeat(40);
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     if (url.includes('/commits?')) return Response.json([{sha:latestSha, commit:{message:'fixture'}}]);
     if (url.includes('event=pull_request')) return Response.json({workflow_runs:[{name:'CI',event:'pull_request',head_branch:'feature',status:'completed',conclusion:'failure',head_sha:'pr-fixture'}]});
     if (url.includes('/actions/runs?')) {
-      assert.match(url,/branch=main&event=push/);
+      // Commerce 50832555964 and Studio 49875556660 follow their CI via workflow_run.
+      const chained = /\/(qct-commerce-tr|qct-studio)\//.test(url);
+      assert.match(url, chained ? /branch=main&per_page=/ : /branch=main&event=push/);
       const row = {event:'push',head_branch:'main',status:'completed',conclusion:'success',head_sha:latestSha};
       return Response.json({workflow_runs:[
         {...row,name:'Cloudflare Pages Build Verification'},
-        {...row,name:'Production Verification'},
+        ...(url.includes('/qct-global/') ? [] : [{...row,name:'Production Verification',event:chained?'workflow_run':'push'}]),
+        {...row,name:'Production Verification',event:'workflow_run',head_branch:'preview',conclusion:'failure'},
         {...row,name:'CI'},
         {...row,name:'CI',head_sha:'old-main',conclusion:'failure'},
       ]});
+    }
+    if (url.endsWith('/pages/projects/qct-global')) {
+      // QCTONE quality 50697752716 is CI, only the canonical production SHA proves release.
+      return Response.json({success:true,result:{name:'qct-global',production_branch:'main',domains:['qctone.com'],
+        source:{config:{owner:'teyfikgokdemir',repo_name:'qct-global'}},
+        canonical_deployment:{environment:'production',deployment_trigger:{metadata:{branch:'main',commit_hash:latestSha}},latest_stage:{status:'success'}}}});
     }
     if (url.includes('api.cloudflare.com')) {
       const variables = JSON.parse(init.body).variables;
@@ -563,7 +572,7 @@ test('overview only grades current main commit and sums complete hourly CF group
   const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',GITHUB_TOKEN:'fixture'}})).json();
   assert.equal(data.sites.length,6);
   for (const site of data.sites) {
-    assert.equal(site.github.workflow.production.name,'Production Verification');
+    assert.equal(site.github.workflow.production.name,site.key==='qctone'?'Cloudflare Pages':'Production Verification');
     assert.equal(site.github.workflow.production.conclusion,'success');
     assert.equal(site.github.workflow.ci.conclusion,'success');
     assert.equal(site.github.workflow.prCheck.conclusion,'failure');
