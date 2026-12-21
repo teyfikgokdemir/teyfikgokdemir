@@ -19,12 +19,38 @@ form{display:grid;gap:12px;margin-top:18px}input{border:1px solid #334155;backgr
 <span class="badge">Cansu Operations Center · Özel erişim</span>
 <h1>Yetkilendirme gerekli</h1>
 <p>Panel dış erişime kapalıdır. Erişim talebi oluşturduğunuzda tek kullanımlık kod panel sahibine gönderilir.</p>
-<button id="request">Erişim kodu talep et</button>
+<button id="request">E-postayla kod iste</button>
+<button id="whatsapp" class="hidden">WhatsApp ile kod iste</button>
 <form id="verify" class="hidden"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6 haneli erişim kodu"><button type="submit">Kodla giriş yap</button></form>
 <div id="status" role="status"></div>
 </main>
 <script>
 const request=document.querySelector('#request'), form=document.querySelector('#verify'), code=document.querySelector('#code'), status=document.querySelector('#status');
-request.addEventListener('click',async()=>{request.disabled=true;status.textContent='Talep gönderiliyor…';try{const r=await fetch('/api/access/request',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.error||'request_failed');status.textContent='Talep alındı. Kod panel sahibine gönderildi ve 10 dakika geçerli.';form.classList.remove('hidden');code.focus();}catch(e){status.textContent='Talep gönderilemedi. Lütfen kısa süre sonra tekrar deneyin.';}finally{request.disabled=false;}});
+const whatsapp=document.querySelector('#whatsapp');
+const endpoint='/api/access/request';
+fetch(endpoint).then(r=>r.json()).then(d=>{
+  if(d.whatsapp===true) whatsapp.classList.remove('hidden');
+}).catch(()=>{});
+async function send(channel){
+  request.disabled=whatsapp.disabled=true;
+  status.textContent='Talep gönderiliyor…';
+  try {
+    const r=await fetch(endpoint+'?channel='+channel,{method:'POST'});
+    if(!r.ok){
+      status.textContent=r.status===429?'Talep sınırına ulaştınız. 15 dakika sonra tekrar deneyin.':'Kod gönderilemedi. Varsa diğer yöntemi deneyin.';
+      return;
+    }
+    if(!(await r.json()).ok) throw new Error();
+    status.textContent='Kod gönderildi. 10 dakika geçerlidir.';
+    form.classList.remove('hidden');
+    code.focus();
+  } catch {
+    status.textContent='Bağlantı kurulamadı. Lütfen tekrar deneyin.';
+  } finally {
+    request.disabled=whatsapp.disabled=false;
+  }
+}
+request.addEventListener('click',()=>send('email'));
+whatsapp.addEventListener('click',()=>send('whatsapp'));
 form.addEventListener('submit',async(e)=>{e.preventDefault();const value=code.value.trim();if(!/^\d{6}$/.test(value)){status.textContent='6 haneli kodu girin.';return;}status.textContent='Kod doğrulanıyor…';const r=await fetch('/api/access/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:value})});if(r.ok){location.replace('/');return;}status.textContent='Kod geçersiz, kullanılmış veya süresi dolmuş.';});
 </script></body></html>
