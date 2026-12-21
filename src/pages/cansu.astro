@@ -850,6 +850,38 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             .country-row { grid-template-columns: 1rem minmax(4rem,1fr) minmax(2rem,1fr) auto; gap: 4px; }
             .country-row__traffic { display: none; }
         }
+
+        /* Country cards follow the panel width, including when the sidebar is open. */
+        #country-grid { container-type: inline-size; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 16px; align-items: stretch; }
+        .country-panel { grid-column: span 2; padding: 18px; border-radius: 14px; container-type: inline-size; }
+        .country-panel__head { align-items: center; margin: 0 0 6px; padding-bottom: 14px; border-bottom: 1px solid #293749; }
+        .country-panel__head > div { min-width: 0; }
+        .country-panel__name { font-size: 15px; line-height: 1.4; }
+        .country-panel__summary { margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+        .country-panel__badge { color: #b7c6da; background: none; border: 0; padding: 0; font-size: 11px; }
+        .country-row {
+            grid-template-columns: 2.3ch minmax(0,1fr) minmax(0,18%) minmax(0,7.5ch) minmax(0,9ch);
+            gap: 8px; margin: 0; min-height: 46px; line-height: 1.35; font-variant-numeric: tabular-nums;
+        }
+        .country-row__rank, .country-row__share, .country-row__traffic { font-size: 11px; color: #b4c2d5; }
+        .country-row__traffic { display: block; white-space: normal; overflow-wrap: anywhere; }
+        .country-row__stats { min-width: 0; overflow-wrap: anywhere; }
+        .country-row__name { white-space: normal; overflow-wrap: anywhere; }
+        .country-row__bar { display: block; background: #77b9ec; }
+        .country-row__track { height: 4px; }
+        @container (max-width: 1100px) { .country-panel { grid-column: span 3; } }
+        @container (max-width: 710px) { .country-panel { grid-column: 1 / -1; padding: 14px; } }
+        @container (max-width: 330px) {
+            .country-row { grid-template-columns: 2.3ch minmax(0,1fr) minmax(0,7.5ch) minmax(0,9ch); gap: 4px 6px; padding: 8px 0; }
+            .country-row__track { grid-row: 2; grid-column: 2 / -1; }
+        }
+        #attention-grid { gap: 14px; align-items: stretch; }
+        #attention-grid .attention-card { padding: 16px; border: 0; border-radius: 12px; background: #141e2b; overflow-wrap: anywhere; }
+        #attention-grid strong { font-size: 14px; }
+        #attention-grid span { font-size: 12px; color: #bbc9dc; }
+        #attention-grid .issue-label { color: #f4c575; font-weight: 700; font-size: 11px; letter-spacing: .04em; margin-bottom: 8px; }
+        #attention-grid .issue-label.bad { color: #ff9caa; }
+        @media (max-width: 640px) { #attention-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -1180,7 +1212,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Cloudflare Edge · Ülke Dağılımı (Son 24 Tam Saat)</h2>
-                    <p class="panel__desc">Cloudflare üzerinden geçen tüm HTTP isteklerinin ülke bazlı dağılımı (ilk 15 ülke ve bant genişliği).</p>
+                    <p class="panel__desc">Cloudflare üzerinden geçen tüm HTTP isteklerinin ülke bazlı dağılımı (ilk 12 ülke ve bant genişliği).</p>
                 </div>
                 <span class="source-chip">Cloudflare GraphQL</span>
             </div>
@@ -1688,7 +1720,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 attentionGrid.innerHTML = `<div class="attention-card" style="border-color:rgba(16,185,129,.35)"><strong style="color:#34d399">0 Kritik Sistem Sorunu</strong><span>Altı sitenin HTTP/SSL ve güncel ana dal kontrolleri başarılı.</span></div>`;
                 return;
             }
-            attentionGrid.innerHTML = issues.map((i) => `<div class="attention-card" style="border-color:${i.tone === 'bad' ? 'rgba(244,63,94,.4)' : 'rgba(245,158,11,.4)'}"><strong style="color:${i.tone === 'bad' ? '#fb7185' : '#fbbf24'}">${escapeHtml(i.site)} · ${escapeHtml(i.title)}</strong><span>${escapeHtml(i.detail)}</span></div>`).join('');
+            attentionGrid.innerHTML = issues.map((i) => `<div class="attention-card"><span class="issue-label ${i.tone}">${escapeHtml(i.title)}</span><strong>${escapeHtml(i.site)}</strong><span>${escapeHtml(i.detail)}</span></div>`).join('');
         };
 
         async function loadOverview() {
