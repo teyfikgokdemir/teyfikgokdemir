@@ -3,7 +3,6 @@ import { locales, type Locale } from '../i18n/locales';
 import type { SiteContent } from '../i18n/content';
 import { site } from '../data/site';
 import CookieBanner from '../components/CookieBanner.astro';
-import WorldFoodPopup from '../components/WorldFoodPopup.astro';
 import RevealController from '../components/RevealController.astro';
 
 type SupportedLocale = Locale | 'fa';
@@ -271,8 +270,6 @@ const jsonLd = {
     <a class="skip-link" href="#main-content">{copy.a11y.skip}</a>
     <slot />
     <CookieBanner locale={locale} />
-    {((locale === 'tr' && Astro.url.pathname === '/') || (locale === 'en' && Astro.url.pathname === '/en/')) &&
-      <WorldFoodPopup locale={locale} />}
     <RevealController />
 </body>
 </html>
