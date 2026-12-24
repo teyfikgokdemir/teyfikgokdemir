@@ -1,0 +1,80 @@
+---
+---
+<section class="panel" data-dashboard-panel="social" data-cansu-social-panel aria-label="Sosyal medya">
+  <div class="panel__head">
+    <div>
+      <h2 class="panel__title">Sosyal medya</h2>
+      <p class="panel__desc">Web sitesine gelen sosyal kaynaklı onaylı oturumları, platform hesabı istatistiklerinden ayrı gösterir. İlk 12 kaynak, bugün (UTC).</p>
+    </div>
+    <span class="badge badge--neutral" data-social-state role="status">Kaynak verisi bekleniyor</span>
+  </div>
+  <div class="social-platform-grid">
+    {['Instagram','Facebook','LinkedIn'].map(name => (
+      <article class="social-platform-card">
+        <h3>{name}</h3>
+        <span class="badge badge--neutral">Hesap bağlantısı yok</span>
+        <p>Hesap erişimi, görüntüleme ve etkileşim bilgisi yetkili API bağlantısı olmadan ölçülmez.</p>
+      </article>
+    ))}
+  </div>
+  <h3 class="social-table-title">Web sitesine gelen yönlendirmeler</h3>
+  <p class="panel__desc social-note">Kaynak adı veya UTM eşleşmesi; doğrulanmış hesap tıklaması değil. İzin vermeyen oturumlar kapsanmaz. Eksik kaynak listesinde 0 gösterilmez.</p>
+  <div class="social-table-wrap">
+    <table>
+      <caption class="social-caption">Web sitelerine gelen sosyal medya kaynaklı onaylı oturumlar</caption>
+      <thead><tr><th scope="col">Site</th><th scope="col">Instagram</th><th scope="col">Facebook</th><th scope="col">LinkedIn</th><th scope="col">Kaynak kapsamı</th></tr></thead>
+      <tbody data-social-rows></tbody>
+    </table>
+  </div>
+  <p class="panel__desc" data-social-updated>Kaynak verisi henüz alınmadı.</p>
+</section>
+<style>
+  .social-platform-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.85rem;margin:0 0 1.4rem}
+  .social-platform-card {border:1px solid var(--line-subtle);border-radius:var(--radius-lg);padding:1rem;background:var(--bg-2)}
+  .social-platform-card h3,.social-table-title {margin:0 0 .6rem;font-size:.9rem;color:var(--ink-1)}
+  .social-platform-card p {color:var(--ink-3);font-size:.76rem;line-height:1.5;margin:.6rem 0 0}
+  .social-note {margin:0 0 .7rem}
+  .social-table-wrap {overflow-x:auto;max-width:100%}
+  table {width:100%;border-collapse:collapse;min-width:36rem;text-align:left;font-size:.82rem}
+  td,th {padding:.7rem .6rem;border-bottom:1px solid var(--line-subtle)}
+  .social-caption {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (max-width:680px) {.social-platform-grid {grid-template-columns:1fr}}
+</style>
+<script>
+  import { SOCIAL_PLATFORMS, summarizeSocialSite } from '../../scripts/cansu-social-sources.mjs';
+  const root=document.querySelector<HTMLElement>('[data-cansu-social-panel]');
+  if (root) {
+    const state=root.querySelector<HTMLElement>('[data-social-state]')!;
+    const table=root.querySelector<HTMLElement>('[data-social-rows]')!;
+    const updated=root.querySelector<HTMLElement>('[data-social-updated]')!;
+    const sites=[['qct-commerce-tr','QCT Commerce'],['ctseg','CTSEG'],['qct-studio','QCT Studio'],['teyfikgokdemir','Teyfik Gökdemir'],['mythborn','Mythborn'],['qctone','QCT One']];
+    const format=new Intl.NumberFormat('tr-TR');
+    type Snapshot = {generatedAt?: string; error?: boolean; sites?: {key:string;sourceOk:boolean;total:number|null;sources:{source:string;views:number}[]}[]};
+    const render=(snapshot?:Snapshot)=>{
+      table.replaceChildren();
+      let reported=0;
+      for(const [key,name] of sites){
+        const model=summarizeSocialSite(snapshot?.sites?.find(s=>s.key===key));
+        if(model.status!=='unavailable')reported++;
+        const row=document.createElement('tr');
+        const label=document.createElement('th');
+        label.scope='row';label.textContent=name;row.append(label);
+        for(const {key:p} of SOCIAL_PLATFORMS){
+          const td=document.createElement('td');
+          const value=model.values[p];
+          td.textContent=value===null?'—':(model.status==='partial'?'≥ ':'')+format.format(value);
+          row.append(td);
+        }
+        const status=document.createElement('td');
+        status.textContent=model.status==='complete'?'Tüm kayıtlı kaynaklar':model.status==='partial'?'İlk 12 kaynak (kısmi)':'Veri yok';
+        row.append(status);table.append(row);
+      }
+      state.textContent=snapshot ? reported?('D1 kaynak raporu · '+reported+'/6 site'):'Kaynak verisi alınamadı' : 'Kaynak verisi bekleniyor';
+      const time=snapshot?.generatedAt ? new Date(snapshot.generatedAt) : null;
+      updated.textContent=time && Number.isFinite(time.getTime())?'Son veri alımı: '+time.toLocaleString('tr-TR',{timeZone:'UTC'})+' UTC':'Kaynak verisi henüz alınmadı.';
+    };
+    const w=window as Window & {cansuSocialSourceSnapshot?:Snapshot};
+    render(w.cansuSocialSourceSnapshot);
+    window.addEventListener('cansu:social-sources',(event)=>render((event as CustomEvent<Snapshot>).detail));
+  }
+</script>
