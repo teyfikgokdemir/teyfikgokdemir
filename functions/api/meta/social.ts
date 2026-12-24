@@ -1,5 +1,6 @@
 interface Env {
   META_SOCIAL_ACCOUNTS_JSON?: string;
+  META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON?: string;
   META_SOCIAL_APP_SECRET?: string;
 }
 const HOST='https://cansu.teyfikgokdemir.com';
@@ -22,7 +23,7 @@ function sameOrigin(request:Request){
   if(ref){try{if(new URL(ref).origin!==HOST)return false;}catch{return false;}}
   return true;
 }
-function readMappings(raw:string|undefined):Mapping[]{
+function readMappings(raw:string|undefined,instagramOnly=false):Mapping[]{
   if(!raw)return [];
   if(raw.length>12000)throw Error('invalid_config');
   const source=JSON.parse(raw);
@@ -42,10 +43,11 @@ function readMappings(raw:string|undefined):Mapping[]{
     return {id,token,login};
   }
   return source.map((row:any)=>{
-    if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!['site','facebook','instagram'].includes(k))||!SITE_KEYS.includes(row.site)||seenSites.has(row.site))throw Error('invalid_config');
+    if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!(instagramOnly?['site','instagram']:['site','facebook','instagram']).includes(k))||!SITE_KEYS.includes(row.site)||seenSites.has(row.site))throw Error('invalid_config');
     seenSites.add(row.site);
     const facebook=cred(row.facebook,'facebook'),instagram=cred(row.instagram,'instagram');
     if(!facebook&&!instagram)throw Error('invalid_config');
+    if(instagramOnly&&instagram?.login!=='instagram')throw Error('invalid_config');
     return {site:row.site,facebook,instagram};
   });
 }
@@ -103,12 +105,12 @@ const dayIso=(ms:number)=>new Date(ms).toISOString().slice(0,10);
 async function readMetric(period:Metric['period'],work:()=>Promise<Metric>):Promise<Metric>{
   try{return await work();}catch(e){return blank(period,safeReason(e));}
 }
-async function platformReport(platform:Platform,cred:Credential|undefined,deadline:number,appSecret?:string){
+async function platformReport(platform:Platform,cred:Credential|undefined,deadline:number,appSecret?:string,configError=false){
   const period=platform==='facebook'?'week':'range';
   const reachMetric=platform==='facebook'?'page_total_media_view_unique':'reach';
   const interactionMetric=platform==='facebook'?'page_post_engagements':'total_interactions';
   const labels={followers:'followers_count',reach:reachMetric,interactions:interactionMetric};
-  if(!cred)return {platform,configured:false,status:'not_configured',labels,followers:blank('snapshot'),reach:blank(period),interactions:blank(period)};
+  if(!cred){const status=configError?'invalid_config':'not_configured';return {platform,configured:false,status,labels,followers:blank('snapshot',status),reach:blank(period,status),interactions:blank(period,status)};}
   const now=Date.now(), end=Math.floor(now/DAY)*DAY-2*DAY, start=end-7*DAY;
   const followers=readMetric('snapshot',async()=>{
     const data=await get(cred,'',{fields:'id,followers_count'},deadline,appSecret);
@@ -146,24 +148,37 @@ export const onRequestGet:PagesFunction<Env>=async context=>{
   if(!sameOrigin(request))return response({ok:false,reason:'forbidden'},403);
   const q=new URL(request.url).searchParams, site=q.get('site')||'';
   if(!SITE_KEYS.includes(site)||q.getAll('site').length!==1||[...q.keys()].some(k=>k!=='site'))return response({ok:false,reason:'invalid_site'},400);
-  let mapping:Mapping|undefined;
-  try{mapping=readMappings(env.META_SOCIAL_ACCOUNTS_JSON).find(m=>m.site===site);}catch{return response({ok:false,reason:'invalid_config'});}
+  let base:Mapping[];
+  try{base=readMappings(env.META_SOCIAL_ACCOUNTS_JSON);}catch{return response({ok:false,reason:'invalid_config'});}
+  let instagramError=false, instagramOnly:Mapping[]=[];
+  try{
+    instagramOnly=readMappings(env.META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON,true);
+    // Never silently overwrite legacy platform mappings or reuse an account
+    // across properties. Invalid additive configuration disables IG only;
+    // existing Facebook credentials are neither overwritten nor invalidated.
+    const existingSites=new Set(base.filter(m=>m.instagram).map(m=>m.site));
+    const existingIds=new Set(base.flatMap(m=>m.instagram?[m.instagram.id]:[]));
+    if(instagramOnly.some(m=>existingSites.has(m.site)||existingIds.has(m.instagram!.id)))throw Error('invalid_config');
+  }catch{instagramError=true;instagramOnly=[];}
+  const original=base.find(m=>m.site===site), added=instagramOnly.find(m=>m.site===site);
+  const facebook=original?.facebook,instagram=instagramError?undefined:added?.instagram||original?.instagram;
+  const mapping=facebook||instagram?{site,facebook,instagram}:undefined;
   const appSecret=env.META_SOCIAL_APP_SECRET;
   if(appSecret&&(!/^[a-fA-F0-9]{32}$/.test(appSecret)))return response({ok:false,reason:'invalid_config'});
   let key:Request|null=null;
   if(mapping){
-    const digest=hex(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([mapping,appSecret||'']))));
-    key=new Request('https://cansu.internal/meta-social-v1/'+site+'/'+digest);
+    const digest=hex(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([mapping,appSecret||'',instagramError]))));
+    key=new Request('https://cansu.internal/meta-social-v2/'+site+'/'+digest);
     try{
       const cached=await bounded(async()=>{const found=await caches.default.match(key!);return found?await found.json():null;},300);
       if(cached&&cached.site===site&&Number.isFinite(Date.parse(cached.generatedAt))&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<900000&&Date.parse(cached.cacheUntil)>Date.now())return response({...cached,cached:true});
     }catch{/* cache is optional */}
   }
   const deadline=Date.now()+5000;
-  const platforms=await Promise.all([platformReport('facebook',mapping?.facebook,deadline,appSecret),platformReport('instagram',mapping?.instagram,deadline,appSecret)]);
+  const platforms=await Promise.all([platformReport('facebook',mapping?.facebook,deadline,appSecret),platformReport('instagram',mapping?.instagram,deadline,appSecret,instagramError)]);
   const result={ok:true,site,source:'Meta Graph API',version:VERSION,generatedAt:new Date().toISOString(),cached:false,platforms};
   if(!key)return response(result);
-  const ttl=platforms.some(p=>[p.followers,p.reach,p.interactions].some(m=>m.reason==='rate_limited'))?900:platforms.every(p=>!p.configured||p.status==='reported')?600:90;
+  const ttl=platforms.some(p=>[p.followers,p.reach,p.interactions].some(m=>m.reason==='rate_limited'))?900:platforms.every(p=>p.status==='not_configured'||p.status==='reported')?600:90;
   const data={...result,cacheUntil:new Date(Date.now()+ttl*1000).toISOString()};
   const job=bounded(()=>caches.default.put(key!,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+ttl}})),300).catch(()=>{});
   if(typeof context.waitUntil==='function')context.waitUntil(job);else await job;
