@@ -1148,6 +1148,13 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         .provider-empty h3 {font:normal 1.65rem/1.2 Georgia,serif;color:var(--ink-1);margin:.7rem 0;}
         .provider-empty p {font-size:.88rem;line-height:1.6;color:var(--ink-3);margin:.6rem 0 1.3rem;}
         @media(max-width:960px){.nav-group-label{display:none}.workspace-sidebar{overflow:visible}.workspace-sidebar .module-tab{min-height:2.5rem;}}
+            .dimension-shortcuts{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:0 0 .8rem;font-size:.73rem;}
+        .dimension-shortcuts>span{color:var(--ink-3);margin-right:.2rem;font-weight:650}
+        .dimension-shortcuts button{background:#f8f3e9;border:1px solid var(--line-strong);border-radius:.45rem;padding:.5rem .7rem;color:#393c30;font:inherit;font-weight:700;cursor:pointer;}
+        .dimension-shortcuts button:hover{background:#e9dfcf;}
+        .dimension-note{font-size:.73rem;line-height:1.5;color:var(--ink-3);margin:.7rem 0;}
+        .dimension-card{scroll-margin-top:1rem;}
+        .dimension-card:focus{outline:2px solid #805a34;outline-offset:3px;}
     </style>
 </head>
 <body>
@@ -1296,6 +1303,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 </label>
             </div>
 
+            <div class="dimension-shortcuts" aria-label="D1 rapor bölümleri">
+                <span>Seçili site ve dönem</span>
+                <button type="button" data-dimension-jump="d1-countries-card">Ülke dağılımı <span aria-hidden="true">↓</span></button>
+                <button type="button" data-dimension-jump="d1-pages-card">Sayfa dağılımı <span aria-hidden="true">↓</span></button>
+            </div>
+
             <!-- Interactive Daily Trend Chart -->
             <div class="chart-wrap">
                 <div class="chart-legend">
@@ -1337,22 +1350,23 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
 
             <p id="d1-coverage-note" class="source-panel__summary" style="margin:.65rem 0;">D1 ve GA4 farklı kapsama sahiptir; sıfır D1 kaydı, sıfır ziyaret anlamına gelmez.</p>
+            <p class="dimension-note"><strong>İki ayrı ölçüm:</strong> Ülkeler ve sayfalar bağımsız raporlanır. Belirli bir ülkedeki belirli sayfanın trafiği bu tablolardan hesaplanamaz.</p>
             <div class="split-2">
-                <div class="quality-card">
+                <div class="quality-card dimension-card" id="d1-countries-card" tabindex="-1">
                     <div class="quality-card__head">
                         <div>
-                            <div class="quality-card__name">Ülke Dağılımı · 1. Parti (Anonim)</div>
-                            <div class="source-panel__summary">Cloudflare ülke kodu bazlı anonim D1 görüntülemeleri</div>
+                            <div class="quality-card__name">Ülke Dağılımı · D1</div>
+                            <div class="source-panel__summary">Seçili site ve dönem · Cloudflare ülke kodu bazlı anonim görüntülemeler; bot ayrımı tahmini.</div>
                         </div>
                         <span class="badge badge--neutral">D1</span>
                     </div>
                     <div id="lossless-countries"><div class="country-empty">Yükleniyor…</div></div>
                 </div>
-                <div class="quality-card">
+                <div class="quality-card dimension-card" id="d1-pages-card" tabindex="-1">
                     <div class="quality-card__head">
                         <div>
-                            <div class="quality-card__name">En Çok Ziyaret Edilen Bölümler</div>
-                            <div class="source-panel__summary">Anonim yol gruplarına göre bot işaretli / işaretsiz dağılım</div>
+                            <div class="quality-card__name">Sayfa Dağılımı · D1</div>
+                            <div class="source-panel__summary">Seçili site ve dönem · En çok görüntülenen anonim sayfa yolları; ülkeye göre kırılım değildir.</div>
                         </div>
                         <span class="badge badge--neutral">TOP 12</span>
                     </div>
@@ -1398,7 +1412,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 id="portfolio-title" class="panel__title">Umami · Trafik analizi</h2>
-                    <p class="panel__desc" id="portfolio-source-description">Oturum, ziyaretçi ve sayfa görüntüleme verileri Umami metodolojisine göre raporlanır.</p>
+                    <p class="panel__desc" id="portfolio-source-description">Oturum, ziyaretçi ve sayfa görüntüleme sayıları Umami metodolojisine göre raporlanır; ülke ve sayfa kırılımı bu bağlantıda yoktur.</p>
                 </div>
                 <a id="portfolio-ga4-connect" class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 bağlantısını yenile</a>
             </div>
@@ -1509,7 +1523,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Google Search Console · Organik Performans</h2>
-                    <p class="panel__desc">Tıklama, gösterim, CTR, ortalama konum, SEO fırsatları ve en iyi landing page raporları.</p>
+                    <p class="panel__desc">Google arama tıklamaları, gösterimler, CTR ve ortalama konum. En iyi sayfalar son 30 günün arama raporudur; ziyaretçi veya ülke kırılımı değildir.</p>
                 </div>
                 <span class="source-chip">Günlük · GSC API</span>
             </div>
@@ -1780,8 +1794,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const desc = document.getElementById('portfolio-source-description');
                 const labels = {
                     umami:['Umami · Trafik analizi','Oturum, ziyaretçi ve sayfa görüntüleme verileri Umami metodolojisine göre raporlanır.'],
-                    ga4:['GA4 · Ziyaret ve etkileşim','Google Analytics raporları, mülkün kendi ölçüm ve rıza kurallarına göre gösterilir.'],
-                    clarity:['Clarity · Davranış analizi','Son 24 saatin Clarity oturum ve kullanıcı verileri; görüntüleme dönemi API tarafından sabittir.']
+                    ga4:['GA4 · Ziyaret ve etkileşim','Google Analytics raporları, mülkün kendi ölçüm ve rıza kurallarına göre gösterilir. Bu bağlantı yalnızca site toplamlarını içerir.'],
+                    clarity:['Clarity · Davranış analizi','Son 24 saatin Clarity oturum ve kullanıcı toplamları; ülke ve sayfa kırılımı burada yoktur, dönem sabittir.']
                 };
                 if (title) title.textContent = labels[target][0];
                 if (desc) desc.textContent = labels[target][1];
@@ -1801,6 +1815,13 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         });
         activateTab(window.location.hash.replace('#', '') || 'overview', false);
         window.addEventListener('hashchange', () => activateTab(window.location.hash.replace('#', '') || 'overview', false));
+
+        document.querySelectorAll('[data-dimension-jump]').forEach(button => button.addEventListener('click', () => {
+            const target = document.getElementById(button.dataset.dimensionJump);
+            if (!target) return;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'start',behavior:'auto'});
+        }));
 
         // 1. FIRST-PARTY D1 TELEMETRY
         let activeLosslessPeriod = '7d';

@@ -42,7 +42,7 @@ try {
         }
         if (url.pathname === '/api/sources') {
           const version = url.searchParams.get('version');
-          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[],legacyQctoneViews:4});
+          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[1,2,0,1,3,0,1].map((humanViews,i)=>({day:'2026-12-'+(12+i),humanViews,botViews:[0,0,1,0,0,1,0][i],accept:0,reject:0})),topCountries:[{country:'TR',humanViews:5,botViews:1},{country:'US',humanViews:3,botViews:1}],topPaths:[{path:'/',humanViews:6,botViews:1},{path:'/example/',humanViews:2,botViews:1}],legacyQctoneViews:4});
           if (key === 'qctone') return answer({ok:false},503);
           return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2}]}) : answer({ok:true,pageviews:7,botPageviews:2});
         }
@@ -114,6 +114,14 @@ try {
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
     }
+    assert.match(await page.locator('#lossless-countries').textContent(),/Türkiye/);
+    assert.match(await page.locator('#lossless-paths').textContent(),/\/example\//);
+    for (const id of ['d1-countries-card','d1-pages-card']) {
+      await page.locator('[data-dimension-jump="'+id+'"]').click();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),id);
+      assert.equal(new URL(page.url()).hash,'#overview');
+    }
+    if (previewDir && [390,1440].includes(width)) await page.screenshot({path:resolve(previewDir,'country-page-'+width+'.png'),animations:'disabled'});
     await Promise.all([
       page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('site=qctone')),
       page.locator('#lossless-site-filter').selectOption('qctone')
