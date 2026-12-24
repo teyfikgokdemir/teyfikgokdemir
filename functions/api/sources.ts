@@ -1,3 +1,5 @@
+import {cleanupPrivacyRetention} from '../lib/privacy-retention.mjs';
+
 interface Env {
   CANSU_ANALYTICS_DB: D1Database;
 }
@@ -47,7 +49,7 @@ const SAFE_PATH_BUCKETS = new Set([
   'dogum-haritasi', 'burclar', 'gokyuzu-takvimi', 'transitler', 'sinastri', 'astroloji-sozlugu', 'yaklasim',
   'birth-chart', 'zodiac-signs', 'sky-calendar', 'transits', 'astrology-glossary', 'approach', 'horoscopes', 'synastry', 'learning', 'retros', 'calendar', 'ebced',
 ]);
-let retentionCleanupDay = '';
+
 
 const cors = (origin: string | null) => ({
   'access-control-allow-origin': origin && ORIGINS.has(origin) ? origin : 'null',
@@ -215,11 +217,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         const score = cf?.botManagement?.score;
         // Zero means not evaluated, not an automated request. UA/verified-bot signals still apply.
         const isBot = BOT_UA.test(userAgent) || cf?.botManagement?.verifiedBot === true || (typeof score === 'number' && score >= 1 && score < 30) ? 1 : 0;
-        if (retentionCleanupDay !== day) {
-          retentionCleanupDay = day;
-          const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
-          await env.CANSU_ANALYTICS_DB.prepare('DELETE FROM privacy_pageviews_daily WHERE day < ?').bind(cutoff).run();
-        }
+        const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
+        await cleanupPrivacyRetention(env.CANSU_ANALYTICS_DB, day, cutoff);
         await env.CANSU_ANALYTICS_DB.prepare(
           'INSERT INTO privacy_pageviews_daily (site, day, path, is_bot, views) VALUES (?, ?, ?, ?, 1) ON CONFLICT(site, day, path, is_bot) DO UPDATE SET views = views + 1'
         ).bind(site, day, path, isBot).run();
