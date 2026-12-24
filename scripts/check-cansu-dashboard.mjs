@@ -32,6 +32,7 @@ try {
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}}]});
         if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
         if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
@@ -74,6 +75,14 @@ try {
       await page.locator('[data-tab="'+tab+'"]').click();
       assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
       assert.ok(await page.locator('[data-dashboard-panel="'+tab+'"].is-active-panel').count());
+      if (tab === 'seo') {
+        assert.ok(!calls.includes('/api/yandex/webmaster'),'Yandex must never auto-poll');
+        await page.locator('#yandex-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('yandex-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1);
+        assert.match(await page.locator('#yandex-content').textContent(),width===390?/yapılandırılmadı/:/QCTONE.*KISMİ.*1\/30 gün/);
+        if (width!==390) assert.match(await page.locator('#yandex-content').textContent(),/—/);
+      }
       if (tab === 'cloudflare') {
         await page.waitForSelector('.country-row__traffic');
         const layout = await page.locator('#country-grid').evaluate(grid => {
