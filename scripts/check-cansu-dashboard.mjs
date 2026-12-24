@@ -30,7 +30,7 @@ try {
       if (url.pathname.startsWith('/api/')) {
         calls.push(url.pathname+url.search);
         if (url.pathname === '/api/clarity') return key === 'ctseg'
-          ? answer({ok:true,generatedAt:time,data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
+          ? answer({ok:true,generatedAt:new Date().toISOString(),data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});

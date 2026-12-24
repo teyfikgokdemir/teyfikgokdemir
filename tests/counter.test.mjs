@@ -162,11 +162,11 @@ test('rejects the retired Olivon Origin before touching D1', async () => {
 
 test('rejects the retired Olivon site in analytics reporting APIs', async () => {
   const response = await onClarityRequest({
-    request: new Request('https://teyfikgokdemir.com/api/clarity?site=olivon-agency'),
+    request: new Request('https://cansu.teyfikgokdemir.com/api/clarity?site=olivon-agency'),
     env: {},
   });
   assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { ok: false, error: 'Unknown site' });
+  assert.deepEqual(await response.json(), { ok: false, code: 'invalid_site' });
 });
 
 test('rejects a POST without Origin before touching D1', async () => {

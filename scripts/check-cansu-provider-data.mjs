@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 
 const modules = Object.fromEntries(['umami', 'umami-config', 'ga4', 'clarity'].map(name => [name, readFileSync(new URL('../functions/api/'+name+'.ts', import.meta.url), 'utf8')]));
 const fixture = (name, fetch) => {
-  const globals = { Request, Response, URL, URLSearchParams, AbortSignal, fetch, caches:{default:{match:async()=>undefined,put:async()=>{}}} };
+  const globals = { Request, Response, URL, URLSearchParams, AbortSignal, TextEncoder, crypto:webcrypto, fetch, caches:{default:{match:async()=>undefined,put:async()=>{}}} };
   const context = vm.createContext(globals);
   const source = stripTypeScriptTypes(modules[name]).replace('export const metricValue','const metricValue').replace(/export const (onRequest(?:Get)?)/, 'globalThis.$1');
   vm.runInContext(source,context);
   return context;
 };
-const json=(body)=>new Response(JSON.stringify(body));
+const json=(body)=>new Response(JSON.stringify(body),{headers:{'content-type':'application/json'}});
 const umamiEnvironment={UMAMI_BASE_URL:'https://umami.example',UMAMI_API_KEY:'fixture-only'};
 const websiteList=[
   {id:'wrong-subdomain',domain:'cansu.teyfikgokdemir.com'},
@@ -37,12 +38,12 @@ const configRequest=new Request('https://cansu.example/api/umami-config?site=qct
 const configResult=await config.onRequest({request:configRequest,env:umamiEnvironment});
 assert.equal(configResult.status,502);
 assert.equal((await configResult.json()).reason,'invalid-websites-response');
-const clarityReq=new Request('https://cansu.example/api/clarity?site=qctone');
+const clarityReq=new Request('https://cansu.teyfikgokdemir.com/api/clarity?site=qctone');
 for(const payload of [{}, [], [{metricName:'Traffic',information:[]}], [{metricName:'Traffic',information:[{totalSessionCount:0}]}]]) {
  const c=fixture('clarity',async()=>json(payload));
  const r=await c.onRequestGet({request:clarityReq,env:{CLARITY_API_TOKEN_QCTONE:'fixture-only'}});
  assert.equal(r.status,502);
- assert.equal((await r.json()).code,'invalid_response');
+ assert.equal((await r.json()).code,Array.isArray(payload)&&(payload.length===0||payload[0]?.information?.length===0)?'no_reported_data':'invalid_response');
 }
 const c=fixture('clarity',async()=>json([{metricName:'Traffic',information:[{totalSessionCount:'0',distinctUserCount:0}]}]));
 assert.equal((await c.onRequestGet({request:clarityReq,env:{CLARITY_API_TOKEN_QCTONE:'fixture-only'}})).status,200);
