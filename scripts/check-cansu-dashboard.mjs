@@ -34,6 +34,9 @@ try {
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}}]});
+        if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
+        if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
         if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
         if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
@@ -44,7 +47,7 @@ try {
           const version = url.searchParams.get('version');
           if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[1,2,0,1,3,0,1].map((humanViews,i)=>({day:'2026-12-'+(12+i),humanViews,botViews:[0,0,1,0,0,1,0][i],accept:0,reject:0})),topCountries:[{country:'TR',humanViews:5,botViews:1},{country:'US',humanViews:3,botViews:1}],topPaths:[{path:'/',humanViews:6,botViews:1},{path:'/example/',humanViews:2,botViews:1}],legacyQctoneViews:4});
           if (key === 'qctone') return answer({ok:false},503);
-          return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2}]}) : answer({ok:true,pageviews:7,botPageviews:2});
+          return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2},{source:'instagram.com',views:3}]}) : answer({ok:true,pageviews:7,botPageviews:2});
         }
         return answer({ok:false},404);
       }
@@ -96,7 +99,34 @@ try {
         assert.equal(await page.locator('[data-provider-panel="umami"]').isVisible(),tab==='umami');
         assert.equal(await page.locator('[data-provider-panel="clarity"]').isVisible(),tab==='clarity');
       }
-      if (['bing','yandex','social'].includes(tab)) assert.match(await page.locator('[data-dashboard-panel="'+tab+'"]').textContent(),/entegrasyonu bekleniyor/i);
+      if (tab === 'bing') {
+        assert.ok(!calls.includes('/api/bing/webmaster'),'Bing must never auto-poll');
+        await page.locator('#bing-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('bing-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/bing/webmaster').length,1);
+        assert.match(await page.locator('#bing-content').textContent(),/yapılandırılmadı/);
+      }
+      if (tab === 'yandex') {
+        assert.ok(!calls.includes('/api/yandex/webmaster'),'Yandex must never auto-poll');
+        await page.locator('#yandex-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('yandex-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1);
+        assert.match(await page.locator('#yandex-content').textContent(),width===390?/yapılandırılmadı/:/QCTONE.*KISMİ.*1\/30 gün/);
+      }
+      if (tab === 'ga4') {
+        assert.ok(!calls.some(call=>call.startsWith('/api/ga4/breakdown')),'GA4 geo must never auto-poll');
+        await page.locator('[data-geo-load]').click();
+        await page.waitForFunction(()=>!document.querySelector('[data-geo-load]')?.disabled);
+        assert.equal(calls.filter(call=>call.startsWith('/api/ga4/breakdown')).length,1);
+        assert.match(await page.locator('[data-geo-state]').textContent(),/GA4 raporu alındı/);
+        await page.locator('[data-geo-country]').selectOption('TR');
+        assert.equal(await page.locator('[data-geo-rows] tr').count(),1);
+      }
+      if (tab === 'social') {
+        assert.match(await page.locator('[data-social-state]').textContent(),/D1 kaynak raporu/);
+        assert.match(await page.locator('[data-cansu-social-panel]').textContent(),/Hesap bağlantısı yok/);
+        assert.match(await page.locator('[data-social-rows] tr').first().textContent(),/≥.*3/);
+      }
       if (tab === 'cloudflare') {
         await page.waitForSelector('.country-row__traffic');
         const layout = await page.locator('#country-grid').evaluate(grid => {
