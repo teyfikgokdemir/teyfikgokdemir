@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const executablePath = [process.env.CANSU_CHROMIUM_PATH, '/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome','/usr/bin/google-chrome-stable'].find(path => path && existsSync(path));
 if (!executablePath) throw new Error('Chrome/Chromium executable not found');
 const base = 'https://cansu-fixture.invalid';
+const previewDir = process.env.CANSU_PREVIEW_DIR;
+if (previewDir) await mkdir(previewDir,{recursive:true});
 const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone'];
 const time = '2026-12-18T10:00:00Z';
 const metric = {visits:4,visitors:3,pageviews:6,totaltime:12,bounces:1};
@@ -54,6 +56,15 @@ try {
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
+    if (previewDir && [390,1440].includes(width)) {
+      await page.evaluate(()=>{
+        const banner=document.createElement('div');
+        banner.textContent='TASARIM ÖN İZLEMESİ · TÜM SAYILAR ÖRNEK VERİDİR · CANLI DEĞİL';
+        banner.setAttribute('style','font-size:11px;font-weight:750;letter-spacing:.08em;background:#e7d4b1;color:#4b3924;border:1px solid #c9b38f;border-radius:7px;padding:8px 10px;margin:0 0 20px;');
+        document.querySelector('.workspace-main').prepend(banner);
+      });
+      await page.screenshot({path:resolve(previewDir,'overview-'+width+'.png'),animations:'disabled'});
+    }
     assert.equal(await page.locator('.sidebar-brand__name').textContent(),'Cansu');
     assert.equal(await page.locator('[data-tab="overview"]').getAttribute('aria-current'),'page');
     assert.equal(await page.locator('#pipe-google-action').textContent(),'KISMİ / HATA');
@@ -99,6 +110,7 @@ try {
         if (width === 390) assert.equal(layout.columns,1);
         if (width === 1912) assert.equal(layout.columns,3);
       }
+      if (previewDir && [390,1440].includes(width) && ['ga4','bing','social'].includes(tab)) await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
     }
