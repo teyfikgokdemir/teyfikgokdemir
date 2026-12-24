@@ -17,7 +17,7 @@ const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
 try {
-  for (const width of [390,1024,1440,1912]) {
+  for (const width of [320,375,390,430,768,1024,1440,1912]) {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
@@ -56,7 +56,7 @@ try {
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
-    if (previewDir && [390,1440].includes(width)) {
+    if (previewDir && [390,430,1440].includes(width)) {
       await page.evaluate(()=>{
         const banner=document.createElement('div');
         banner.textContent='TASARIM ÖN İZLEMESİ · TÜM SAYILAR ÖRNEK VERİDİR · CANLI DEĞİL';
@@ -75,14 +75,19 @@ try {
     assert.match(await page.locator('#d1-coverage-note').textContent(),/4 sınıflandırılmamış/);
     assert.match(await page.locator('#attention-grid').textContent(),/GITHUB VERİSİ YOK/);
     assert.match(await page.locator('tr[data-site="teyfikgokdemir"] td').nth(3).textContent(),/SAĞLIKLI/);
-    await page.locator('[data-tab="traffic"]').click();
+    const navigate = async tab => width<=900 ? page.locator('#mobile-view-select').selectOption(tab) : page.locator('[data-tab="'+tab+'"]').click();
+    if (width <= 900) {
+      assert.ok(await page.locator('#mobile-view-select').isVisible());
+      assert.ok((await page.locator('#mobile-view-select').boundingBox()).height >= 44);
+    }
+    await navigate('traffic');
     const qctone = page.locator('#first-party-source-grid .source-panel').filter({hasText:'QCT One'});
     assert.match(await qctone.textContent(),/— anonim görüntüleme/);
     assert.match(await qctone.textContent(),/VERİ EKSİK/);
     assert.match(await page.locator('#first-party-source-grid .source-panel').filter({hasText:'CTSEG'}).textContent(),/16 onaylı oturum/);
     assert.match(await page.locator('#conversion-types').textContent(),/Satın alma bildirimi \(doğrulanmamış\)/);
     for (const tab of ['umami','ga4','clarity','cloudflare','seo','bing','yandex','social','traffic','health','overview']) {
-      await page.locator('[data-tab="'+tab+'"]').click();
+      await navigate(tab);
       assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
       const provider = ['umami','ga4','clarity'].includes(tab);
       assert.ok(await page.locator('[data-dashboard-panel="'+(provider?'services':tab)+'"].is-active-panel').count());
@@ -107,10 +112,10 @@ try {
         });
         assert.equal(layout.count,6);
         assert.ok(layout.equal && layout.fits, JSON.stringify({width,layout}));
-        if (width === 390) assert.equal(layout.columns,1);
+        if (width <= 430) assert.equal(layout.columns,1);
         if (width === 1912) assert.equal(layout.columns,3);
       }
-      if (previewDir && [390,1440].includes(width) && ['ga4','bing','social'].includes(tab)) await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
+      if (previewDir && [390,430,1440].includes(width) && ['ga4','bing','social'].includes(tab)) await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
     }
@@ -121,7 +126,7 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.id),id);
       assert.equal(new URL(page.url()).hash,'#overview');
     }
-    if (previewDir && [390,1440].includes(width)) {
+    if (previewDir && [390,430,1440].includes(width)) {
       await page.evaluate(()=>{
         const banner=document.createElement('div'); banner.id='fixture-watermark';
         banner.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';

@@ -1156,6 +1156,23 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         .dimension-card{scroll-margin-top:1rem;}
         .dimension-card:focus{outline:2px solid #805a34;outline-offset:3px;}
             .workspace-main .pipe-card__label {color:#555c50; font-size:.72rem;}
+            .mobile-view-picker{display:none;}
+        @media(max-width:900px){
+            .workspace-sidebar .module-nav{display:none!important;}
+            .mobile-view-picker{display:flex;align-items:center;gap:.65rem;padding:.6rem 0 .75rem;color:#f1ebde;font-size:.75rem;font-weight:700;min-width:0;}
+            .mobile-view-picker>span{flex:none;}
+            .mobile-view-picker select{min-width:0;flex:1;width:100%;min-height:44px;border-color:#657062;color:#faf5e9;background-color:#323d32;font-size:.85rem;}
+            .workspace-main .ctrl-select,.workspace-main .seg-btn,.workspace-main .source-tab,.workspace-main .dimension-shortcuts button{min-height:44px;}
+            .workspace-main .segmented{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+            .workspace-main .seg-btn{padding:.45rem .35rem;white-space:normal;line-height:1.2;text-align:center;}
+            .workspace-main .dimension-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+            .workspace-main .dimension-shortcuts>span{grid-column:1/-1;}
+            .workspace-main .dimension-shortcuts button{white-space:normal;}
+            .workspace-main .controls-bar{gap:.6rem;align-items:stretch;}
+            .workspace-main .controls-bar>.ctrl-label{justify-content:space-between;}
+            .workspace-main .controls-bar .ctrl-label>.ctrl-select{flex:1;min-width:0;}
+            .workspace-main .source-tabs{max-width:100%; flex-wrap:wrap;}
+        }
     </style>
 </head>
 <body>
@@ -1165,6 +1182,13 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 <div class="cmd-mark" aria-hidden="true">C</div>
                 <div><div class="sidebar-brand__name">Cansu</div><div class="sidebar-brand__sub">Executive Intelligence Center</div></div>
             </div>
+        <label class="mobile-view-picker" for="mobile-view-select"><span>Rapor seç</span>
+            <select id="mobile-view-select" class="ctrl-select">
+                <optgroup label="Kontrol merkezi"><option value="overview">Genel bakış · D1</option></optgroup>
+                <optgroup label="Ölçüm kaynakları"><option value="umami">Umami</option><option value="ga4">Google Analytics · GA4</option><option value="seo">Google Search Console</option><option value="yandex">Yandex Webmaster</option><option value="bing">Bing Webmaster</option><option value="clarity">Microsoft Clarity</option><option value="cloudflare">Cloudflare</option><option value="social">Sosyal medya</option></optgroup>
+                <optgroup label="Operasyon"><option value="traffic">Dönüşüm &amp; kaynak</option><option value="health">Sistem &amp; yayınlar</option></optgroup>
+            </select>
+        </label>
         <!-- Dedicated reporting views -->
         <nav class="module-nav" aria-label="Cansu veri kaynakları">
             <span class="nav-group-label">Kontrol merkezi</span>
@@ -1773,6 +1797,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const provider = providerTabs.includes(target);
             const module = provider ? 'services' : target;
             activeView = target;
+            const mobilePicker = document.getElementById('mobile-view-select');
+            if (mobilePicker && mobilePicker.value !== target) mobilePicker.value = target;
             const moduleTitles = { overview: 'Trafik ve operasyon', umami:'Umami Analytics', ga4:'Google Analytics · GA4', clarity:'Microsoft Clarity', cloudflare:'Cloudflare ve ülkeler', seo:'Google Search Console', bing:'Bing Webmaster Tools', yandex:'Yandex Webmaster', social:'Sosyal medya', traffic:'Dönüşüm ve kaynaklar', health:'Sistem ve yayınlar' };
             const heading = document.getElementById('module-heading');
             if (heading) heading.textContent = moduleTitles[target];
@@ -1810,6 +1836,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             if (pushHash && window.location.hash !== '#' + target) history.replaceState(null, '', '#' + target);
         };
         moduleTabs.forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.tab || 'overview')));
+        document.getElementById('mobile-view-select')?.addEventListener('change', event => activateTab(event.target.value));
         document.querySelectorAll('[data-source]').forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.source)));
         portfolioSource?.addEventListener('change', () => {
             if (providerTabs.includes(activeView) && portfolioSource.value !== activeView) activateTab(portfolioSource.value);
