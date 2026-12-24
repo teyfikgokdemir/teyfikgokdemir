@@ -1,0 +1,27 @@
+name: Cansu isolated backend contract
+on:
+  pull_request:
+    paths:
+      - 'packages/cansu-dashboard/functions/**'
+      - 'packages/cansu-dashboard/migrations/**'
+      - 'packages/cansu-dashboard/tests/**'
+      - 'packages/cansu-dashboard/package*.json'
+      - '.github/workflows/cansu-isolated-backend.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/cansu-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types --test tests/backend-contract.test.mjs
+      - run: node tests/check-cansu-provider-data.mjs
+      - run: node tests/check-bing-webmaster.mjs
+      - run: node tests/check-yandex-webmaster.mjs
