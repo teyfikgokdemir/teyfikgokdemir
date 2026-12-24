@@ -1,0 +1,33 @@
+name: Cansu isolated package
+on:
+  pull_request:
+    paths:
+      - 'packages/cansu-dashboard/**'
+      - 'src/pages/cansu.astro'
+      - 'src/pages/login.astro'
+      - 'src/components/cansu/**'
+      - 'src/scripts/cansu-*.js'
+      - 'src/scripts/cansu-*.mjs'
+      - 'public/cansu-*.js'
+      - 'public/_headers'
+      - '.github/workflows/cansu-isolated-ci.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/cansu-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: packages/cansu-dashboard/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:browser

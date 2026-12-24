@@ -1,0 +1,21 @@
+{
+  "name": "cansu-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run test:source && npm run test:backend && npm run test:release",
+    "test:browser": "node tests/browser-fixture.mjs && node tests/login-fixture.mjs",
+    "audit:security": "npm audit --audit-level=high",
+    "test:source": "node --test tests/source-parity.test.mjs",
+    "test:backend": "node --experimental-strip-types --test tests/backend-contract.test.mjs && node tests/check-cansu-provider-data.mjs && node tests/check-bing-webmaster.mjs && node tests/check-yandex-webmaster.mjs",
+    "test:release": "node --test tests/release-artifacts.test.mjs tests/release-legacy-routing.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.0"
+  }
+}
