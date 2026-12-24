@@ -1247,6 +1247,18 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
         </section>
 
+        <!-- Yandex reporting is deliberately on-demand and separate from Google. -->
+        <section class="panel" data-dashboard-panel="seo">
+            <div class="panel__head">
+                <div>
+                    <h2 class="panel__title">Yandex Webmaster · Organik Performans</h2>
+                    <p class="panel__desc">Site bazlı Yandex arama ve dizin verileri; Google, GA4 veya trafik sayacıyla birleştirilmez.</p>
+                </div>
+                <button id="yandex-refresh" type="button" class="btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Yandex verisini getir</button>
+            </div>
+            <div id="yandex-content" aria-live="polite"><div class="country-empty">Bağlantı henüz kontrol edilmedi. Rapor isteğe bağlı olarak getirilir.</div></div>
+        </section>
+
         <!-- MODULE 5: CONVERSIONS & FIRST-PARTY SOURCES -->
         <section class="panel" data-dashboard-panel="traffic">
             <div class="panel__head">
@@ -1851,6 +1863,51 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 seoContent.innerHTML = '<div class="country-empty">Search Console verisi şu anda alınamadı.</div>';
             }
         }
+
+        // Yandex: explicit user refresh only. Never add to five-minute refreshAll().
+        const yandexButton = document.getElementById('yandex-refresh');
+        const yandexContent = document.getElementById('yandex-content');
+        const yandexStatus = {
+            not_configured:'Yandex salt okunur API bağlantısı yapılandırılmadı',
+            rate_limited:'Yandex API istek limiti doldu',
+            authorization:'Yandex API yetkisi veya token geçerliliği kontrol edilmeli',
+            not_available:'Yandex verisi henüz kullanılamıyor',
+            network_or_timeout:'Yandex API bağlantısı zaman aşımına uğradı',
+            invalid_response:'Yandex API verisi eksik veya geçersiz',
+            upstream_error:'Yandex API yanıt vermedi',
+            not_found:'HTTPS ana site hesapta bulunamadı',
+            not_verified:'Site doğrulaması eksik',
+            ambiguous_host:'Birden fazla doğrulanmış HTTPS site kaydı',
+            no_reported_data:'Yandex veri bildirmedi'
+        };
+        const yandexValue = value => Number.isFinite(value) && value >= 0 ? formatNumber(value) : '—';
+        const yandexCoverage = (metric) => metric && Number.isFinite(metric.days) ? `${escapeHtml(String(metric.days))}/30 gün · son: ${escapeHtml(metric.through || '—')}` : 'Veri yok';
+        async function loadYandex() {
+            if (!yandexButton || !yandexContent || yandexButton.disabled) return;
+            yandexButton.disabled = true;
+            yandexContent.textContent = 'Yandex verileri alınıyor…';
+            try {
+                const res = await fetch('/api/yandex/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                const data = await res.json();
+                if (!res.ok || !data.ok || !data.configured || !Array.isArray(data.sites)) {
+                    const status = yandexStatus[data.reason] || 'Yandex verisi alınamadı';
+                    yandexContent.textContent = status;
+                    return;
+                }
+                const badges = {reported:'RAPORLU',partial:'KISMİ',unavailable:'VERİ YOK',not_found:'BULUNAMADI',not_verified:'DOĞRULAMA EKSİK',ambiguous_host:'BELİRSİZ'};
+                const cards = data.sites.map(site=>{
+                    const summary = site.summary;
+                    const search = site.search;
+                    const status = badges[site.status] || 'VERİ YOK';
+                    const reason = [yandexStatus[site.status],yandexStatus[site.summaryError],yandexStatus[site.searchError]].filter(Boolean).join(' · ');
+                    return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.host)}</div></div>${statusBadge(status,site.status==='reported'?'good':'warn')}</div><div class="seo-periods"><div class="seo-period"><span class="seo-period__label">30 gün · tıklama</span><strong class="seo-period__value">${yandexValue(search?.clicks?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.clicks)}</span></div><div class="seo-period"><span class="seo-period__label">30 gün · gösterim</span><strong class="seo-period__value">${yandexValue(search?.impressions?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.impressions)}</span></div></div><div class="quality-lines"><div class="quality-line"><span>Aramadaki sayfalar</span><strong>${yandexValue(summary?.indexed)}</strong></div><div class="quality-line"><span>Hariç tutulan sayfalar</span><strong>${yandexValue(summary?.excluded)}</strong></div><div class="quality-line"><span>Site kalite endeksi (SQI)</span><strong>${yandexValue(summary?.sqi)}</strong></div></div>${reason?`<div class="country-empty">${escapeHtml(reason)}</div>`:''}</article>`;
+                }).join('');
+                const range = `${escapeHtml(data.period?.from || '—')} – ${escapeHtml(data.period?.through || '—')}`;
+                yandexContent.innerHTML = `<p class="panel__desc">${data.cached?'Önbellek · ':'API raporu · '}${escapeHtml(data.generatedAt || '—')} · dönem ${range} (UTC+3). Yalnız bildirilen günler toplanır; eksik günler sıfır kabul edilmez. Alım zamanı verinin güncellik kanıtı değildir. Dizin özetinin yayın tarihi belirtilmediği için son indeks durumu olarak yorumlanmamalıdır.</p><div class="seo-sites-grid">${cards}</div>`;
+            } catch { yandexContent.textContent = 'Yandex verisi alınamadı; sıfır ziyaret olarak değerlendirilmez.'; }
+            finally { yandexButton.disabled = false; }
+        }
+        yandexButton?.addEventListener('click', loadYandex);
 
         // 4. UMAMI
         const UMAMI_CACHE_KEY = 'cansu-umami-last-success-v2';
