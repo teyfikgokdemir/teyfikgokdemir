@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22.24.0'
       - run: node --experimental-strip-types --test tests/backend-contract.test.mjs
       - run: node tests/check-cansu-provider-data.mjs
       - run: node tests/check-bing-webmaster.mjs
