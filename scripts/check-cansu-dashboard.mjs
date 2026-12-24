@@ -70,10 +70,17 @@ try {
     assert.match(await qctone.textContent(),/VERİ EKSİK/);
     assert.match(await page.locator('#first-party-source-grid .source-panel').filter({hasText:'CTSEG'}).textContent(),/16 onaylı oturum/);
     assert.match(await page.locator('#conversion-types').textContent(),/Satın alma bildirimi \(doğrulanmamış\)/);
-    for (const tab of ['services','cloudflare','seo','traffic','health','overview']) {
+    for (const tab of ['umami','ga4','clarity','cloudflare','seo','bing','yandex','social','traffic','health','overview']) {
       await page.locator('[data-tab="'+tab+'"]').click();
       assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
-      assert.ok(await page.locator('[data-dashboard-panel="'+tab+'"].is-active-panel').count());
+      const provider = ['umami','ga4','clarity'].includes(tab);
+      assert.ok(await page.locator('[data-dashboard-panel="'+(provider?'services':tab)+'"].is-active-panel').count());
+      if (provider) {
+        assert.equal(await page.locator('#portfolio-source').inputValue(),tab);
+        assert.equal(await page.locator('[data-provider-panel="umami"]').isVisible(),tab==='umami');
+        assert.equal(await page.locator('[data-provider-panel="clarity"]').isVisible(),tab==='clarity');
+      }
+      if (['bing','yandex','social'].includes(tab)) assert.match(await page.locator('[data-dashboard-panel="'+tab+'"]').textContent(),/entegrasyonu bekleniyor/i);
       if (tab === 'cloudflare') {
         await page.waitForSelector('.country-row__traffic');
         const layout = await page.locator('#country-grid').evaluate(grid => {
