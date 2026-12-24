@@ -36,6 +36,11 @@ try {
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
         if (url.pathname === '/api/yandex/webmaster' && url.searchParams.get('mode')==='connection') return answer(width===390?{ok:false,configured:true,connected:false,reason:'deadline_exceeded',elapsed_band:'6_to_8s'}:{ok:true,configured:true,connected:true,elapsed_band:'under_1s'});
         if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}},{key:'ctseg',name:'CTSEG',host:'ctseg.com.tr',status:'unavailable',summary:null,search:null,summaryError:'scope_missing',searchError:'scope_missing'}]});
+        if (url.pathname === '/api/meta/social') {
+          const missing={value:null,reason:'metric_unavailable',period:'range',from:null,through:null};
+          const value={value:0,reason:null,period:'snapshot',from:null,through:'2026-12-23'};
+          return answer({ok:true,site:key,generatedAt:time,platforms:key==='qct-studio'?[{platform:'facebook',configured:true,status:'partial',followers:value,reach:missing,interactions:missing},{platform:'instagram',configured:false,status:'not_configured'}]:[{platform:'facebook',configured:false,status:'not_configured'},{platform:'instagram',configured:false,status:'not_configured'}]});
+        }
         if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
         if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
         if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
@@ -151,6 +156,19 @@ try {
         assert.match(await page.locator('[data-social-state]').textContent(),/D1 kaynak raporu/);
         assert.match(await page.locator('[data-cansu-social-panel]').textContent(),/Hesap bağlantısı yok/);
         assert.match(await page.locator('[data-social-rows] tr').first().textContent(),/≥.*3/);
+        assert.ok(!calls.some(call=>call.startsWith('/api/meta/social')),'Meta must not auto-poll');
+        await page.locator('#meta-social-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('meta-social-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/meta/social?site=qct-studio').length,1);
+        assert.match(await page.locator('#meta-social-platforms').textContent(),/Facebook.*Kısmi veri.*Takipçi.*0.*—.*Instagram.*Hesap bağlantısı yok/);
+        await page.locator('#meta-social-site').selectOption('ctseg');
+        assert.equal(calls.filter(call=>call.startsWith('/api/meta/social')).length,1,'property change does not auto-fetch');
+        await page.locator('#meta-social-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('meta-social-refresh')?.disabled);
+        assert.match(await page.locator('#meta-social-state').textContent(),/yetkili Meta hesabı bağlanmadı/);
+        assert.equal(calls.filter(call=>call==='/api/meta/social?site=ctseg').length,1);
+        const button=await page.locator('#meta-social-refresh').boundingBox();
+        assert.ok(button.height>=44,'Meta refresh tap target');
       }
       if (tab === 'cloudflare') {
         await page.waitForSelector('.country-row__traffic');
