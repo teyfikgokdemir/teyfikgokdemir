@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { onRequest } from '../functions/_middleware.js';
 import { onRequestPost as verify } from '../functions/api/access/verify.js';
 import { onRequestGet as start } from '../functions/api/gsc/start.ts';
@@ -68,6 +69,8 @@ test('OTP is one-time: failed atomic consume never creates session, successful c
  for(const changes of [0,1]){
   let inserted=0;
   const db={prepare(sql){return {bind(...values){return {first:async()=>({id:1,expires_at:Date.now()+60000,used_at:null}),run:async()=>{
+   if(sql.startsWith('INSERT INTO cansu_access_verify_attempts'))return {meta:{changes:1}};
+   if(sql.startsWith('DELETE FROM cansu_access_verify_attempts'))return {meta:{changes:0}};
    if(sql.startsWith('UPDATE')) return {meta:{changes}};
    if(sql.startsWith('INSERT')){inserted++;assert.match(values[0],/^[a-f0-9]{64}$/);return {meta:{changes:1}};}
    throw Error('unexpected SQL');
@@ -92,4 +95,32 @@ test('Google enrollment held: all OAuth states, denies, replay and fake codes pr
 test('all API route modules copied, no Bing OAuth callback present',async()=>{
  const names=(await readdir(new URL('../functions/api/',import.meta.url),{recursive:true})).filter(x=>/\.(js|ts)$/.test(x)).sort();
  assert.deepEqual(names,['access/request.js','access/verify.js','bing/webmaster.ts','clarity.ts','conversions.ts','counter.ts','ga4.ts','ga4/breakdown.ts','gsc/callback.ts','gsc/seo.ts','gsc/start.ts','overview.ts','sources.ts','umami-config.ts','umami.ts','yandex/webmaster.ts'].sort());
+});
+
+test('SQLite verifies real rolling cap and additive migration with no production D1',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ try {
+  sql.exec(await readFile(new URL('../migrations/0003_cansu_access.sql',import.meta.url),'utf8'));
+  const now=Date.now();
+  // Prior sessions/codes are preserved by additive migration, not recreated or removed.
+  sql.prepare('INSERT INTO cansu_access_codes(code_hash,requested_at,expires_at) VALUES (?,?,?)').run('previous-code',now-1000,now+10000);
+  sql.exec(await readFile(new URL('../migrations/0006_cansu_access_verify_attempts.sql',import.meta.url),'utf8'));
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM cansu_access_codes').get().n,1);
+  const db={prepare(statement){return {bind(...values){const query=sql.prepare(statement);return {first:async()=>query.get(...values),run:async()=>({meta:{changes:Number(query.run(...values).changes)}})};}};}};
+  const attempt=ip=>verify({request:req('/api/access/verify',{method:'POST',headers:{origin:HOST,'content-type':'application/json','CF-Connecting-IP':ip},body:'{"code":"123456"}'}),env:{CANSU_ANALYTICS_DB:db}});
+  const results=await Promise.all(Array.from({length:8},()=>attempt('192.0.2.1')));
+  assert.equal(results.filter(r=>r.status===401).length,5);assert.equal(results.filter(r=>r.status===429).length,3);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM cansu_access_verify_attempts').get().n,5);
+  const distributed=await Promise.all(Array.from({length:30},(_,i)=>attempt('198.51.100.'+(i+1))));
+  assert.equal(distributed.filter(r=>r.status===401).length,25);assert.equal(distributed.filter(r=>r.status===429).length,5);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM cansu_access_verify_attempts').get().n,30);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM cansu_access_sessions').get().n,0);
+  assert.ok(sql.prepare('SELECT requester_ip_hash FROM cansu_access_verify_attempts').all().every(r=>/^[a-f0-9]{64}$/.test(r.requester_ip_hash)));
+  // Rolling-window expiry restores capacity; accepted attempts clean up old retained rows.
+  sql.prepare('UPDATE cansu_access_verify_attempts SET attempted_at=?').run(now-25*60*60*1000);
+  assert.equal((await attempt('192.0.2.1')).status,401);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM cansu_access_verify_attempts').get().n,1);
+  sql.exec('DROP TABLE cansu_access_verify_attempts');
+  assert.equal((await attempt('192.0.2.1')).status,503);
+ } finally {sql.close();}
 });
