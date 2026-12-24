@@ -64,6 +64,39 @@ async function bounded<T>(work: () => Promise<T>, ms: number, abort?: () => void
     ]);
   } finally { if(timer!==undefined)clearTimeout(timer); }
 }
+// Inspect only a small, bounded error payload; never export provider messages,
+// identities, URLs, token data or arbitrary error codes.
+async function providerError(response:Response):Promise<string>{
+  const fallback=response.status===401?'unauthorized':response.status===403?'forbidden':'not_available';
+  try{
+    const reader=response.body?.getReader();
+    if(!reader)return fallback;
+    const decoder=new TextDecoder();
+    let text='', size=0;
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>4096){void reader.cancel().catch(()=>{});return fallback;}
+      text+=decoder.decode(value,{stream:true});
+    }
+    text+=decoder.decode();
+    const code=JSON.parse(text)?.error_code;
+    // Only documented codes on the corresponding HTTP status are accepted.
+    if(response.status===401||response.status===403){
+      if(code==='INVALID_OAUTH_TOKEN')return 'token_invalid';
+      if(response.status===403&&code==='ACCESS_FORBIDDEN')return 'scope_missing';
+      if(response.status===403&&code==='INVALID_USER_ID')return 'user_mismatch';
+    }
+    if(response.status===404){
+      if(code==='HOST_NOT_FOUND')return 'host_not_found';
+      if(code==='HOST_NOT_VERIFIED')return 'not_verified';
+      if(code==='HOST_NOT_LOADED')return 'host_not_loaded';
+      if(code==='HOST_NOT_INDEXED')return 'host_not_indexed';
+    }
+  }catch{/* fail closed without disclosing raw response */}
+  return fallback;
+}
 async function get(path: string, token: string, deadline: number): Promise<Record<string,any>> {
   const ms=Math.min(path==='/user'?ACCOUNT_BUDGET_MS:CALL_BUDGET_MS,deadline-Date.now());
   const controller=new AbortController();
@@ -76,8 +109,7 @@ async function get(path: string, token: string, deadline: number): Promise<Recor
     if ((response.status >= 300 && response.status < 400) || response.type === 'opaqueredirect') throw new Error('redirect_blocked');
     if (!response.ok) {
       if (response.status === 429) throw new Error('rate_limited');
-      if (response.status === 401 || response.status === 403) throw new Error('authorization');
-      if (response.status === 404) throw new Error('not_available');
+      if ([401,403,404].includes(response.status)) throw new Error(await providerError(response));
       throw new Error('upstream_error');
     }
     let body:any;
@@ -86,7 +118,7 @@ async function get(path: string, token: string, deadline: number): Promise<Recor
     return body;
   },ms,()=>controller.abort());
 }
-const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response','deadline_exceeded','network_error','redirect_blocked'].includes(error.message) ? error.message : 'network_error';
+const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response','deadline_exceeded','network_error','redirect_blocked','unauthorized','forbidden','token_invalid','scope_missing','user_mismatch','host_not_found','not_verified','host_not_loaded','host_not_indexed'].includes(error.message) ? error.message : 'network_error';
 const normalizeHost = (value: unknown) => {
   try {
     const url = new URL(String(value));
@@ -97,7 +129,7 @@ const normalizeHost = (value: unknown) => {
 async function cacheRequest(token: string, mode: string) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  return new Request('https://cansu.internal/yandex-webmaster-v4/'+mode+'/'+hash);
+  return new Request('https://cansu.internal/yandex-webmaster-v5/'+mode+'/'+hash);
 }
 async function readCache(key: Request) {
   try {
@@ -113,12 +145,12 @@ async function writeCache(key: Request, data: any, ttl: number) {
   } catch { /* best effort; cannot delay report */ }
 }
 function cacheTtl(data: any): number {
-  if (data.mode==='connection') return data.connected?120:data.reason==='rate_limited'?900:data.reason==='authorization'?300:60;
-  if (!data.ok) return data.reason==='rate_limited'?900:data.reason==='authorization'?300:30;
+  if (data.mode==='connection') return data.connected?120:data.reason==='rate_limited'?900:['authorization','token_invalid','scope_missing','user_mismatch','unauthorized','forbidden'].includes(data.reason)?300:60;
+  if (!data.ok) return data.reason==='rate_limited'?900:['authorization','token_invalid','scope_missing','user_mismatch','unauthorized','forbidden'].includes(data.reason)?300:30;
   const errors=data.sites.flatMap((site:any)=>[site.summaryError,site.searchError]);
   if(errors.includes('rate_limited'))return 900;
   // Transient site failures should not lock the owner out for six hours.
-  if(errors.some((e:any)=>['network_or_timeout','deadline_exceeded','network_error','upstream_error','invalid_response','authorization','redirect_blocked'].includes(e)))return 120;
+  if(errors.some((e:any)=>['network_or_timeout','deadline_exceeded','network_error','upstream_error','invalid_response','authorization','redirect_blocked','unauthorized','forbidden','token_invalid','scope_missing','user_mismatch','host_not_found','not_verified','host_not_loaded','host_not_indexed'].includes(e)))return 120;
   return CACHE_TTL;
 }
 async function cacheResponse(key: Request, data: any, waitUntil?: (promise:Promise<unknown>)=>void) {
@@ -179,7 +211,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const matches=hosts.hosts.filter((row:any)=>row && normalizeHost(row.ascii_host_url)===site.host);
       const verified=matches.filter((row:any)=>row.verified===true && typeof row.host_id==='string' && row.host_id);
       if (verified.length!==1) return {...site,status:verified.length?'ambiguous_host':matches.length?'not_verified':'not_found',summary:null,search:null};
-      const property='/user/'+userId+'/hosts/'+encodeURIComponent(verified[0].host_id);
+      // The provider's official example uses literal scheme/port separators.
+      // Allow only the exact expected HTTPS identifier for this fixed site.
+      const hostId='https:'+site.host+':443';
+      if(verified[0].host_id!==hostId)return {...site,status:'invalid_host_id',summary:null,search:null};
+      const property='/user/'+userId+'/hosts/'+hostId;
       const [summaryResult,historyResult]=await Promise.allSettled([get(property+'/summary',token,deadline),get(property+'/search-queries/all/history?'+params.toString(),token,deadline)]);
       const raw=summaryResult.status==='fulfilled'?summaryResult.value:null;
       const summary=raw?{indexed:count(raw.searchable_pages_count),excluded:count(raw.excluded_pages_count),sqi:count(raw.sqi)}:null;
