@@ -121,7 +121,16 @@ try {
       assert.equal(await page.evaluate(()=>document.activeElement.id),id);
       assert.equal(new URL(page.url()).hash,'#overview');
     }
-    if (previewDir && [390,1440].includes(width)) await page.screenshot({path:resolve(previewDir,'country-page-'+width+'.png'),animations:'disabled'});
+    if (previewDir && [390,1440].includes(width)) {
+      await page.evaluate(()=>{
+        const banner=document.createElement('div'); banner.id='fixture-watermark';
+        banner.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+        banner.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+        document.body.append(banner);
+      });
+      await page.screenshot({path:resolve(previewDir,'country-page-'+width+'.png'),animations:'disabled'});
+      await page.locator('#fixture-watermark').evaluate(el=>el.remove());
+    }
     await Promise.all([
       page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('site=qctone')),
       page.locator('#lossless-site-filter').selectOption('qctone')
