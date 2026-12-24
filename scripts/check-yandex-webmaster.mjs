@@ -22,7 +22,7 @@ const fixtureResponse = (data,status=200) => new Response(JSON.stringify(data),{
 const upstream=async(url,options)=>{
  calls.push({url:String(url),method:options.method,auth:options.headers.Authorization});
  assert.equal(options.redirect,'manual','older Workers runtime must not receive unsupported redirect:error');
- const path=decodeURIComponent(new URL(url).pathname);
+ const path=new URL(url).pathname;
  if(path==='/v4/user') return fixtureResponse({user_id:123});
  if(path==='/v4/user/123/hosts') return fixtureResponse({hosts});
  if(path.includes('https:qctone.com:443/summary')) return fixtureResponse({searchable_pages_count:0,excluded_pages_count:2,sqi:0});
@@ -31,7 +31,7 @@ const upstream=async(url,options)=>{
  if(path.includes('https:mythborn.co:443/search-queries/')) return fixtureResponse({},200);
  throw Error('unexpected fixture request');
 };
-const context=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout,clearTimeout,Date,TextEncoder,crypto:webcrypto,caches:cache,fetch:upstream});
+const context=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout,clearTimeout,Date,TextEncoder,TextDecoder,crypto:webcrypto,caches:cache,fetch:upstream});
 vm.runInContext(stripTypeScriptTypes(source).replace('export const onRequestGet','globalThis.onRequestGet'),context);
 const request=new Request('https://cansu.teyfikgokdemir.com/api/yandex/webmaster',{headers:{'sec-fetch-site':'same-origin'}});
 let response=await context.onRequestGet({request,env:{}});
@@ -57,6 +57,8 @@ assert.equal(data.sites.find(site=>site.key==='ctseg').status,'not_verified');
 assert.equal(data.sites.find(site=>site.key==='mythborn').status,'unavailable');
 assert.equal(data.sites.find(site=>site.key==='mythborn').summary.indexed,null);
 assert.ok(calls.every(call=>call.method==='GET' && call.auth==='OAuth fixture-only'));
+assert.ok(calls.some(call=>new URL(call.url).pathname.includes('/hosts/https:qctone.com:443/summary')),'literal official host ID');
+assert.ok(calls.every(call=>!new URL(call.url).pathname.includes('%3A')),'host IDs must not percent-encode colons');
 assert.ok(calls.every(call=>!call.url.includes('www.qctone') && !call.url.includes('olivon')));
 assert.ok(calls.some(call=>new URL(call.url).searchParams.getAll('query_indicator').join(',')==='TOTAL_SHOWS,TOTAL_CLICKS'));
 assert.ok(!JSON.stringify(data).includes('fixture-only'));
@@ -69,7 +71,7 @@ assert.equal((await response.json()).reason,'rate_limited');
 // Provider stages return bounded timeout instead of a hanging dashboard.
 const makeContext=(fetcher,cacheOverride=cache)=> {
  const timers=(fn,ms)=>setTimeout(fn,Math.min(ms,24));
- const box=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout:timers,clearTimeout,Date,TextEncoder,crypto:webcrypto,caches:cacheOverride,fetch:fetcher});
+ const box=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout:timers,clearTimeout,Date,TextEncoder,TextDecoder,crypto:webcrypto,caches:cacheOverride,fetch:fetcher});
  vm.runInContext(stripTypeScriptTypes(source).replace('export const onRequestGet','globalThis.onRequestGet'),box);
  return box;
 };
@@ -91,7 +93,7 @@ assert.equal(uncached.sites.length,6);assert.ok(Date.now()-start<1000);assert.eq
 const allHosts=['teyfikgokdemir.com','ctseg.com.tr','mythborn.co','qctstudio.com','qctcommerce.com','qctone.com'].map(host=>({host_id:'https:'+host+':443',ascii_host_url:'https://'+host+'/',verified:true}));
 let active=0, peak=0, batches=0;
 const concurrent=makeContext(async url=>{
- const path=decodeURIComponent(new URL(url).pathname);
+ const path=new URL(url).pathname;
  if(path==='/v4/user')return fixtureResponse({user_id:123});
  if(path==='/v4/user/123/hosts')return fixtureResponse({hosts:allHosts});
  active++;peak=Math.max(peak,active);batches++;
@@ -102,7 +104,7 @@ const concurrent=makeContext(async url=>{
 const batched=await(await concurrent.onRequestGet({request,env:tokenFor('batch')})).json();
 assert.equal(batched.sites.length,6);assert.equal(batches,12);assert.ok(peak<=6,'maximum 6 concurrent site subrequests');
 const partialCtx=makeContext(async url=>{
- const path=decodeURIComponent(new URL(url).pathname);
+ const path=new URL(url).pathname;
  if(path==='/v4/user')return fixtureResponse({user_id:123});
  if(path==='/v4/user/123/hosts')return fixtureResponse({hosts:allHosts});
  if(path.includes('qctone.com:443/search-queries'))return pending();
@@ -142,7 +144,7 @@ assert.equal(connectionCalls.length,1);
 for(const [name,fetcher,reason] of [
  ['diag-timeout',pending,'deadline_exceeded'],
  ['diag-network',async()=>{throw new TypeError('fixture sensitive network error');},'network_error'],
- ['diag-auth',async()=>fixtureResponse({provider_secret:'fixture'},401),'authorization'],
+ ['diag-auth',async()=>fixtureResponse({provider_secret:'fixture'},401),'unauthorized'],
  ['diag-invalid',async()=>fixtureResponse({user_id:'invalid'}),'invalid_response']
 ]){
  const box=makeContext(fetcher);
@@ -166,6 +168,45 @@ for (const status of [301,302,303,304,307,308]) {
   assert.ok(!JSON.stringify(result).includes('untrusted.example'));
  }
 }
+// Parse only allowlisted error codes without revealing private payloads.
+const errorFixtures=[
+ [401,'INVALID_OAUTH_TOKEN','token_invalid'],
+ [403,'INVALID_OAUTH_TOKEN','token_invalid'],
+ [403,'ACCESS_FORBIDDEN','scope_missing'],
+ [403,'INVALID_USER_ID','user_mismatch'],
+ [403,'fixture-unknown','forbidden'],
+ [401,'fixture-unknown','unauthorized'],
+ [404,'HOST_NOT_FOUND','host_not_found'],
+ [404,'HOST_NOT_VERIFIED','not_verified'],
+ [404,'HOST_NOT_LOADED','host_not_loaded'],
+ [404,'HOST_NOT_INDEXED','host_not_indexed'],
+ [404,'fixture-unknown','not_available']
+];
+for(const [status,code,reason] of errorFixtures){
+ const box=makeContext(async url=>{
+  const path=new URL(url).pathname;
+  if(path==='/v4/user')return fixtureResponse({user_id:123});
+  if(path==='/v4/user/123/hosts')return fixtureResponse({hosts});
+  assert.ok(path.includes('/hosts/https:'),'literal colon form expected');
+  return fixtureResponse({error_code:code,error_message:'fixture sensitive marker',available_user_id:98989898,token:'fixture private token'},status);
+ });
+ const result=await(await box.onRequestGet({request,env:tokenFor('classified-'+status+'-'+code)})).json();
+ const site=result.sites.find(x=>x.key==='qctone');
+ assert.equal(site.summaryError,reason);assert.equal(site.searchError,reason);assert.equal(site.summary,null);assert.equal(site.search,null);
+ const serialized=JSON.stringify(result);
+ assert.ok(!serialized.includes('fixture sensitive')&&!serialized.includes('98989898')&&!serialized.includes('fixture private token')&&!serialized.includes('fixture-unknown'));
+}
+const oversized=makeContext(async()=>fixtureResponse({error_code:'ACCESS_FORBIDDEN',large:'x'.repeat(5000)},403));
+const over=await(await oversized.onRequestGet({request:connectionRequest,env:tokenFor('oversize')})).json();
+assert.equal(over.reason,'forbidden');
+const badHost=makeContext(async url=>{
+ const path=new URL(url).pathname;
+ if(path==='/v4/user')return fixtureResponse({user_id:123});
+ if(path==='/v4/user/123/hosts')return fixtureResponse({hosts:[{host_id:'https:qctone.com:443/../../other',ascii_host_url:'https://qctone.com/',verified:true}]});
+ throw Error('unexpected provider call for invalid ID');
+});
+const bad=await(await badHost.onRequestGet({request,env:tokenFor('bad-host')})).json();
+assert.equal(bad.sites.find(x=>x.key==='qctone').status,'invalid_host_id');
 const mid=vm.createContext({Request,Response,URL,TextEncoder,crypto:webcrypto});
 vm.runInContext(middleware.replace('export async function onRequest','globalThis.onRequest = async function onRequest'),mid);
 assert.equal((await mid.onRequest({request,env:{},next:()=>{throw Error('unauthenticated request allowed')}})).status,401);
