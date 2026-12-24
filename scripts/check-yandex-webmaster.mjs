@@ -21,6 +21,7 @@ const hosts=[
 const fixtureResponse = (data,status=200) => new Response(JSON.stringify(data),{status});
 const upstream=async(url,options)=>{
  calls.push({url:String(url),method:options.method,auth:options.headers.Authorization});
+ assert.equal(options.redirect,'manual','older Workers runtime must not receive unsupported redirect:error');
  const path=decodeURIComponent(new URL(url).pathname);
  if(path==='/v4/user') return fixtureResponse({user_id:123});
  if(path==='/v4/user/123/hosts') return fixtureResponse({hosts});
@@ -123,6 +124,7 @@ const connectionRequest=new Request(request.url+'?mode=connection',{headers:{'se
 const connectionCalls=[];
 const connectionCtx=makeContext(async (url,options)=>{
  connectionCalls.push({url:String(url),method:options.method});
+ assert.equal(options.redirect,'manual');
  assert.equal(new URL(url).pathname,'/v4/user');
  return fixtureResponse({user_id:987654321,login:'fixture-private-identity',extra:'fixture-secret-marker'});
 });
@@ -147,6 +149,22 @@ for(const [name,fetcher,reason] of [
  const result=await(await box.onRequestGet({request:connectionRequest,env:tokenFor(name)})).json();
  assert.equal(result.connected,false);assert.equal(result.reason,reason);assert.equal(result.reason_stage,'user');
  assert.ok(!JSON.stringify(result).includes('fixture sensitive')&&!JSON.stringify(result).includes('provider_secret'));
+}
+// Manual redirect mode must never follow a provider redirect or parse its body.
+for (const status of [301,302,303,304,307,308]) {
+ for (const req of [connectionRequest,request]) {
+  let redirectCalls=0,bodyReads=0;
+  const redirectCtx=makeContext(async (url,options)=>{
+   redirectCalls++;
+   assert.equal(options.redirect,'manual');
+   assert.equal(new URL(url).origin,'https://api.webmaster.yandex.net');
+   return {status,ok:false,headers:new Headers({location:'https://untrusted.example/fixture-private'}),json:async()=>{bodyReads++;throw Error('redirect body must not be read');}};
+  });
+  const result=await(await redirectCtx.onRequestGet({request:req,env:tokenFor('redirect-'+status+'-'+(req===connectionRequest?'connection':'report'))})).json();
+  assert.equal(result.reason,'redirect_blocked');
+  assert.equal(redirectCalls,1,'redirect never followed');assert.equal(bodyReads,0,'redirect body never read');
+  assert.ok(!JSON.stringify(result).includes('untrusted.example'));
+ }
 }
 const mid=vm.createContext({Request,Response,URL,TextEncoder,crypto:webcrypto});
 vm.runInContext(middleware.replace('export async function onRequest','globalThis.onRequest = async function onRequest'),mid);
