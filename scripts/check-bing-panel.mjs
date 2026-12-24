@@ -22,9 +22,10 @@ try{
    return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+markup+'</body></html>'});
   });
   await page.goto(origin+'/');
-  await page.addScriptTag({content:script});
+  // Astro imports this as an isolated browser module, not a classic global script.
+  await page.addScriptTag({content:script,type:'module'});
   assert.equal(calls.length,0,'no startup polling');
-  await page.locator('#bing-refresh').click();
+  await Promise.all([page.waitForRequest(req=>req.url()===origin+'/api/bing/webmaster'),page.locator('#bing-refresh').click()]);
   await page.waitForFunction(()=>!document.getElementById('bing-refresh')?.disabled);
   assert.equal(calls.length,1);
   const text=await page.locator('#bing-content').textContent();
