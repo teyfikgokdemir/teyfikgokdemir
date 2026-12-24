@@ -1177,6 +1177,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             .workspace-main .source-tabs{max-width:100%; flex-wrap:wrap;}
         }
             @media(max-width:900px){.workspace-main .geo-controls select,.workspace-main .geo-controls input,.workspace-main .geo-controls button,.workspace-main #bing-refresh,.workspace-main #yandex-refresh{min-height:44px;}}
+            @media(max-width:680px){
+            .workspace-main .geo-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
+            .workspace-main .geo-controls label{display:grid;min-width:0;max-width:100%;width:100%;}
+            .workspace-main .geo-controls select,.workspace-main .geo-controls input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+            .workspace-main .geo-controls button{grid-column:1/-1;min-width:0;width:100%;}
+        }
     </style>
 </head>
 <body>

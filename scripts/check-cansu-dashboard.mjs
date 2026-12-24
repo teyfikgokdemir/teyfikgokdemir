@@ -67,6 +67,16 @@ try {
         document.querySelector('.workspace-main').prepend(banner);
       });
       await page.screenshot({path:resolve(previewDir,'overview-'+width+'.png'),animations:'disabled'});
+      if ([390,430].includes(width)) {
+        await page.evaluate(()=>{
+          const b=document.createElement('div');b.id='chart-fixture-mark';b.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+          b.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+          document.body.append(b);
+          document.querySelector('.dimension-shortcuts').scrollIntoView({block:'start'});
+        });
+        await page.screenshot({path:resolve(previewDir,'mobile-chart-'+width+'.png'),animations:'disabled'});
+        await page.evaluate(()=>{document.getElementById('chart-fixture-mark').remove();window.scrollTo(0,0)});
+      }
     }
     assert.equal(await page.locator('.sidebar-brand__name').textContent(),'Cansu');
     assert.equal(await page.locator('[data-tab="overview"]').getAttribute('aria-current'),'page');
@@ -121,6 +131,11 @@ try {
         assert.match(await page.locator('[data-geo-state]').textContent(),/GA4 raporu alındı/);
         await page.locator('[data-geo-country]').selectOption('TR');
         assert.equal(await page.locator('[data-geo-rows] tr').count(),1);
+        if (width<=430) {
+          const [country,path] = await Promise.all([page.locator('[data-geo-country]').boundingBox(),page.locator('[data-geo-path]').boundingBox()]);
+          assert.ok(country.x+country.width+4<=path.x,'GA4 geo filter controls must not overlap: '+width);
+          assert.ok(country.height>=44 && path.height>=44,'GA4 geo tap targets');
+        }
       }
       if (tab === 'social') {
         assert.match(await page.locator('[data-social-state]').textContent(),/D1 kaynak raporu/);
@@ -145,7 +160,15 @@ try {
         if (width <= 430) assert.equal(layout.columns,1);
         if (width === 1912) assert.equal(layout.columns,3);
       }
-      if (previewDir && [390,430,1440].includes(width) && ['ga4','bing','social'].includes(tab)) await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
+      if (previewDir && [390,430,1440].includes(width) && ['ga4','bing','social'].includes(tab)) {
+        if (tab==='ga4') await page.evaluate(()=>{
+          const b=document.createElement('div');b.id='ga4-fixture-mark';b.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+          b.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+          document.body.append(b);
+        });
+        await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
+        if (tab==='ga4') await page.locator('#ga4-fixture-mark').evaluate(el=>el.remove());
+      }
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
     }
