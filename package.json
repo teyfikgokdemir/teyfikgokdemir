@@ -27,7 +27,7 @@
     "astro": "file:vendor/astro-7.4.11-no-svgo.tgz"
   },
   "devDependencies": {
-    "playwright-core": "1.65.0",
+    "playwright-core": "1.66.1",
     "sharp": "^0.35.3",
     "vite": "8.3.8"
   },
