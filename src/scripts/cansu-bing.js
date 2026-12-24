@@ -1,0 +1,71 @@
+const button=document.getElementById('bing-refresh');
+const content=document.getElementById('bing-content');
+const number=new Intl.NumberFormat('tr-TR');
+const val=x=>Number.isSafeInteger(x)&&x>=0?number.format(x):'—';
+const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'—';
+const reasons={
+  not_configured:'Bing salt okunur OAuth bağlantısı yapılandırılmadı.',
+  authorization:'Bing OAuth erişimi veya token geçerliliği kontrol edilmeli.',
+  rate_limited:'Bing API istek limiti doldu.',
+  not_available:'Bing verisi henüz kullanılamıyor.',
+  network_or_timeout:'Bing API bağlantısı zaman aşımına uğradı.',
+  upstream_error:'Bing API yanıt vermedi.',
+  invalid_response:'Bing API geçerli bir yanıt vermedi.',
+  no_reported_data:'Bing rapor verisi yok veya eksik.',
+  not_verified:'Site doğrulaması eksik.',
+  not_found:'Doğrulanmış HTTPS ana site hesapta bulunamadı.',
+  ambiguous_host:'Birden fazla doğrulanmış HTTPS site kaydı.',
+};
+const statuses={reported:'RAPORLU',partial:'KISMİ',stale:'ESKİ / KISMİ',unavailable:'VERİ YOK',not_verified:'DOĞRULAMA EKSİK',not_found:'BULUNAMADI',ambiguous_host:'BELİRSİZ'};
+const el=(tag,cls,text)=>{
+ const node=document.createElement(tag); if(cls)node.className=cls; if(text!==undefined)node.textContent=String(text);return node;
+};
+function metric(label,value,detail){
+ const node=el('div','seo-period');
+ node.append(el('span','seo-period__label',label),el('strong','seo-period__value',val(value)));
+ if(detail)node.append(el('span','seo-row-note',detail));
+ return node;
+}
+function line(label,value){
+ const row=el('div','quality-line');row.append(el('span','',label),el('strong','',value));return row;
+}
+function top(label,data){
+ const box=el('div','quality-lines');box.append(el('h3','',label+' · haftalık güncellenen üst sıra örnekleri'));
+ if(!data||!Array.isArray(data.rows)){box.append(el('p','country-empty','— · rapor yok'));return box;}
+ box.append(el('p','seo-row-note',date(data.date)+(data.stale?' · eski veri':'')+' · yalnızca bildirilen en son tarih, site toplamı değildir'));
+ for(const row of data.rows.slice(0,5)){const div=el('div','quality-line');const name=el('span','',row.label);name.style.overflowWrap='anywhere';div.append(name,el('strong','',val(row.clicks)+' tık / '+val(row.impressions)+' göst'));box.append(div);}
+ return box;
+}
+function card(site){
+ const item=el('article','seo-site');
+ const head=el('div','seo-site__head');
+ const title=el('div','');title.append(el('div','seo-site__name',site.name),el('div','seo-site__property',site.host));
+ head.append(title,el('span','badge badge--'+(site.status==='reported'?'good':'warn'),statuses[site.status]||'VERİ YOK'));item.append(head);
+ const t=site.traffic,c=site.crawl;
+ const periods=el('div','seo-periods');
+ const coverage=t?val(t.days)+'/30 gün · son: '+date(t.through)+(t.stale?' · eski rapor':''):'Rapor yok';
+ periods.append(metric('30 gün · tıklama',t?.clicks,coverage),metric('30 gün · gösterim',t?.impressions,coverage));item.append(periods);
+ const crawl=el('div','quality-lines');
+ crawl.append(line('Dizin · sayfa',val(c?.indexed)),line('Taranan sayfa',val(c?.crawled)),line('Tarama hatası',val(c?.errors)),line('Tarama / dizin rapor tarihi',date(c?.date)+(c?.stale?' · eski':''))); item.append(crawl);
+ item.append(top('En iyi sorgular',site.queries),top('En iyi sayfalar',site.pages));
+ const errorCodes=[site.status,...Object.values(site.errors||{})];
+ const messages=[...new Set(errorCodes.map(code=>reasons[code]).filter(Boolean))];
+ if(messages.length)item.append(el('p','country-empty',messages.join(' ')));
+ return item;
+}
+async function refresh(){
+ if(!button||!content||button.disabled)return;
+ button.disabled=true;content.textContent='Bing verileri alınıyor…';
+ try{
+  const res=await fetch('/api/bing/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  const data=await res.json();
+  if(!res.ok||!data.ok||!data.configured||!Array.isArray(data.sites)){
+   content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.');return;
+  }
+  const note=el('p','panel__desc',(data.cached?'Önbellek · ':'API raporu · ')+String(data.generatedAt||'—')+' · dönem '+date(data.period?.from)+' – '+date(data.period?.through)+'. Alım zamanı verinin güncellik kanıtı değildir. Yalnızca bildirilen günler toplanır; eksik tarihler sıfır sayılmaz.');
+  const grid=el('div','seo-sites-grid');for(const site of data.sites)grid.append(card(site));content.replaceChildren(note,grid);
+ }catch{content.textContent='Bing verisi alınamadı; sıfır trafik anlamına gelmez.';}
+ finally{button.disabled=false;}
+}
+// No startup or periodic requests.
+button?.addEventListener('click',refresh);

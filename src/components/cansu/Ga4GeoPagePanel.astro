@@ -1,0 +1,100 @@
+---
+---
+<section class="panel" data-ga4-geo-pages aria-label="GA4 ülke ve sayfa analizi">
+ <div class="panel__head">
+  <div>
+   <h2 class="panel__title">GA4 · Ülke ve sayfa</h2>
+   <p class="panel__desc">Gerçek GA4 ülke × sayfa kırılımı; son tamamlanmış 7 veya 30 gün. Yalnızca site haritasında doğrulanmış herkese açık yollar ve en az 5 görüntülemeli satırlar.</p>
+  </div>
+  <span class="badge badge--neutral" data-geo-state role="status">Henüz sorgulanmadı</span>
+ </div>
+ <div class="geo-controls">
+  <label>Site
+   <select data-geo-site>
+    <option value="qct-commerce-tr">QCT Commerce</option><option value="ctseg">CTSEG</option>
+    <option value="qct-studio">QCT Studio</option><option value="teyfikgokdemir">Teyfik Gökdemir</option>
+    <option value="mythborn">Mythborn</option><option value="qctone">QCT One</option>
+   </select>
+  </label>
+  <label>Dönem<select data-geo-period><option value="7d">7 gün</option><option value="30d">30 gün</option></select></label>
+  <button class="btn btn--primary" data-geo-load type="button">Ülke ve sayfa raporunu getir</button>
+ </div>
+ <div class="geo-controls">
+  <label>Ülke<select data-geo-country disabled><option value="">Tümü</option></select></label>
+  <label>Sayfada ara<input data-geo-path type="search" placeholder="/urunler/…" disabled /></label>
+ </div>
+ <p class="panel__desc" data-geo-coverage>Yerel filtreler yalnızca getirilen rapor satırlarında çalışır; tüm ziyaretlerin sayımı değildir.</p>
+ <div class="geo-table">
+  <table><caption class="sr-only">GA4 ülke ve herkese açık sayfa yolu görüntülemeleri</caption>
+   <thead><tr><th scope="col">Ülke</th><th scope="col">Sayfa yolu</th><th scope="col">Görüntüleme</th></tr></thead>
+   <tbody data-geo-rows></tbody>
+  </table>
+ </div>
+ <p class="panel__desc">GA4 verileri, D1 anonim sayaçla birleştirilmez. Küçük satırlar ve bilinmeyen yollar gizlenir; 0 trafik sonucu çıkarılmaz. Tekrarlanan görüntülemeler sayılır; tekil kişi değildir.</p>
+</section>
+<style>
+  .geo-controls{display:flex;gap:.8rem;flex-wrap:wrap;align-items:end;margin:0 0 .9rem}
+  .geo-controls label{min-width:8rem;display:grid;gap:.3rem;color:var(--ink-2);font-size:.76rem}
+  .geo-controls select,.geo-controls input{min-height:2.35rem;padding:.45rem .6rem;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--bg-1);color:var(--ink-1);font:inherit;max-width:100%}
+  .geo-controls button{margin-bottom:0}
+  .geo-table{overflow-x:auto;max-width:100%;margin:.9rem 0}
+  table{width:100%;min-width:26rem;border-collapse:collapse;text-align:left;font-size:.82rem}
+  th,td{padding:.65rem .5rem;border-bottom:1px solid var(--line-subtle);overflow-wrap:anywhere}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media(max-width:680px){.geo-controls label,.geo-controls button{flex:1 1 10rem;min-width:0}}
+</style>
+<script>
+ const root=document.querySelector<HTMLElement>('[data-ga4-geo-pages]');
+ if(root){
+  const site=root.querySelector<HTMLSelectElement>('[data-geo-site]')!;
+  const period=root.querySelector<HTMLSelectElement>('[data-geo-period]')!;
+  const country=root.querySelector<HTMLSelectElement>('[data-geo-country]')!;
+  const path=root.querySelector<HTMLInputElement>('[data-geo-path]')!;
+  const load=root.querySelector<HTMLButtonElement>('[data-geo-load]')!;
+  const state=root.querySelector<HTMLElement>('[data-geo-state]')!;
+  const coverage=root.querySelector<HTMLElement>('[data-geo-coverage]')!;
+  const rows=root.querySelector<HTMLElement>('[data-geo-rows]')!;
+  const countries=new Intl.DisplayNames(['tr'],{type:'region'});
+  const number=new Intl.NumberFormat('tr-TR');
+  type Row={country:string;path:string;views:number};
+  let data:Row[]=[];
+  const render=()=>{
+   rows.replaceChildren();
+   const text=path.value.trim().toLocaleLowerCase('tr-TR');
+   for(const r of data.filter(r=>(!country.value||r.country===country.value)&&(!text||r.path.toLocaleLowerCase('tr-TR').includes(text)))){
+    const tr=document.createElement('tr');
+    for(const v of [countries.of(r.country)||r.country,r.path,number.format(r.views)]){
+     const cell=document.createElement('td');cell.textContent=v;tr.append(cell);
+    }rows.append(tr);
+   }
+   if(!rows.children.length){
+    const tr=document.createElement('tr'),cell=document.createElement('td');
+    cell.colSpan=3;cell.textContent='Gösterilebilir satır yok.';tr.append(cell);rows.append(tr);
+   }
+  };
+  const clear=()=>{data=[];rows.replaceChildren();country.replaceChildren(new Option('Tümü',''));country.disabled=path.disabled=true;path.value='';};
+  const reset=()=>{clear();state.textContent='Henüz sorgulanmadı';coverage.textContent='Seçim değişti; raporu yeniden getirin.';};
+  site.addEventListener('change',reset);period.addEventListener('change',reset);
+  country.addEventListener('change',render);path.addEventListener('input',render);
+  load.addEventListener('click',async()=>{
+   if(load.disabled)return;
+   clear();load.disabled=site.disabled=period.disabled=true;state.textContent='GA4 raporu alınıyor…';
+   coverage.textContent='Yalnızca seçili mülk sorgulanıyor.';
+   try{
+    const qs=new URLSearchParams({site:site.value,period:period.value});
+    const res=await fetch('/api/ga4/breakdown?'+qs,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const p=await res.json();
+    if(!res.ok||p.ok!==true||!Array.isArray(p.rows)||p.site!==site.value||p.period!==period.value)throw new Error(p.status||'invalid_response');
+    data=p.rows.filter((r:Row)=>/^[A-Z]{2}$/.test(r.country)&&typeof r.path==='string'&&r.path.startsWith('/')&&Number.isSafeInteger(r.views)&&r.views>=5);
+    if(data.length!==p.rows.length||!p.coverage)throw new Error('invalid_response');
+    for(const code of [...new Set(data.map(r=>r.country))].sort())country.append(new Option(countries.of(code)||code,code));
+    path.disabled=country.disabled=false;
+    state.textContent=p.status==='partial'?'Kısmi GA4 raporu':'GA4 raporu alındı';
+    coverage.textContent=`${data.length} gösterilebilir / ${p.coverage.providerRows} rapor satırı · eşik nedeniyle gizlenen: ${p.coverage.suppressedRows} · izinli liste dışı: ${p.coverage.unlistedRows} · ${p.coverage.truncated?'İlk '+p.rowLimit+' satır · ':''}${p.coverage.thresholded?'Google eşik uyguladı · ':''}${p.coverage.sampled?'Örneklenmiş · ':''}${p.coverage.other?'Diğer satır veri kaybı · ':''}Mülk saat dilimi: ${p.timezone||'bilinmiyor'} · URL listesi ${p.inventoryDate}`;
+    render();
+   }catch(error){
+    clear();state.textContent='GA4 raporu alınamadı';coverage.textContent='Mülk erişimi, kota veya boyut uyumu nedeniyle veri eksik olabilir; sıfır olarak gösterilmez.';
+   }finally{load.disabled=site.disabled=period.disabled=false;}
+  });
+ }
+</script>
