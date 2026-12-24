@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/check-astro-svg-optout.mjs
       - run: npm run check:analytics
       - run: npm run test:counter
       - run: npm run build

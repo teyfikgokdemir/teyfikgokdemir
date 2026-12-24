@@ -24,7 +24,7 @@
     "check:cansu": "node scripts/check-cansu-dashboard.mjs && node scripts/check-bing-panel.mjs"
   },
   "dependencies": {
-    "astro": "7.4.11"
+    "astro": "file:vendor/astro-7.4.11-no-svgo.tgz"
   },
   "devDependencies": {
     "playwright-core": "1.65.0",

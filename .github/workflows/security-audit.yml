@@ -27,6 +27,9 @@ jobs:
       - name: Strict Dependency Install (npm ci)
         run: npm ci
 
+      - name: Verify temporary SVG opt-out provenance
+        run: node scripts/check-astro-svg-optout.mjs
+
       - name: Run Security Vulnerability Audit
         run: |
           echo "Running automated npm security audit..."
