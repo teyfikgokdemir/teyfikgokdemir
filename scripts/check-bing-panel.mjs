@@ -43,14 +43,14 @@ try{
    const u=new URL(route.request().url());
    if(u.origin==='https://www.bing.com'){providerNavigations++;assert.equal(route.request().url(),authorize);return route.fulfill({status:200,contentType:'text/plain',body:'mock authorization page'});}
    if(u.origin!==origin)return route.abort();
-   if(u.pathname==='/api/bing/webmaster')return route.fulfill({status:200,json:{ok:true,configured:false,reason:'not_configured',enrollmentAvailable:true,sites:[]}});
+   if(u.pathname==='/api/bing/webmaster')return route.fulfill({status:200,json:{ok:true,configured:false,reason:'not_configured',enrollmentAvailable:true,enrollmentDiagnostic:{code:'scope_mismatch',at:'2026-12-24T14:30:00.000Z'},sites:[]}});
    if(u.pathname==='/api/bing/oauth/start'){launches++;assert.equal(route.request().method(),'POST');assert.equal(route.request().headers()['accept'],'application/json');return route.fulfill(outcome==='pending'?{status:409,json:{ok:false,reason:'enrollment_pending'}}:{status:200,json:{ok:true,authorizationUrl:outcome==='success'?authorize:'https://evil.invalid/'}});
    }
    return route.fulfill({status:200,contentType:'text/html',headers:{'content-security-policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self' mailto: https://wa.me"},body:'<!doctype html><html><body>'+markup+'</body></html>'});
   });
   await page.goto(origin+'/');await page.addScriptTag({content:script,type:'module'});
   await Promise.all([page.waitForRequest(req=>req.url()===origin+'/api/bing/webmaster'),page.locator('#bing-refresh').click()]);
-  const connect=page.getByRole('button',{name:'Bing salt okunur bağlantısını kur'});await connect.waitFor();
+  const connect=page.getByRole('button',{name:'Bing salt okunur bağlantısını kur'});await connect.waitFor();assert.match(await page.locator('#bing-content').textContent(),/Bing izin kapsamı salt okunur olarak doğrulanamadı/);
   if(outcome==='success'){await Promise.all([page.waitForURL(authorize),connect.click()]);assert.equal(providerNavigations,1);}
   else {await connect.click();await page.getByRole('status').waitFor();await page.waitForFunction(()=>document.querySelector('[role=status]')?.textContent.includes('deneyin'));assert.equal(providerNavigations,0);assert.match(await page.getByRole('status').textContent(),outcome==='pending'?/5 dakika/:/başlatılamadı/);}
   assert.equal(launches,1);await page.close();
