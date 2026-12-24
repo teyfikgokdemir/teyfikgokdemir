@@ -2,6 +2,10 @@ interface Env {
   BING_WEBMASTER_CLIENT_ID?: string;
   BING_WEBMASTER_CLIENT_SECRET?: string;
   BING_WEBMASTER_REFRESH_TOKEN?: string;
+  BING_WEBMASTER_TOKEN_KEY?: string;
+  BING_WEBMASTER_ENROLLMENT_ENABLED?: string;
+  CANSU_GSC_TOKENS?: KVNamespace;
+  encryptedBingRefresh?: boolean;
 }
 const HOST = 'cansu.teyfikgokdemir.com';
 const API = 'https://www.bing.com/webmaster/api.svc/json/';
@@ -125,6 +129,8 @@ async function getAccessToken(env:Env,signal:AbortSignal) {
   const body=await response.json();
   if(!body||typeof body.access_token!=='string'||!body.access_token||String(body.token_type||'').toLowerCase()!=='bearer')throw new Error('invalid_response');
   if(body.scope&& !['read','webmaster.read'].includes(String(body.scope).toLowerCase()))throw new Error('authorization');
+  // Microsoft documents access-token-only refresh. Unexpected rotation needs separately reviewed persistence.
+  if(env.encryptedBingRefresh&&typeof body.refresh_token==='string'&&body.refresh_token!==env.BING_WEBMASTER_REFRESH_TOKEN)throw new Error('authorization');
   return body.access_token;
 }
 type ApiMethod='GetUserSites'|typeof methods[number];
@@ -148,7 +154,10 @@ async function writeCache(key:Request,data:unknown) {
 export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
   // Existing authenticated dashboard session middleware is required. Explicit host/origin defense in depth.
   if(!sameOrigin(request))return json({ok:false,reason:'forbidden'},403);
-  if(!env.BING_WEBMASTER_CLIENT_ID?.trim()||!env.BING_WEBMASTER_CLIENT_SECRET?.trim()||!env.BING_WEBMASTER_REFRESH_TOKEN?.trim())return json({ok:true,configured:false,source:'Bing Webmaster',sites:[],reason:'not_configured'});
+  if(!env.BING_WEBMASTER_REFRESH_TOKEN?.trim()&&env.BING_WEBMASTER_TOKEN_KEY&&env.CANSU_GSC_TOKENS&&env.BING_WEBMASTER_CLIENT_ID&&env.BING_WEBMASTER_CLIENT_SECRET){
+    try{const {readEncryptedRefresh}=await import('../../lib/bing-owner-oauth.mjs');const refresh=await readEncryptedRefresh(env);if(refresh)env={...env,BING_WEBMASTER_REFRESH_TOKEN:refresh,encryptedBingRefresh:true};}catch{/* report disconnected */}
+  }
+  if(!env.BING_WEBMASTER_CLIENT_ID?.trim()||!env.BING_WEBMASTER_CLIENT_SECRET?.trim()||!env.BING_WEBMASTER_REFRESH_TOKEN?.trim())return json({ok:true,configured:false,source:'Bing Webmaster',sites:[],reason:'not_configured',enrollmentAvailable:env.BING_WEBMASTER_ENROLLMENT_ENABLED==='1'&&Boolean(env.BING_WEBMASTER_CLIENT_ID&&env.BING_WEBMASTER_CLIENT_SECRET&&env.BING_WEBMASTER_TOKEN_KEY&&env.CANSU_GSC_TOKENS)});
   const cacheKey=await cacheRequest(env);
   const cached=await readCache(cacheKey);
   if(cached&&typeof cached.generatedAt==='string'&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<CACHE_TTL*1000&&Array.isArray(cached.sites))return json({...cached,cached:true});

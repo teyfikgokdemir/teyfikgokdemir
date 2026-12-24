@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS cansu_bing_oauth_state (id INTEGER PRIMARY KEY CHECK(id=1),state_hash TEXT NOT NULL,nonce_hash TEXT NOT NULL,session_hash TEXT NOT NULL,expires_at INTEGER NOT NULL,used_at INTEGER);

@@ -1,0 +1,20 @@
+name: Bing owner OAuth contract
+on:
+  pull_request:
+    paths:
+      - 'functions/api/bing/**'
+      - 'functions/lib/bing-owner-oauth.mjs'
+      - 'scripts/check-bing-owner-oauth.mjs'
+      - 'migrations/0006_cansu_bing_oauth_state.sql'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/check-bing-owner-oauth.mjs
+      - run: node scripts/check-bing-webmaster.mjs
