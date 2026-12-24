@@ -22,6 +22,16 @@ try {
     const errors = [];
     const calls = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      window.cansuIntervals = [];
+      const realNow=Date.now.bind(Date); let offset=0; Date.now=()=>realNow()+offset;
+      window.advanceCansuClock=ms=>{offset+=ms;};
+      const original = window.setInterval.bind(window);
+      window.setInterval = (fn, ms, ...args) => {
+        window.cansuIntervals.push(ms);
+        return original(fn, ms, ...args);
+      };
+    });
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== base) return route.abort();
@@ -32,7 +42,7 @@ try {
         if (url.pathname === '/api/clarity') return key === 'ctseg'
           ? answer({ok:true,generatedAt:new Date().toISOString(),data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
           : answer({ok:false,code:'rate_limited'},429);
-        if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
+        if (url.pathname === '/api/ga4') { await new Promise(resolve=>setTimeout(resolve,20)); return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]}); }
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
         if (url.pathname === '/api/yandex/webmaster' && url.searchParams.get('mode')==='connection') return answer(width===390?{ok:false,configured:true,connected:false,reason:'deadline_exceeded',elapsed_band:'6_to_8s'}:{ok:true,configured:true,connected:true,elapsed_band:'under_1s'});
         if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}},{key:'ctseg',name:'CTSEG',host:'ctseg.com.tr',status:'unavailable',summary:null,search:null,summaryError:'scope_missing',searchError:'scope_missing'}]});
@@ -63,15 +73,25 @@ try {
       catch { return route.fulfill({status:404}); }
     });
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
+    await page.waitForTimeout(50);
+    assert.deepEqual(calls,[],'no report requests upon opening');
+    await page.evaluate(()=>{window.advanceCansuClock(1800001);document.dispatchEvent(new Event('visibilitychange'));});
+    await page.waitForTimeout(50);
+    assert.deepEqual(calls,[],'idle/return to tab does not start reports');
+    assert.deepEqual(await page.evaluate(()=>window.cansuIntervals),[],'no global timer');
+    await page.locator('#header-refresh').click();
+    await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
+    for(const [pathname,count] of [['/api/overview',1],['/api/ga4',6],['/api/clarity',6],['/api/bing/webmaster',1],['/api/yandex/webmaster',1],['/api/meta/social',1],['/api/ga4/breakdown',1],['/api/sources',13]]) assert.equal(calls.filter(c=>c.split('?')[0]===pathname).length,count,'first global refresh '+pathname);
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
     await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
     const reportCount=calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length;
-    assert.equal(reportCount,1,'initial report once');
-    await page.evaluate(()=>{document.getElementById('header-refresh').click();document.dispatchEvent(new Event('visibilitychange'));});
+    assert.equal(reportCount,1,'one explicit report load');
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForTimeout(40);
-    assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,reportCount,'refresh cooldown blocks duplicate report');
-    assert.match(await page.locator('#data-source-note').textContent(),/30 dk/);
+    assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,reportCount,'visibility never refreshes reports');
+    assert.deepEqual(await page.evaluate(()=>window.cansuIntervals),[],'no global timer');
+    assert.match(await page.locator('#data-source-note').textContent(),/Otomatik yenileme kapalı/);
     if (previewDir && [390,430,1440].includes(width)) {
       await page.evaluate(()=>{
         const banner=document.createElement('div');
@@ -123,22 +143,22 @@ try {
         assert.equal(await page.locator('[data-provider-panel="clarity"]').isVisible(),tab==='clarity');
       }
       if (tab === 'bing') {
-        assert.ok(!calls.includes('/api/bing/webmaster'),'Bing must never auto-poll');
+        assert.equal(calls.filter(c=>c==='/api/bing/webmaster').length,1,'only global manual Bing refresh');
         await page.locator('#bing-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('bing-refresh')?.disabled);
-        assert.equal(calls.filter(call=>call==='/api/bing/webmaster').length,1);
+        assert.equal(calls.filter(call=>call==='/api/bing/webmaster').length,2);
         assert.match(await page.locator('#bing-content').textContent(),/yapılandırılmadı/);
       }
       if (tab === 'yandex') {
-        assert.ok(!calls.some(call=>call.startsWith('/api/yandex/webmaster')),'Yandex must never auto-poll');
+        assert.equal(calls.filter(c=>c==='/api/yandex/webmaster').length,1,'only global manual Yandex refresh');
         await page.locator('#yandex-connect-check').click();
         await page.waitForFunction(()=>!document.getElementById('yandex-connect-check')?.disabled);
         assert.equal(calls.filter(call=>call==='/api/yandex/webmaster?mode=connection').length,1);
         assert.match(await page.locator('#yandex-connect-state').textContent(),width===390?/yanıt süresi sınırı aşıldı/:/hesabına erişim doğrulandı/);
-        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,0,'connection check does not fetch report');
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1,'connection check does not fetch report');
         await page.locator('#yandex-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('yandex-refresh')?.disabled);
-        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,2);
         assert.match(await page.locator('#yandex-content').textContent(),width===390?/yapılandırılmadı/:/QCTONE.*KISMİ.*1\/30 gün/);
         if(width!==390){
           const text=await page.locator('#yandex-content').textContent();
@@ -146,10 +166,10 @@ try {
         }
       }
       if (tab === 'ga4') {
-        assert.ok(!calls.some(call=>call.startsWith('/api/ga4/breakdown')),'GA4 geo must never auto-poll');
+        assert.equal(calls.filter(c=>c.startsWith('/api/ga4/breakdown')).length,1,'only global manual geo refresh');
         await page.locator('[data-geo-load]').click();
         await page.waitForFunction(()=>!document.querySelector('[data-geo-load]')?.disabled);
-        assert.equal(calls.filter(call=>call.startsWith('/api/ga4/breakdown')).length,1);
+        assert.equal(calls.filter(call=>call.startsWith('/api/ga4/breakdown')).length,2);
         assert.match(await page.locator('[data-geo-state]').textContent(),/GA4 raporu alındı/);
         await page.locator('[data-geo-country]').selectOption('TR');
         assert.equal(await page.locator('[data-geo-rows] tr').count(),1);
@@ -163,13 +183,13 @@ try {
         assert.match(await page.locator('[data-social-state]').textContent(),/D1 kaynak raporu/);
         assert.match(await page.locator('[data-cansu-social-panel]').textContent(),/Hesap bağlantısı yok/);
         assert.match(await page.locator('[data-social-rows] tr').first().textContent(),/≥.*3/);
-        assert.ok(!calls.some(call=>call.startsWith('/api/meta/social')),'Meta must not auto-poll');
+        assert.equal(calls.filter(c=>c.startsWith('/api/meta/social')).length,1,'only global manual Meta refresh');
         await page.locator('#meta-social-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('meta-social-refresh')?.disabled);
-        assert.equal(calls.filter(call=>call==='/api/meta/social?site=qct-studio').length,1);
+        assert.equal(calls.filter(call=>call==='/api/meta/social?site=qct-studio').length,2);
         assert.match(await page.locator('#meta-social-platforms').textContent(),/Facebook.*Kısmi veri.*Takipçi.*0.*—.*Instagram.*Bağlantı ayarı geçersiz/);
         await page.locator('#meta-social-site').selectOption('ctseg');
-        assert.equal(calls.filter(call=>call.startsWith('/api/meta/social')).length,1,'property change does not auto-fetch');
+        assert.equal(calls.filter(call=>call.startsWith('/api/meta/social')).length,2,'property change does not auto-fetch');
         await page.locator('#meta-social-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('meta-social-refresh')?.disabled);
         assert.match(await page.locator('#meta-social-state').textContent(),/yetkili Meta hesabı bağlanmadı/);
@@ -236,6 +256,24 @@ try {
     await page.locator('[data-lossless-period="today"]').click();
     await page.waitForTimeout(40);
     assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,last,'current date selection does not refetch');
+    // Home refresh must request every provider (including the selected detail
+    // reports) once, complete all work and reject immediate duplicate clicks.
+    const beforeGlobal = calls.length;
+    await page.evaluate(()=>window.advanceCansuClock(61000));
+    await page.locator('#header-refresh').click();
+    await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
+    const globalCalls = calls.slice(beforeGlobal);
+    for(const [pathname,count] of [
+      ['/api/overview',1], ['/api/gsc/seo',1], ['/api/umami',1], ['/api/conversions',1],
+      ['/api/ga4',6], ['/api/clarity',6], ['/api/bing/webmaster',1],
+      ['/api/yandex/webmaster',1], ['/api/ga4/breakdown',1], ['/api/meta/social',1],
+      ['/api/sources',13]
+    ]) assert.equal(globalCalls.filter(c=>c.split('?')[0]===pathname).length,count,'manual refresh: '+pathname+' at '+width);
+    const afterGlobal=calls.length;
+    await page.locator('#header-refresh').click();
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(40);
+    assert.equal(calls.length,afterGlobal,'manual cooldown and visibility do not repeat requests');
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS Cansu partial-data dashboard at '+width+'px');

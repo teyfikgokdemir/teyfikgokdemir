@@ -1,16 +1,16 @@
-// Cansu report scheduling only. No collection, consent or provider changes.
-export const AUTO_REFRESH_MS=30*60*1000;
+// All global report refreshes require an explicit manual click.
 export const MANUAL_REFRESH_MS=60*1000;
 export function createRefreshGate({run,visible,now=Date.now,onBusy=()=>{},onSkipped=()=>{}}){
- let lastStarted=-Infinity,inFlight=null;
- function trigger(kind='auto'){
+ let lastManual=-Infinity,inFlight=null;
+ function trigger(kind='manual'){
+  if(kind!=='manual'){onSkipped('manual_only');return null;}
   if(!visible()){onSkipped('hidden');return null;}
   if(inFlight){onSkipped('busy');return inFlight;}
-  const elapsed=now()-lastStarted;
-  const minimum=kind==='manual'?MANUAL_REFRESH_MS:AUTO_REFRESH_MS;
-  if(elapsed>=0&&elapsed<minimum){onSkipped('cooldown');return null;}
-  lastStarted=now();onBusy(true);
-  inFlight=Promise.resolve().then(run).finally(()=>{inFlight=null;onBusy(false);});
+  const elapsed=now()-lastManual;
+  if(elapsed>=0&&elapsed<MANUAL_REFRESH_MS){onSkipped('cooldown');return null;}
+  lastManual=now();
+  onBusy(true);
+  inFlight=Promise.resolve().then(()=>run(kind)).finally(()=>{inFlight=null;onBusy(false);});
   return inFlight;
  }
  return {trigger};

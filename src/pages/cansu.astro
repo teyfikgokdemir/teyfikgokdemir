@@ -1272,8 +1272,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
             <div class="cmd-actions">
                 <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Anonim D1 İzleme</span>
-                <span id="live-status" class="pill"><span class="pill-dot"></span> Canlı veriler yükleniyor...</span>
-                <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm raporları yenile (elle en erken 1 dakika; otomatik 30 dakika)">
+                <span id="live-status" class="pill"><span class="pill-dot"></span> Verileri yenilemek için Yenile</span>
+                <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm bilgileri yenile (elle en erken 1 dakika)">
                     <i class="fa-solid fa-arrows-rotate"></i> Yenile
                 </button>
             </div>
@@ -1624,7 +1624,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Canlı Site Sağlığı, SSL ve GitHub Durumu</h2>
-                    <p id="data-source-note" class="panel__desc">Raporlar yalnız görünür sekmede, 30 dakikada bir güncellenir. Elle yenileme en erken 1 dakikada bir yapılabilir.</p>
+                    <p id="data-source-note" class="panel__desc">Tüm raporları Yenile düğmesi ile getirin; otomatik yenileme kapalıdır.</p>
                 </div>
                 <button id="refresh-data" type="button" class="btn"><i class="fa-solid fa-arrows-rotate"></i> Yenile</button>
             </div>
@@ -1712,7 +1712,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
     </div>
 
     <script>
-        import { AUTO_REFRESH_MS, createRefreshGate } from '../scripts/cansu-refresh-gate.mjs';
+        import { createRefreshGate } from '../scripts/cansu-refresh-gate.mjs';
+        import { refreshPortfolioReports } from '../scripts/cansu-portfolio.js';
+        import { refreshBing } from '../scripts/cansu-bing.js';
         const liveStatus = document.getElementById('live-status');
         const summaryGrid = document.getElementById('live-summary-grid');
         const countryGrid = document.getElementById('country-grid');
@@ -2176,7 +2178,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 });
 
                 const note = document.getElementById('data-source-note');
-                if (note) note.textContent = `${cfActive}/${sites.length} Cloudflare · ${sites.filter((s) => s.github?.ok).length}/${sites.length} GitHub · ${sites.filter((s) => s.health?.ok).length}/${sites.length} HTTP/SSL canlı. Otomatik: görünür sekmede 30 dk · elle: en erken 1 dk.`;
+                if (note) note.textContent = `${cfActive}/${sites.length} Cloudflare · ${sites.filter((s) => s.github?.ok).length}/${sites.length} GitHub · ${sites.filter((s) => s.health?.ok).length}/${sites.length} HTTP/SSL canlı. Otomatik yenileme kapalı · elle: en erken 1 dk.`;
                 const updated = document.getElementById('last-updated');
                 if (updated) updated.textContent = `Son kontrol: ${formatTime(data.generatedAt)}`;
                 setLiveState(`Canlı · ${formatTime(data.generatedAt)}`, '#34d399');
@@ -2234,7 +2236,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             }
         }
 
-        // Yandex: explicit user refresh only. Never add to five-minute refreshAll().
+        // Yandex is fetched only through its own or the global manual refresh.
         const yandexButton = document.getElementById('yandex-refresh');
         const yandexConnect = document.getElementById('yandex-connect-check');
         const yandexConnectState = document.getElementById('yandex-connect-state');
@@ -2446,12 +2448,17 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         }
 
         const refreshButtons = [refreshButton, headerRefresh].filter(Boolean);
-        const refreshTitle = 'Tüm raporları yenile (elle en erken 1 dakika; otomatik 30 dakika)';
+        const refreshTitle = 'Tüm bilgileri yenile (elle en erken 1 dakika)';
         const gate = createRefreshGate({
             visible: () => document.visibilityState === 'visible',
-            run: async () => {
-                window.dispatchEvent(new CustomEvent('cansu:refresh-ga4'));
-                await Promise.allSettled([loadLosslessSummary(), loadOverview(), loadSeo(), loadUmami(), loadFirstPartySources(), loadConversions()]);
+            run: async (kind) => {
+                const reports = [loadLosslessSummary(), loadOverview(), loadSeo(), loadUmami(), loadFirstPartySources(), loadConversions(), refreshPortfolioReports(kind)];
+                if (kind === 'manual') {
+                    reports.push(loadYandex(), refreshBing());
+                    // Selected GA4 country/page and native Meta reports are also refreshed once.
+                    window.dispatchEvent(new CustomEvent('cansu:manual-refresh', { detail: reports }));
+                }
+                await Promise.allSettled(reports);
             },
             onBusy: (busy) => {
                 for (const button of refreshButtons) {
@@ -2464,11 +2471,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 if (reason === 'cooldown') for (const button of refreshButtons) button.title = 'Raporlar kısa süre önce istendi; tekrar yenilemek için bir dakika bekleyin.';
             }
         });
-        gate.trigger('auto');
         refreshButton?.addEventListener('click', () => gate.trigger('manual'));
         headerRefresh?.addEventListener('click', () => gate.trigger('manual'));
-        document.addEventListener('visibilitychange', () => gate.trigger('auto'));
-        setInterval(() => gate.trigger('auto'), AUTO_REFRESH_MS);
     </script>
 </body>
 </html>

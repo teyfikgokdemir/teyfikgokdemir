@@ -19,6 +19,7 @@ const claritySites = [
 ];
 const snapshots = {};
 let clarityLoadPromise;
+let clarityInFlight=false;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const clarityLabels={missing_token:'Proje bağlantısı eksik',rate_limited:'Günlük istek limiti aşıldı',auth_error:'Proje yetkisi doğrulanamadı',upstream_error:'Clarity API hatası',upstream_timeout:'Clarity API zaman aşımı',redirect_blocked:'Beklenmedik yönlendirme engellendi',invalid_response:'Geçersiz API yanıtı',no_reported_data:'Henüz trafik raporu yok',cooldown:'İstek aralığı dolmadı',edge_timeout:'Cansu ağ geçidi zaman aşımı',non_json:'Cansu JSON olmayan yanıt verdi',session_required:'Cansu oturumu doğrulanamadı',request_timeout:'Cansu bağlantısı zaman aşımı veya ağ hatası',http_error:'Cansu HTTP hatası'};
 const clarityFailureLabel=code=>Object.hasOwn(clarityLabels,code)?clarityLabels[code]:'API kullanılamıyor';
@@ -39,6 +40,7 @@ const renderClarityOverview = results => {
 };
 const loadAllClaritySites = () => {
   if (clarityLoadPromise) return clarityLoadPromise;
+  clarityInFlight=true;
   clarityLoadPromise = (async()=>{
     const results=new Array(claritySites.length);let cursor=0;
     // Two Clarity requests in flight at most; no retry or reload on tab changes.
@@ -63,7 +65,7 @@ const loadAllClaritySites = () => {
       }
     }));
     return results;
-  })();
+  })().finally(()=>{clarityInFlight=false;});
   clarityLoadPromise.then(results => {
     const status = { connected: results.filter(result => result.ok&&!clarityStale(result)).length, stale:results.filter(result=>result.ok&&clarityStale(result)).length, generatedAt: results.find(result => result.ok&&!clarityStale(result))?.payload.generatedAt || null };
     window.cansuClarityStatus = status;
@@ -78,9 +80,9 @@ function render() {
   rows.replaceChildren();
   if (clarityPanel) clarityPanel.hidden = !isClarity;
   sourceTabs.forEach(tab => { const active = tab.dataset.source === source.value; tab.classList.toggle('is-active', active); tab.setAttribute('aria-selected', String(active)); });
-  if (isClarity) { state.textContent = 'Clarity davranış görünümü etkin'; loadClarity(); return; }
+  if (isClarity) { state.textContent = 'Clarity davranış görünümü etkin'; if(clarityLoadPromise)loadClarity(); else if(clarityState)clarityState.textContent='Rapor için Yenile düğmesine basın.'; return; }
   const snapshot = snapshots[source.value];
-  if (!snapshot) { state.textContent = 'Veri kaynağı yükleniyor…'; return; }
+  if (!snapshot) { state.textContent = 'Veri almak için Yenile düğmesine basın.'; return; }
   const { data, cached } = snapshot;
   if (!data.configured || data.ok === false) {
     state.textContent = data.reason || 'Veri kaynağı hazır değil';
@@ -172,8 +174,11 @@ function loadGa4() {
   })().finally(() => { ga4LoadPromise = undefined; });
   return ga4LoadPromise;
 }
-window.addEventListener('cansu:refresh-ga4', loadGa4);
-loadAllClaritySites();
-loadGa4();
+// The dashboard owns explicit manual refresh; no startup export.
+export async function refreshPortfolioReports(kind){
+  if(kind==='manual'&&!clarityInFlight)clarityLoadPromise=undefined;
+  await Promise.allSettled([loadGa4(),loadAllClaritySites()]);
+  if(source.value==='clarity')await loadClarity();
+}
 period.addEventListener('change', render);
 search.addEventListener('change', render);

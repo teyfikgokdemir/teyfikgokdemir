@@ -26,7 +26,8 @@ function fixture(payloadFor, ga4Payload = { ok: false }, searchValue = '') {
   } });
   node('clarity-overview-grid');
   node('ga4-overview-grid');
-  vm.runInContext(source, context);
+  vm.runInContext(source.replace('export async function refreshPortfolioReports','async function refreshPortfolioReports'), context);
+  assert.equal(calls,0,'portfolio module must not export reports on load');
   return { nodes, context, clock, calls: () => calls,maxActive:()=>maxActive };
 }
 for (const [code, label] of [['rate_limited', 'Günlük istek limiti aşıldı'], ['missing_token', 'Proje bağlantısı eksik'], ['auth_error', 'Proje yetkisi doğrulanamadı'], ['upstream_error', 'Clarity API hatası']]) {
