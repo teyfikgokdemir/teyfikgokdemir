@@ -2373,7 +2373,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         // 5. CLARITY — shared six-project result published by portfolio script.
         function renderClarityPipe(status) {
             const connected = status?.connected || 0;
-            setPipe('clarity', `${connected}/6 proje · ${status?.generatedAt ? formatTime(status.generatedAt) : 'yanıt yok'}`, connected === 6 ? 'BAĞLI' : connected ? 'KISMİ' : 'HATA', connected === 6 ? 'good' : connected ? 'warn' : 'bad');
+            setPipe('clarity', `${connected}/6 güncel proje${status?.stale?' · '+status.stale+' eski':''} · ${status?.generatedAt ? formatTime(status.generatedAt) : 'yanıt yok'}`, connected === 6 ? 'BAĞLI' : connected ? 'KISMİ' : 'HATA', connected === 6 ? 'good' : connected ? 'warn' : 'bad');
         }
         window.addEventListener('cansu:clarity-status', event => renderClarityPipe(event.detail));
         if (window.cansuClarityStatus) renderClarityPipe(window.cansuClarityStatus);

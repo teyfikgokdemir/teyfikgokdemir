@@ -20,7 +20,10 @@ const claritySites = [
 const snapshots = {};
 let clarityLoadPromise;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const clarityFailureLabel = code => ({ missing_token: 'token bekleniyor', rate_limited: 'istek limiti aşıldı', auth_error: 'yetkilendirme hatası' }[code] || 'API kullanılamıyor');
+const clarityLabels={missing_token:'Proje bağlantısı eksik',rate_limited:'Günlük istek limiti aşıldı',auth_error:'Proje yetkisi doğrulanamadı',upstream_error:'Clarity API hatası',upstream_timeout:'Clarity API zaman aşımı',redirect_blocked:'Beklenmedik yönlendirme engellendi',invalid_response:'Geçersiz API yanıtı',no_reported_data:'Henüz trafik raporu yok',cooldown:'İstek aralığı dolmadı',edge_timeout:'Cansu ağ geçidi zaman aşımı',non_json:'Cansu JSON olmayan yanıt verdi',session_required:'Cansu oturumu doğrulanamadı',request_timeout:'Cansu bağlantısı zaman aşımı veya ağ hatası',http_error:'Cansu HTTP hatası'};
+const clarityFailureLabel=code=>Object.hasOwn(clarityLabels,code)?clarityLabels[code]:'API kullanılamıyor';
+const clarityStale=result=>result.ok&&(result.payload.stale===true||!result.payload.generatedAt||Date.now()-Date.parse(result.payload.generatedAt)>=3*3600000||Date.now()<Date.parse(result.payload.generatedAt));
+const clarityReason=payload=>clarityFailureLabel(payload?.code)+(Number.isInteger(payload?.httpStatus)&&payload.httpStatus>=400&&payload.httpStatus<=599?' · HTTP '+payload.httpStatus:'');
 const number = value => new Intl.NumberFormat('tr-TR').format(value);
 const overviewCard = (name, label, value, detail, stale = false) => `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${escapeHtml(name)}</div><span class="status-pill ${stale ? 'status-pill--warn' : 'status-pill--good'}">${stale ? 'ÖNBELLEK' : 'BAĞLI'}</span></div><div class="quality-lines"><div class="quality-line"><span>${escapeHtml(label)}</span><strong>${number(value)}</strong></div><div class="quality-line"><span>Durum</span><strong>${escapeHtml(detail)}</strong></div></div></article>`;
 const renderGa4Overview = data => {
@@ -31,22 +34,38 @@ const renderGa4Overview = data => {
 const renderClarityOverview = results => {
   if (!clarityOverviewGrid) return;
   const trafficFor = result => result.payload.data?.find(item => item.metricName === 'Traffic')?.information || [];
-  const sites = results.filter(result => result.ok).map(result => ({ ...result, sessions: trafficFor(result).reduce((total, row) => total + Number(row.totalSessionCount || 0), 0) })).sort((a, b) => b.sessions - a.sessions).slice(0, 3);
+  const sites = results.filter(result => result.ok&&!clarityStale(result)).map(result => ({ ...result, sessions: trafficFor(result).reduce((total, row) => total + Number(row.totalSessionCount || 0), 0) })).sort((a, b) => b.sessions - a.sessions).slice(0, 3);
   clarityOverviewGrid.innerHTML = sites.map(site => overviewCard(site.name, 'Oturum · 24s', site.sessions, 'Clarity API verisi')).join('') || '<div class="country-empty">Clarity verisi bekleniyor…</div>';
 };
 const loadAllClaritySites = () => {
   if (clarityLoadPromise) return clarityLoadPromise;
-  clarityLoadPromise = Promise.all(claritySites.map(async ([key, name]) => {
-    try {
-      const response = await fetch(`/api/clarity?numOfDays=1&site=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(15000) });
-      const payload = await response.json();
-      if (!payload.code && response.status === 429) payload.code = 'rate_limited';
-      return { key, name, payload, ok: response.ok && payload.ok === true && Array.isArray(payload.data) };
-    }
-    catch (error) { return { key, name, payload: { reason: error instanceof Error ? error.message : 'API verisi alınamadı' }, ok: false }; }
-  }));
+  clarityLoadPromise = (async()=>{
+    const results=new Array(claritySites.length);let cursor=0;
+    // Two Clarity requests in flight at most; no retry or reload on tab changes.
+    await Promise.all(Array.from({length:2},async()=>{
+      while(cursor<claritySites.length){
+        const i=cursor++,[key,name]=claritySites[i];
+        const failed=(code,httpStatus)=>({key,name,payload:{code,httpStatus},ok:false});
+        try{
+          const response=await fetch(`/api/clarity?numOfDays=1&site=${encodeURIComponent(key)}`,{signal:AbortSignal.timeout(12000),cache:'no-store',redirect:'manual'});
+          if(response.type==='opaqueredirect'||response.redirected||[401,403].includes(response.status)){results[i]=failed('session_required',response.status);continue;}
+          if(response.status===504){results[i]=failed('edge_timeout',504);continue;}
+          if(!/^application\/(?:[\w.+-]+\+)?json\s*(?:;|$)/i.test(response.headers.get('content-type')||'')){
+            results[i]=failed(response.ok?'non_json':response.status===429?'rate_limited':'non_json',response.status);continue;
+          }
+          let payload;try{payload=await response.json();}catch{results[i]=failed('invalid_response',response.status);continue;}
+          if(!response.ok||payload?.ok!==true){results[i]=failed(response.status===429?'rate_limited':payload?.code||'http_error',response.status);continue;}
+          const traffic=Array.isArray(payload.data)&&payload.data.length===1&&payload.data[0]?.metricName==='Traffic'&&payload.data[0].information;
+          const numeric=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0||typeof v==='string'&&/^\d+$/.test(v.trim())&&Number.isSafeInteger(Number(v));
+          if(!Array.isArray(traffic)||!traffic.length||!traffic.every(r=>numeric(r?.totalSessionCount)&&numeric(r?.distinctUserCount))){results[i]=failed('invalid_response',response.status);continue;}
+          results[i]={key,name,payload:{data:payload.data,generatedAt:typeof payload.generatedAt==='string'&&Number.isFinite(Date.parse(payload.generatedAt))?payload.generatedAt:null,stale:payload.stale===true,cached:payload.cached===true,code:payload.code},ok:true};
+        }catch{results[i]=failed('request_timeout');}
+      }
+    }));
+    return results;
+  })();
   clarityLoadPromise.then(results => {
-    const status = { connected: results.filter(result => result.ok).length, generatedAt: results.find(result => result.ok)?.payload.generatedAt || null };
+    const status = { connected: results.filter(result => result.ok&&!clarityStale(result)).length, stale:results.filter(result=>result.ok&&clarityStale(result)).length, generatedAt: results.find(result => result.ok&&!clarityStale(result))?.payload.generatedAt || null };
     window.cansuClarityStatus = status;
     window.dispatchEvent?.(new CustomEvent('cansu:clarity-status', {detail: status}));
     renderClarityOverview(results);
@@ -97,29 +116,32 @@ async function loadClarity() {
   try {
     const allResults = await loadAllClaritySites();
     const results = search.value ? allResults.filter(result => result.key === search.value) : allResults;
-    const connected = results.filter(result => result.ok).length;
-    const failed = results.filter(result => !result.ok);
+    const connected=results.filter(result=>result.ok&&!clarityStale(result)).length;
+    const stale=results.filter(result=>result.ok&&clarityStale(result));
+    const failed=results.filter(result=>!result.ok);
     const failureLabel = failed.every(result => result.payload.code === failed[0]?.payload.code) ? clarityFailureLabel(failed[0]?.payload.code) : 'API bağlantıları kontrol edilmeli';
     if (clarityState) {
-      clarityState.textContent = `Clarity · ${connected === results.length ? 'bağlı' : connected ? 'kısmen bağlı' : failureLabel}`;
-      clarityState.classList.toggle('is-warning', failed.length > 0);
+      clarityState.textContent = `Clarity · ${connected === results.length ? 'bağlı' : connected ? 'kısmen bağlı' : stale.length ? 'son başarılı veri' : failureLabel}`;
+      clarityState.classList.toggle('is-warning', failed.length > 0||stale.length>0);
     }
-    if (clarityStatus) clarityStatus.textContent = failed.length ? `${connected}/${results.length} site bağlı · ${failed.map(result => `${result.name}: ${result.payload.reason || 'Veri yok'}`).join(' · ')}` : 'API verisi alındı';
-    const generatedAt = results.find(result => result.payload?.generatedAt)?.payload.generatedAt;
+    if(clarityStatus)clarityStatus.textContent=`${connected}/${results.length} güncel rapor${stale.length?' · '+stale.length+' eski rapor':''}${failed.length?' · '+failed.map(result=>result.name+': '+clarityReason(result.payload)).join(' · '):''}`;
+    const generatedAt=results.find(result=>result.ok&&!clarityStale(result))?.payload.generatedAt;
     if (clarityUpdated) clarityUpdated.textContent = generatedAt ? new Date(generatedAt).toLocaleString('tr-TR') : '—';
     const trafficFor = result => result.payload.data?.find(item => item.metricName === 'Traffic')?.information || [];
     renderClarityOverview(allResults);
-    const traffic = results.flatMap(trafficFor);
+    const traffic = results.filter(result=>result.ok&&!clarityStale(result)).flatMap(trafficFor);
+    if(claritySessions?.previousElementSibling)claritySessions.previousElementSibling.textContent='Güncel raporlu '+connected+' site · oturum';
+    if(clarityVisitors?.previousElementSibling)clarityVisitors.previousElementSibling.textContent='Güncel raporlu '+connected+' site · kullanıcı toplamı';
     const sum = key => traffic.reduce((total, row) => total + Number(row[key] || 0), 0);
     if (claritySessions) claritySessions.textContent = connected ? number(sum('totalSessionCount')) : '—';
     if (clarityVisitors) clarityVisitors.textContent = connected ? number(sum('distinctUserCount')) : '—';
     if (claritySiteGrid) claritySiteGrid.innerHTML = results.map(result => {
       const rows = trafficFor(result); const sessions = rows.reduce((total, row) => total + Number(row.totalSessionCount || 0), 0); const visitors = rows.reduce((total, row) => total + Number(row.distinctUserCount || 0), 0);
-      return `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${result.name}</div><span class="status-pill ${result.ok ? 'status-pill--good' : 'status-pill--warn'}">${result.ok ? 'BAĞLI' : escapeHtml(clarityFailureLabel(result.payload.code))}</span></div><div class="quality-lines"><div class="quality-line"><span>Oturum · 24s</span><strong>${result.ok ? number(sessions) : '—'}</strong></div><div class="quality-line"><span>Tekil ziyaretçi · 24s</span><strong>${result.ok ? number(visitors) : '—'}</strong></div><div class="quality-line"><span>Durum</span><strong>${result.ok ? 'Clarity API verisi alındı' : escapeHtml(result.payload.reason || 'Veri yok')}</strong></div></div></article>`;
+      return `<article class="quality-card"><div class="quality-card__head"><div class="quality-card__name">${result.name}</div><span class="status-pill ${result.ok&&!clarityStale(result) ? 'status-pill--good' : 'status-pill--warn'}">${result.ok ? clarityStale(result)?'ESKİ VERİ':result.payload.cached?'ÖNBELLEK':'BAĞLI' : escapeHtml(clarityFailureLabel(result.payload.code))}</span></div><div class="quality-lines"><div class="quality-line"><span>Oturum · 24s</span><strong>${result.ok ? number(sessions) : '—'}</strong></div><div class="quality-line"><span>Tekil ziyaretçi · 24s</span><strong>${result.ok ? number(visitors) : '—'}</strong></div><div class="quality-line"><span>Durum</span><strong>${result.ok ? clarityStale(result)?escapeHtml('Son başarılı veri · '+(result.payload.generatedAt?new Date(result.payload.generatedAt).toLocaleString('tr-TR'):'tarih yok')+' · '+clarityReason(result.payload)):'Clarity API verisi alındı' : escapeHtml(clarityReason(result.payload))}</strong></div></div></article>`;
     }).join('');
   } catch (error) {
     if (clarityState) { clarityState.textContent = 'Clarity · API kullanılamıyor'; clarityState.classList.add('is-warning'); }
-    if (clarityStatus) clarityStatus.textContent = error instanceof Error ? error.message : 'API verisi alınamadı';
+    if (clarityStatus) clarityStatus.textContent = 'Clarity verisi alınamadı';
     if (claritySiteGrid) claritySiteGrid.textContent = 'Clarity verisi alınamadı.';
   } finally { if (clarityState) clarityState.dataset.loading = 'false'; }
 }
