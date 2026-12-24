@@ -51,6 +51,35 @@ for(const [status,code,reason] of [[403,200,'permission_denied'],[400,190,'token
  const d=await(await c.onRequestGet({request,env:{META_SOCIAL_ACCOUNTS_JSON:JSON.stringify([f])}})).json();
  assert.equal(n,3);assert.equal(d.platforms[0].reach.reason,reason);assert.equal(d.platforms[0].reach.value,null);assert.ok(!JSON.stringify(d).includes('private fixture error'));
 }
+// Independent additive Instagram secret must preserve the existing Facebook
+// mapping without decrypting/replacing it. Duplicate IG IDs/sites fail closed.
+const baseMapping={site:fixture.site,facebook:fixture.facebook};
+const igMapping={site:fixture.site,instagram:fixture.instagram};
+const baseSecret=JSON.stringify([baseMapping]);
+const separate={META_SOCIAL_ACCOUNTS_JSON:baseSecret,META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON:JSON.stringify([igMapping]),META_SOCIAL_APP_SECRET:env.META_SOCIAL_APP_SECRET};
+const startSeparate=calls.length;
+const independent=await(await box.onRequestGet({request,env:separate})).json();
+assert.equal(independent.platforms[0].status,'reported');assert.equal(independent.platforms[1].status,'partial');
+// Same effective configuration may reuse the existing aggregate cache.
+assert.ok(calls.length===startSeparate||calls.length===startSeparate+6);
+const fbOnly=await(await box.onRequestGet({request,env:{...separate,META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON:undefined}})).json();
+assert.equal(fbOnly.platforms[0].status,'reported');assert.equal(fbOnly.platforms[1].status,'not_configured');
+for(const invalid of [
+ JSON.stringify([igMapping,igMapping]),
+ JSON.stringify([{...igMapping,instagram:{...igMapping.instagram,login:'facebook'}}]),
+ JSON.stringify([{...igMapping,facebook:fixture.facebook}]),
+ '{malformed-json',
+ JSON.stringify([{...igMapping,site:'ctseg'},{...igMapping,site:'qct-studio'}])
+]){
+ const before=calls.length;
+ const report=await(await box.onRequestGet({request,env:{...separate,META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON:invalid}})).json();
+ assert.equal(report.platforms[0].status,'reported');assert.equal(report.platforms[1].status,'invalid_config');
+ assert.ok(calls.slice(before).every(x=>new URL(x.url).hostname==='graph.facebook.com'));
+}
+for(const duplicate of [igMapping,{...igMapping,site:'ctseg'}]){
+ const report=await(await box.onRequestGet({request,env:{...env,META_SOCIAL_INSTAGRAM_ACCOUNTS_JSON:JSON.stringify([duplicate])}})).json();
+ assert.equal(report.platforms[0].status,'reported');assert.equal(report.platforms[1].status,'invalid_config');
+}
 const hang=context(()=>new Promise(()=>{}));const h=await(await hang.onRequestGet({request,env:{META_SOCIAL_ACCOUNTS_JSON:JSON.stringify([{...fixture,facebook:{...fixture.facebook,accessToken:'fixture_time_out_1234567890'},instagram:undefined}])}})).json();assert.equal(h.platforms[0].reach.reason,'timeout');
 const mid=vm.createContext({Request,Response,URL,TextEncoder,crypto:webcrypto});
 vm.runInContext(middleware.replace('export async function onRequest','globalThis.onRequest=async function onRequest'),mid);
