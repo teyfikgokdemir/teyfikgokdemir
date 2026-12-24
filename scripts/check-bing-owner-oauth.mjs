@@ -18,6 +18,8 @@ assert.match(state,/^[a-f0-9]{64}$/);assert.equal(loc.searchParams.get('scope'),
 const cb=(query,ck=nonce,origin=ORIGIN)=>callback({request:new Request(origin+PATH+query,{headers:{cookie:ck}}),env});
 for(const [q,c] of [['?code=fixture-code',nonce],['?code=fixture-code&state='+state+'&state='+state,nonce],['?code=fixture-code&state='+'a'.repeat(64),nonce],['?code=fixture-code&state='+state,''],['?error=access_denied&state='+state,nonce]]){let r=await cb(q,c);assert.equal(r.headers.get('location'),ORIGIN+'/cansu/?bing=rejected');assert.doesNotMatch(r.headers.get('location'),/fixture-code/);}
 assert.equal((await cb('?code=fixture-code&state='+state,nonce,'https://evil.example')).status,403);
+db.prepare('UPDATE cansu_bing_oauth_state SET expires_at=?').run(Date.now()-1000);assert.match((await cb('?code=fixture-code&state='+state)).headers.get('location'),/rejected$/);
+db.prepare('UPDATE cansu_bing_oauth_state SET expires_at=?').run(Date.now()+300000);
 db.prepare('UPDATE cansu_access_sessions SET revoked_at=?').run(Date.now());assert.match((await cb('?code=fixture-code&state='+state)).headers.get('location'),/rejected$/);
 db.prepare('UPDATE cansu_access_sessions SET revoked_at=NULL').run();
 assert.equal(calls,0);assert.equal(kv.size,0);
