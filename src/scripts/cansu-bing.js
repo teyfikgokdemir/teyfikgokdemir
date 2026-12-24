@@ -53,6 +53,23 @@ function card(site){
  if(messages.length)item.append(el('p','country-empty',messages.join(' ')));
  return item;
 }
+async function enroll(connect,status){
+ if(connect.disabled)return;
+ connect.disabled=true;status.textContent='Bing yetkilendirmesi hazırlanıyor…';
+ try{
+  const res=await fetch('/api/bing/oauth/start',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(10000)});
+  const data=await res.json();
+  if(!res.ok||data.ok!==true){
+   status.textContent=data.reason==='enrollment_pending'?'Önceki bağlantı denemesi bekliyor. 5 dakika sonra yeniden deneyin.':'Bing bağlantısı başlatılamadı. Lütfen yeniden deneyin.';
+   return;
+  }
+  const url=new URL(data.authorizationUrl);
+  if(url.origin!=='https://www.bing.com'||url.pathname!=='/webmasters/oauth/authorize'||url.username||url.password||url.hash||url.searchParams.get('scope')!=='webmaster.read'||url.searchParams.get('response_type')!=='code'||url.searchParams.get('redirect_uri')!=='https://cansu.teyfikgokdemir.com/api/bing/oauth/callback'||!/^[a-f0-9]{64}$/.test(url.searchParams.get('state')||'')||!url.searchParams.get('client_id'))throw Error('unexpected authorization target');
+  status.textContent='Bing izin ekranına yönlendiriliyor…';
+  window.location.assign(url.href);
+ }catch{status.textContent='Bing bağlantısı başlatılamadı. Lütfen yeniden deneyin.';}
+ finally{connect.disabled=false;}
+}
 async function refresh(){
  if(!button||!content||button.disabled)return;
  button.disabled=true;content.textContent='Bing verileri alınıyor…';
@@ -61,7 +78,7 @@ async function refresh(){
   const data=await res.json();
   if(!res.ok||!data.ok||!data.configured||!Array.isArray(data.sites)){
    content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.');
-   if(data?.enrollmentAvailable===true){const form=document.createElement('form');form.method='post';form.action='/api/bing/oauth/start';const connect=el('button','', 'Bing salt okunur bağlantısını kur');connect.type='submit';form.append(connect);content.append(form);}
+   if(data?.enrollmentAvailable===true){const connect=el('button','', 'Bing salt okunur bağlantısını kur');connect.type='button';const status=el('p','country-empty','');status.setAttribute('role','status');connect.addEventListener('click',()=>enroll(connect,status));content.append(connect,status);}
    return;
   }
   const note=el('p','panel__desc',(data.cached?'Önbellek · ':'API raporu · ')+String(data.generatedAt||'—')+' · dönem '+date(data.period?.from)+' – '+date(data.period?.through)+'. Alım zamanı verinin güncellik kanıtı değildir. Yalnızca bildirilen günler toplanır; eksik tarihler sıfır sayılmaz.');
