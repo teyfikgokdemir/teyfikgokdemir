@@ -17,6 +17,8 @@ const resp=(status,reason,extra={})=>new Response(JSON.stringify({ok:false,reaso
 const done=reason=>new Response(null,{status:303,headers:{...headers,location:ORIGIN+'/cansu/?bing='+reason,'set-cookie':clear}});
 const key=async env=>{const s=env.BING_WEBMASTER_TOKEN_KEY;if(typeof s!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(s))throw Error('missing');const bytes=unb64(s);if(bytes.length!==32)throw Error('missing');return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);};
 const aad=env=>enc.encode(ORIGIN+'|bing-readonly-v1|'+env.BING_WEBMASTER_CLIENT_ID);
+// OAuth documentation omits scope in token response; the authorization request itself specifies read-only.
+export const acceptedScope=payload=>!Object.hasOwn(payload,'scope')||(typeof payload.scope==='string'&&['read','webmaster.read'].includes(payload.scope.trim().toLowerCase()));
 export async function readEncryptedRefresh(env){
  if(!env.CANSU_GSC_TOKENS||!env.BING_WEBMASTER_TOKEN_KEY||!env.BING_WEBMASTER_CLIENT_ID)return null;
  try{const raw=await env.CANSU_GSC_TOKENS.get(ENVELOPE);if(!raw)return null;const e=JSON.parse(raw);
@@ -65,7 +67,7 @@ export async function callback({request,env}){
   const response=await fetch(TOKEN_URL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},body:new URLSearchParams({grant_type:'authorization_code',code,client_id:env.BING_WEBMASTER_CLIENT_ID,client_secret:env.BING_WEBMASTER_CLIENT_SECRET,redirect_uri:CALLBACK})});
   if(!response.ok)return done('provider_error');
   const payload=await response.json(),refresh=payload?.refresh_token;
-  if(typeof refresh!=='string'||!refresh||refresh.length>16384||typeof payload.access_token!=='string'||!payload.access_token||String(payload.token_type).toLowerCase()!=='bearer'||(payload.scope&&String(payload.scope).toLowerCase()!=='webmaster.read'))return done('provider_error');
+  if(typeof refresh!=='string'||!refresh||refresh.length>16384||typeof payload.access_token!=='string'||!payload.access_token||String(payload.token_type).toLowerCase()!=='bearer'||!acceptedScope(payload))return done('provider_error');
   if(await env.CANSU_GSC_TOKENS.get(ENVELOPE))return done('rejected');
   await writeEncryptedRefresh(env,refresh);
   return done('connected');

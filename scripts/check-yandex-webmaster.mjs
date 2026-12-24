@@ -30,7 +30,7 @@ const upstream=async(url,options)=>{
  if(path.includes('https:mythborn.co:443/search-queries/')) return fixtureResponse({},200);
  throw Error('unexpected fixture request');
 };
-const context=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,Date,TextEncoder,crypto:webcrypto,caches:cache,fetch:upstream});
+const context=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout,clearTimeout,Date,TextEncoder,crypto:webcrypto,caches:cache,fetch:upstream});
 vm.runInContext(stripTypeScriptTypes(source).replace('export const onRequestGet','globalThis.onRequestGet'),context);
 const request=new Request('https://cansu.teyfikgokdemir.com/api/yandex/webmaster',{headers:{'sec-fetch-site':'same-origin'}});
 let response=await context.onRequestGet({request,env:{}});
@@ -65,6 +65,59 @@ assert.equal(calls.length,before,'same token cached report uses no provider call
 context.fetch=async()=>fixtureResponse({},429);
 response=await context.onRequestGet({request,env:{YANDEX_WEBMASTER_TOKEN:'rotated-fixture'}});
 assert.equal((await response.json()).reason,'rate_limited');
+// Provider stages return bounded timeout instead of a hanging dashboard.
+const makeContext=(fetcher,cacheOverride=cache)=> {
+ const timers=(fn,ms)=>setTimeout(fn,Math.min(ms,24));
+ const box=vm.createContext({Request,Response,URL,URLSearchParams,AbortSignal,AbortController,setTimeout:timers,clearTimeout,Date,TextEncoder,crypto:webcrypto,caches:cacheOverride,fetch:fetcher});
+ vm.runInContext(stripTypeScriptTypes(source).replace('export const onRequestGet','globalThis.onRequestGet'),box);
+ return box;
+};
+const pending=()=>new Promise(()=>{});
+const tokenFor=n=>({YANDEX_WEBMASTER_TOKEN:'fixture-'+n});
+let userHang=makeContext(pending);
+let start=Date.now();
+let timeout=await (await userHang.onRequestGet({request,env:tokenFor('user-hang')})).json();
+assert.equal(timeout.reason,'network_or_timeout');assert.equal(timeout.reason_stage,'user');
+assert.ok(Date.now()-start<1000);assert.ok(Date.parse(timeout.cacheUntil)-Date.parse(timeout.generatedAt)<=31000);
+let hostHang=makeContext(async url=>new URL(url).pathname==='/v4/user'?fixtureResponse({user_id:123}):pending());
+timeout=await (await hostHang.onRequestGet({request,env:tokenFor('host-hang')})).json();
+assert.equal(timeout.reason,'network_or_timeout');assert.equal(timeout.reason_stage,'hosts');
+let noCache=makeContext(upstream,{default:{match:pending,put:pending}});
+const jobs=[];
+start=Date.now();
+const uncached=await (await noCache.onRequestGet({request,env:tokenFor('cache-hang'),waitUntil:p=>jobs.push(p)})).json();
+assert.equal(uncached.sites.length,6);assert.ok(Date.now()-start<1000);assert.equal(jobs.length,1);await Promise.all(jobs);
+const allHosts=['teyfikgokdemir.com','ctseg.com.tr','mythborn.co','qctstudio.com','qctcommerce.com','qctone.com'].map(host=>({host_id:'https:'+host+':443',ascii_host_url:'https://'+host+'/',verified:true}));
+let active=0, peak=0, batches=0;
+const concurrent=makeContext(async url=>{
+ const path=decodeURIComponent(new URL(url).pathname);
+ if(path==='/v4/user')return fixtureResponse({user_id:123});
+ if(path==='/v4/user/123/hosts')return fixtureResponse({hosts:allHosts});
+ active++;peak=Math.max(peak,active);batches++;
+ await new Promise(resolve=>setTimeout(resolve,2));active--;
+ if(path.includes('/summary'))return fixtureResponse({searchable_pages_count:0,excluded_pages_count:0,sqi:0});
+ return fixtureResponse(stats);
+});
+const batched=await(await concurrent.onRequestGet({request,env:tokenFor('batch')})).json();
+assert.equal(batched.sites.length,6);assert.equal(batches,12);assert.ok(peak<=6,'maximum 6 concurrent site subrequests');
+const partialCtx=makeContext(async url=>{
+ const path=decodeURIComponent(new URL(url).pathname);
+ if(path==='/v4/user')return fixtureResponse({user_id:123});
+ if(path==='/v4/user/123/hosts')return fixtureResponse({hosts:allHosts});
+ if(path.includes('qctone.com:443/search-queries'))return pending();
+ if(path.includes('/summary'))return fixtureResponse({searchable_pages_count:0,excluded_pages_count:0,sqi:0});
+ return fixtureResponse(stats);
+});
+const partial=await(await partialCtx.onRequestGet({request,env:tokenFor('partial')})).json();
+assert.equal(partial.sites.find(x=>x.key==='qctone').status,'partial');
+assert.equal(partial.sites.find(x=>x.key==='qctone').summary.indexed,0);
+assert.equal(partial.sites.find(x=>x.key==='qctone').search,null);
+assert.equal(partial.sites.find(x=>x.key==='qctone').searchError,'network_or_timeout');
+assert.ok(Date.parse(partial.cacheUntil)-Date.parse(partial.generatedAt)<=121000,'transient partial cache short');
+const rateCtx=makeContext(async()=>fixtureResponse({},429));
+const rate=await(await rateCtx.onRequestGet({request,env:tokenFor('rate')})).json();
+assert.equal(rate.reason,'rate_limited');assert.equal(rate.reason_stage,'user');
+assert.ok(Date.parse(rate.cacheUntil)-Date.parse(rate.generatedAt)>=899000);
 const mid=vm.createContext({Request,Response,URL,TextEncoder,crypto:webcrypto});
 vm.runInContext(middleware.replace('export async function onRequest','globalThis.onRequest = async function onRequest'),mid);
 assert.equal((await mid.onRequest({request,env:{},next:()=>{throw Error('unauthenticated request allowed')}})).status,401);

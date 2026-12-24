@@ -5,6 +5,7 @@ interface Env {
   BING_WEBMASTER_TOKEN_KEY?: string;
   BING_WEBMASTER_ENROLLMENT_ENABLED?: string;
   CANSU_GSC_TOKENS?: KVNamespace;
+  CANSU_ANALYTICS_DB?: D1Database;
   encryptedBingRefresh?: boolean;
 }
 const HOST = 'cansu.teyfikgokdemir.com';
@@ -157,7 +158,7 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
   if(!env.BING_WEBMASTER_REFRESH_TOKEN?.trim()&&env.BING_WEBMASTER_TOKEN_KEY&&env.CANSU_GSC_TOKENS&&env.BING_WEBMASTER_CLIENT_ID&&env.BING_WEBMASTER_CLIENT_SECRET){
     try{const {readEncryptedRefresh}=await import('../../lib/bing-owner-oauth.mjs');const refresh=await readEncryptedRefresh(env);if(refresh)env={...env,BING_WEBMASTER_REFRESH_TOKEN:refresh,encryptedBingRefresh:true};}catch{/* report disconnected */}
   }
-  if(!env.BING_WEBMASTER_CLIENT_ID?.trim()||!env.BING_WEBMASTER_CLIENT_SECRET?.trim()||!env.BING_WEBMASTER_REFRESH_TOKEN?.trim())return json({ok:true,configured:false,source:'Bing Webmaster',sites:[],reason:'not_configured',enrollmentAvailable:env.BING_WEBMASTER_ENROLLMENT_ENABLED==='1'&&Boolean(env.BING_WEBMASTER_CLIENT_ID&&env.BING_WEBMASTER_CLIENT_SECRET&&env.BING_WEBMASTER_TOKEN_KEY&&env.CANSU_GSC_TOKENS)});
+  if(!env.BING_WEBMASTER_CLIENT_ID?.trim()||!env.BING_WEBMASTER_CLIENT_SECRET?.trim()||!env.BING_WEBMASTER_REFRESH_TOKEN?.trim())return json({ok:true,configured:false,source:'Bing Webmaster',sites:[],reason:'not_configured',enrollmentAvailable:env.BING_WEBMASTER_ENROLLMENT_ENABLED==='1'&&Boolean(env.BING_WEBMASTER_CLIENT_ID&&env.BING_WEBMASTER_CLIENT_SECRET&&env.BING_WEBMASTER_TOKEN_KEY&&env.CANSU_GSC_TOKENS&&env.CANSU_ANALYTICS_DB)});
   const cacheKey=await cacheRequest(env);
   const cached=await readCache(cacheKey);
   if(cached&&typeof cached.generatedAt==='string'&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<CACHE_TTL*1000&&Array.isArray(cached.sites))return json({...cached,cached:true});

@@ -2254,7 +2254,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const data = await res.json();
                 if (!res.ok || !data.ok || !data.configured || !Array.isArray(data.sites)) {
                     const status = yandexStatus[data.reason] || 'Yandex verisi alınamadı';
-                    yandexContent.textContent = status;
+                    const stageLabels={user:'Hesap doğrulama',hosts:'Site listesi',site_reports:'Site raporları'};
+                    const stage=stageLabels[data.reason_stage];
+                    yandexContent.textContent = status + (stage?' · '+stage:'') + (data.cached?' · Önbellekten':'');
                     return;
                 }
                 const badges = {reported:'RAPORLU',partial:'KISMİ',unavailable:'VERİ YOK',not_found:'BULUNAMADI',not_verified:'DOĞRULAMA EKSİK',ambiguous_host:'BELİRSİZ'};
