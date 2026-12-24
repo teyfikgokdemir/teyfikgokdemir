@@ -11,11 +11,12 @@ db.prepare('INSERT INTO cansu_access_sessions(token_hash,created_at,expires_at) 
 const d1={prepare(sql){return {bind(...args){const s=db.prepare(sql);return {first:async()=>s.get(...args),run:async()=>({meta:{changes:Number(s.run(...args).changes)}})};}};}};
 const kv=new Map(),env={CANSU_ANALYTICS_DB:d1,CANSU_GSC_TOKENS:{get:async k=>kv.get(k),put:async(k,v)=>kv.set(k,v)},BING_WEBMASTER_CLIENT_ID:'fixture-id',BING_WEBMASTER_CLIENT_SECRET:'fixture-secret',BING_WEBMASTER_TOKEN_KEY:Buffer.alloc(32,7).toString('base64url'),BING_WEBMASTER_ENROLLMENT_ENABLED:'1'};
 let calls=0,providerScope='Read';globalThis.fetch=async(url,init)=>{calls++;assert.equal(url,'https://www.bing.com/webmasters/oauth/token');assert.equal(init.body.get('grant_type'),'authorization_code');assert.equal(init.body.get('code'),'fixture-code');assert.equal(init.body.get('redirect_uri'),ORIGIN+PATH);return Response.json({refresh_token:'fixture-refresh',access_token:'fixture-access',token_type:'Bearer',scope:providerScope});};
-const request=(origin=ORIGIN)=>new Request(ORIGIN+'/api/bing/oauth/start',{method:'POST',headers:{origin,cookie:'cansu_session='+TOKEN,'sec-fetch-site':'same-origin'}});
+const request=(origin=ORIGIN)=>new Request(ORIGIN+'/api/bing/oauth/start',{method:'POST',headers:{origin,cookie:'cansu_session='+TOKEN,'sec-fetch-site':'same-origin',accept:'application/json'}});
 assert.equal((await start({request:request(),env:{...env,BING_WEBMASTER_ENROLLMENT_ENABLED:undefined}})).status,503);
 assert.equal((await start({request:request('https://evil.example'),env})).status,403);
-let response=await start({request:request(),env});assert.equal(response.status,303);
-let loc=new URL(response.headers.get('location')),state=loc.searchParams.get('state'),nonce=response.headers.get('set-cookie').split(';')[0];
+assert.equal((await start({request:new Request(ORIGIN+'/api/bing/oauth/start',{method:'POST',headers:{origin:ORIGIN,cookie:'cansu_session='+TOKEN}}),env})).status,406);
+let response=await start({request:request(),env});assert.equal(response.status,200);
+let loc=new URL((await response.json()).authorizationUrl),state=loc.searchParams.get('state'),nonce=response.headers.get('set-cookie').split(';')[0];
 assert.match(state,/^[a-f0-9]{64}$/);assert.equal(loc.searchParams.get('scope'),'webmaster.read');assert.doesNotMatch(loc.href,/fixture-secret/);assert.match(response.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);
 const cb=(query,ck=nonce,origin=ORIGIN)=>callback({request:new Request(origin+PATH+query,{headers:{cookie:ck}}),env});
 for(const [q,c] of [['?code=fixture-code',nonce],['?code=fixture-code&state='+state+'&state='+state,nonce],['?code=fixture-code&state='+'a'.repeat(64),nonce],['?code=fixture-code&state='+state,''],['?error=access_denied&state='+state,nonce]]){let r=await cb(q,c);assert.equal(r.headers.get('location'),ORIGIN+'/cansu/?bing=rejected');assert.doesNotMatch(r.headers.get('location'),/fixture-code/);}
@@ -27,7 +28,7 @@ db.prepare('UPDATE cansu_access_sessions SET revoked_at=NULL').run();
 assert.equal(calls,0);assert.equal(kv.size,0);
 providerScope='Read Manage';assert.match((await cb('?code=fixture-code&state='+state)).headers.get('location'),/provider_error$/);assert.equal(kv.size,0);assert.equal(calls,1);
 db.prepare('UPDATE cansu_bing_oauth_state SET expires_at=?').run(Date.now()-1000);
-response=await start({request:request(),env});assert.equal(response.status,303);loc=new URL(response.headers.get('location'));state=loc.searchParams.get('state');nonce=response.headers.get('set-cookie').split(';')[0];providerScope='Read';
+response=await start({request:request(),env});assert.equal(response.status,200);loc=new URL((await response.json()).authorizationUrl);state=loc.searchParams.get('state');nonce=response.headers.get('set-cookie').split(';')[0];providerScope='Read';
 const results=await Promise.all([cb('?code=fixture-code&state='+state),cb('?code=fixture-code&state='+state)]);
 assert.equal(calls,2);assert.equal(results.filter(r=>r.headers.get('location').endsWith('connected')).length,1);assert.equal(results.filter(r=>r.headers.get('location').endsWith('rejected')).length,1);
 assert.equal(kv.size,1);assert.doesNotMatch([...kv.values()][0],/fixture-refresh|fixture-access|fixture-secret|fixture-code/);assert.equal(await readEncryptedRefresh(env),'fixture-refresh');

@@ -38,6 +38,7 @@ async function sessionValid(db,sessionHash,now){
 }
 export async function start({request,env}){
  if(new URL(request.url).origin!==ORIGIN||request.method!=='POST'||request.headers.get('origin')!==ORIGIN||!['same-origin','none',null].includes(request.headers.get('sec-fetch-site')))return resp(403,'forbidden');
+ if(request.headers.get('accept')!=='application/json')return resp(406,'json_required');
  if(!enabled(env))return resp(503,'enrollment_disabled');
  try{
   await key(env);const session=cookie(request,'cansu_session');if(!/^[A-Za-z0-9_-]{43}$/.test(session))return resp(401,'unauthorized');
@@ -48,7 +49,7 @@ export async function start({request,env}){
   const result=await db.prepare('INSERT INTO cansu_bing_oauth_state(id,state_hash,nonce_hash,session_hash,expires_at,used_at) VALUES(1,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET state_hash=excluded.state_hash,nonce_hash=excluded.nonce_hash,session_hash=excluded.session_hash,expires_at=excluded.expires_at,used_at=NULL WHERE cansu_bing_oauth_state.expires_at<=?').bind(await hash(state),await hash(nonce),sessionHash,now+300000,now).run();
   if(result?.meta?.changes!==1)return resp(409,'enrollment_pending');
   const url=new URL('https://www.bing.com/webmasters/oauth/authorize');url.search=new URLSearchParams({client_id:env.BING_WEBMASTER_CLIENT_ID,redirect_uri:CALLBACK,response_type:'code',scope:'webmaster.read',state});
-  return new Response(null,{status:303,headers:{...headers,location:url.href,'set-cookie':nonceCookie+'='+nonce+'; Path='+COOKIE_PATH+'; Max-Age=300; HttpOnly; Secure; SameSite=Lax'}});
+  return new Response(JSON.stringify({ok:true,authorizationUrl:url.href}),{status:200,headers:{...headers,'set-cookie':nonceCookie+'='+nonce+'; Path='+COOKIE_PATH+'; Max-Age=300; HttpOnly; Secure; SameSite=Lax'}});
  }catch{return resp(503,'enrollment_unavailable');}
 }
 export async function callback({request,env}){
