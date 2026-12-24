@@ -95,7 +95,7 @@
       }
     }
     nativeSite?.addEventListener('change',()=>{renderMeta();nativeState.textContent='Seçilen mülkün hesap raporunu getiriniz.';});
-    nativeRefresh?.addEventListener('click',async()=>{
+    async function refreshMeta(){
       if(nativeRefresh.disabled)return;
       const selected=nativeSite.value;
       nativeRefresh.disabled=true;nativeSite.disabled=true;renderMeta();
@@ -109,7 +109,9 @@
         nativeState.textContent=count===0?(data.platforms.some((p:any)=>p.status==='invalid_config')?'Meta bağlantı ayarı geçersiz.':'Bu mülke yetkili Meta hesabı bağlanmadı.'):('Meta Graph API · '+count+'/2 yapılandırılmış hesap · '+(data.cached?'Önbellek · ':'')+'Alım: '+(new Date(data.generatedAt).toLocaleString('tr-TR',{timeZone:'UTC'}))+' UTC. Metrikler gecikmeli olabilir; dönemler toplanmaz.');
       }catch{nativeState.textContent='Meta raporu alınamadı. Eksik veri sıfır sayılmaz.';}
       finally{nativeRefresh.disabled=false;nativeSite.disabled=false;}
-    });
+    }
+    nativeRefresh?.addEventListener('click',refreshMeta);
+    window.addEventListener('cansu:manual-refresh',event=>(event as CustomEvent<Promise<unknown>[]>).detail.push(refreshMeta()));
     type Snapshot = {generatedAt?: string; error?: boolean; sites?: {key:string;sourceOk:boolean;total:number|null;sources:{source:string;views:number}[]}[]};
     const render=(snapshot?:Snapshot)=>{
       table.replaceChildren();

@@ -73,7 +73,7 @@ async function enroll(connect,status){
  }catch{status.textContent='Bing bağlantısı başlatılamadı. Lütfen yeniden deneyin.';}
  finally{connect.disabled=false;}
 }
-async function refresh(){
+export async function refreshBing(){
  if(!button||!content||button.disabled)return;
  button.disabled=true;content.textContent='Bing verileri alınıyor…';
  try{
@@ -91,4 +91,4 @@ async function refresh(){
  finally{button.disabled=false;}
 }
 // No startup or periodic requests.
-button?.addEventListener('click',refresh);
+button?.addEventListener('click',refreshBing);

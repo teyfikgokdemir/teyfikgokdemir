@@ -76,7 +76,7 @@
   const reset=()=>{clear();state.textContent='Henüz sorgulanmadı';coverage.textContent='Seçim değişti; raporu yeniden getirin.';};
   site.addEventListener('change',reset);period.addEventListener('change',reset);
   country.addEventListener('change',render);path.addEventListener('input',render);
-  load.addEventListener('click',async()=>{
+  async function refreshGeo(){
    if(load.disabled)return;
    clear();load.disabled=site.disabled=period.disabled=true;state.textContent='GA4 raporu alınıyor…';
    coverage.textContent='Yalnızca seçili mülk sorgulanıyor.';
@@ -95,6 +95,8 @@
    }catch(error){
     clear();state.textContent='GA4 raporu alınamadı';coverage.textContent='Mülk erişimi, kota veya boyut uyumu nedeniyle veri eksik olabilir; sıfır olarak gösterilmez.';
    }finally{load.disabled=site.disabled=period.disabled=false;}
-  });
+  }
+  load.addEventListener('click',refreshGeo);
+  window.addEventListener('cansu:manual-refresh',event=>(event as CustomEvent<Promise<unknown>[]>).detail.push(refreshGeo()));
  }
 </script>
