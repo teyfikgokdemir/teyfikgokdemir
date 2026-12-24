@@ -9,9 +9,14 @@ interface Env {
   encryptedBingRefresh?: boolean;
 }
 const HOST = 'cansu.teyfikgokdemir.com';
-const API = 'https://www.bing.com/webmaster/api.svc/json/';
+// Microsoft API protocols document ssl.bing.com for JSON GET, separate from OAuth host.
+const API = 'https://ssl.bing.com/webmaster/api.svc/json/';
 const OAUTH = 'https://www.bing.com/webmasters/oauth/token';
 const CACHE_TTL = 6 * 60 * 60;
+const TRANSIENT_TTL=60;
+const RATE_LIMIT_TTL=15*60;
+const OTHER_ERROR_TTL=5*60;
+const TOTAL_BUDGET=12000,PREREQUISITE_BUDGET=5000;
 const sites = [
   {key:'teyfikgokdemir',name:'Teyfik Gökdemir',host:'teyfikgokdemir.com'},
   {key:'ctseg',name:'CTSEG',host:'ctseg.com.tr'},
@@ -114,20 +119,23 @@ function top(rows:any[],type:'query'|'page',host:string) {
   return {date,stale:date<day(14),rows:result.sort((a,b)=>b.clicks-a.clicks||b.impressions-a.impressions).slice(0,5)};
 }
 
-const failure=(error:unknown)=>error instanceof Error&&['rate_limited','authorization','not_available','upstream_error','invalid_response'].includes(error.message)?error.message:'network_or_timeout';
+const failure=(error:unknown)=>error instanceof Error&&['rate_limited','authorization','not_available','upstream_error','invalid_response','redirect_blocked'].includes(error.message)?error.message:'network_or_timeout';
 function checkStatus(response:Response) {
   if(response.ok)return;
   if(response.status===429)throw new Error('rate_limited');
+  if(response.status>=300&&response.status<400)throw new Error('redirect_blocked');
   if([400,401,403].includes(response.status))throw new Error('authorization');
   if(response.status===404)throw new Error('not_available');
   throw new Error('upstream_error');
 }
 async function getAccessToken(env:Env,signal:AbortSignal) {
+  // Cansu's 2026-07-22 compatibility date predates fetch redirect:'error'.
+  // Manual explicitly prevents forwarding confidential data to redirected destinations.
   const response=await fetch(OAUTH,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},body:new URLSearchParams({
     client_id:env.BING_WEBMASTER_CLIENT_ID!,client_secret:env.BING_WEBMASTER_CLIENT_SECRET!,refresh_token:env.BING_WEBMASTER_REFRESH_TOKEN!,grant_type:'refresh_token'
-  }),signal,redirect:'error'});
+  }),signal,redirect:'manual'});
   checkStatus(response);
-  const body=await response.json();
+  let body;try{body=await response.json();}catch{throw new Error('invalid_response');}
   if(!body||typeof body.access_token!=='string'||!body.access_token||String(body.token_type||'').toLowerCase()!=='bearer')throw new Error('invalid_response');
   if(body.scope&& !['read','webmaster.read'].includes(String(body.scope).toLowerCase()))throw new Error('authorization');
   // Microsoft documents access-token-only refresh. Unexpected rotation needs separately reviewed persistence.
@@ -138,19 +146,26 @@ type ApiMethod='GetUserSites'|typeof methods[number];
 async function get(method:ApiMethod,token:string,signal:AbortSignal,siteUrl?:string):Promise<any[]> {
   const endpoint=new URL(API+method);
   if(siteUrl)endpoint.searchParams.set('siteUrl',siteUrl);
-  const response=await fetch(endpoint.toString(),{method:'GET',headers:{Authorization:'Bearer '+token,accept:'application/json'},signal,redirect:'error'});
+  const response=await fetch(endpoint.toString(),{method:'GET',headers:{Authorization:'Bearer '+token,accept:'application/json'},signal,redirect:'manual'});
   checkStatus(response);
-  const body=await response.json();
+  let body;try{body=await response.json();}catch{throw new Error('invalid_response');}
   if(!body||!Array.isArray(body.d))throw new Error('invalid_response');
   return body.d;
 }
 async function cacheRequest(env:Env) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([env.BING_WEBMASTER_CLIENT_ID,env.BING_WEBMASTER_CLIENT_SECRET,env.BING_WEBMASTER_REFRESH_TOKEN])));
-  return new Request('https://cansu.internal/bing-webmaster-v1/'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join(''));
+  return new Request('https://cansu.internal/bing-webmaster-v2/'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join(''));
 }
 async function readCache(key:Request) {try{const response=await caches.default.match(key);return response?await response.json():null;}catch{return null;}}
+function reportTtl(data:any) {
+  const errors:string[]=[data.reason,...(Array.isArray(data.sites)?data.sites.flatMap((s:any)=>Object.values(s.errors||{})):[])].filter(Boolean);
+  if(errors.includes('rate_limited'))return RATE_LIMIT_TTL;
+  if(errors.includes('network_or_timeout'))return TRANSIENT_TTL;
+  if(errors.some(e=>!['no_reported_data'].includes(e)))return OTHER_ERROR_TTL;
+  return CACHE_TTL;
+}
 async function writeCache(key:Request,data:unknown) {
-  try{await caches.default.put(key,new Response(JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'public, max-age='+CACHE_TTL}}));}catch{/* best effort */}
+  try{await caches.default.put(key,new Response(JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'public, max-age='+reportTtl(data)}}));}catch{/* best effort */}
 }
 export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
   // Existing authenticated dashboard session middleware is required. Explicit host/origin defense in depth.
@@ -165,12 +180,17 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
   }
   const cacheKey=await cacheRequest(env);
   const cached=await readCache(cacheKey);
-  if(cached&&typeof cached.generatedAt==='string'&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<CACHE_TTL*1000&&Array.isArray(cached.sites))return json({...cached,cached:true});
-  const signal=AbortSignal.timeout(12000);
+  if(cached&&typeof cached.generatedAt==='string'&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<reportTtl(cached)*1000&&Array.isArray(cached.sites))return json({...cached,cached:true});
+  const deadline=Date.now()+TOTAL_BUDGET;
+  const signal=AbortSignal.timeout(TOTAL_BUDGET);
+  const prerequisite=()=>AbortSignal.timeout(Math.max(1,Math.min(PREREQUISITE_BUDGET,deadline-Date.now())));
+  let stage='token_refresh';
   const period={from:day(32),through:day(3),days:30};
   try {
-    const token=await getAccessToken(env,signal);
-    const properties=await get('GetUserSites',token,signal);
+    const token=await getAccessToken(env,prerequisite());
+    stage='site_registry';
+    const properties=await get('GetUserSites',token,prerequisite());
+    stage='site_reports';
     // Do not retain or return site verification secrets from GetUserSites.
     const allowed=properties.filter(row=>row&&sites.some(site=>canonicalHost(row.Url)===site.host)).map(row=>({url:row.Url,verified:row.IsVerified===true}));
     const sourceSites=sites.map(site=>{
@@ -178,7 +198,8 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
       const verified=matched.filter(row=>row.verified);
       return {site,url:verified.length===1?verified[0].url:null,status:verified.length>1?'ambiguous_host':matched.length?'not_verified':'not_found'};
     });
-    const work=sourceSites.flatMap((entry,i)=>entry.url?methods.map(method=>({i,method,url:entry.url!})):[]);
+    // First prioritize traffic across all properties, before secondary reports, with same call cap.
+    const work=methods.flatMap(method=>sourceSites.flatMap((entry,i)=>entry.url?[{i,method,url:entry.url!}]:[]));
     const results=sourceSites.map(()=>({} as Record<string,any>));
     // Four GETs in flight at most; shared deadline and no retries.
     let cursor=0;
@@ -207,7 +228,7 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
     const data={ok:true,configured:true,source:'Bing Webmaster',generatedAt:new Date().toISOString(),period,sites:reports,cached:false,aiVisibility:'portal_only'};
     await writeCache(cacheKey,data);return json(data);
   }catch(error){
-    const data={ok:false,configured:true,source:'Bing Webmaster',generatedAt:new Date().toISOString(),reason:failure(error),sites:[]};
+    const data={ok:false,configured:true,source:'Bing Webmaster',generatedAt:new Date().toISOString(),reason:failure(error),stage,sites:[]};
     await writeCache(cacheKey,data);return json(data);
   }
 };
