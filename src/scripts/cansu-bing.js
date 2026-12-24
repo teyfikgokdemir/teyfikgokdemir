@@ -4,7 +4,9 @@ const number=new Intl.NumberFormat('tr-TR');
 const val=x=>Number.isSafeInteger(x)&&x>=0?number.format(x):'—';
 const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'—';
 const enrollmentMessages={enrollment_pending:'Yetkilendirme henüz tamamlanmadı.',token_exchange_started:'Bing doğrulaması kabul edildi; token alma sonucu henüz bilinmiyor.',token_network_error:'Bing token sunucusuna ulaşılamadı.',provider_http_3xx:'Bing token sunucusu beklenmedik yönlendirme verdi.',provider_http_4xx:'Bing token sunucusu isteği kabul etmedi (4xx).',provider_http_5xx:'Bing token sunucusu hizmet hatası verdi (5xx).',provider_http_other:'Bing token sunucusu beklenmedik HTTP yanıtı verdi.',provider_invalid_response:'Bing token yanıtı geçersiz veya eksik.',scope_mismatch:'Bing izin kapsamı salt okunur olarak doğrulanamadı.',encrypted_store_error:'Bing erişim bilgisi şifreli depolamaya kaydedilemedi.',already_enrolled:'Önceden saklanmış Bing bağlantısı bulundu.',connected:'Bağlantı bilgisi kaydedildi; rapor henüz doğrulanmadı.'};
+const stageLabels={token_refresh:'OAuth erişim yenileme',site_registry:'Site listesi',site_reports:'Site raporları'};
 const reasons={
+  redirect_blocked:'Bing API beklenmedik yönlendirme verdi; güvenlik nedeniyle izlenmedi.',
   not_configured:'Bing salt okunur OAuth bağlantısı yapılandırılmadı.',
   authorization:'Bing OAuth erişimi veya token geçerliliği kontrol edilmeli.',
   rate_limited:'Bing API istek limiti doldu.',
@@ -78,7 +80,7 @@ async function refresh(){
   const res=await fetch('/api/bing/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
   const data=await res.json();
   if(!res.ok||!data.ok||!data.configured||!Array.isArray(data.sites)){
-   content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.');
+   content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.')+(Object.hasOwn(stageLabels,data?.stage)?' Aşama: '+stageLabels[data.stage]+'.':'');
    if(data?.enrollmentDiagnostic&&Object.hasOwn(enrollmentMessages,data.enrollmentDiagnostic.code)){const diag=el('p','country-empty',enrollmentMessages[data.enrollmentDiagnostic.code]+' · '+String(data.enrollmentDiagnostic.at||'—'));content.append(diag);}
    if(data?.enrollmentAvailable===true){const connect=el('button','', 'Bing salt okunur bağlantısını kur');connect.type='button';const status=el('p','country-empty','');status.setAttribute('role','status');connect.addEventListener('click',()=>enroll(connect,status));content.append(connect,status);}
    return;
