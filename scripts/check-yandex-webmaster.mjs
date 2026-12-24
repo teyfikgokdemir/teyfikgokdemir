@@ -77,11 +77,11 @@ const tokenFor=n=>({YANDEX_WEBMASTER_TOKEN:'fixture-'+n});
 let userHang=makeContext(pending);
 let start=Date.now();
 let timeout=await (await userHang.onRequestGet({request,env:tokenFor('user-hang')})).json();
-assert.equal(timeout.reason,'network_or_timeout');assert.equal(timeout.reason_stage,'user');
+assert.equal(timeout.reason,'deadline_exceeded');assert.equal(timeout.reason_stage,'user');
 assert.ok(Date.now()-start<1000);assert.ok(Date.parse(timeout.cacheUntil)-Date.parse(timeout.generatedAt)<=31000);
 let hostHang=makeContext(async url=>new URL(url).pathname==='/v4/user'?fixtureResponse({user_id:123}):pending());
 timeout=await (await hostHang.onRequestGet({request,env:tokenFor('host-hang')})).json();
-assert.equal(timeout.reason,'network_or_timeout');assert.equal(timeout.reason_stage,'hosts');
+assert.equal(timeout.reason,'deadline_exceeded');assert.equal(timeout.reason_stage,'hosts');
 let noCache=makeContext(upstream,{default:{match:pending,put:pending}});
 const jobs=[];
 start=Date.now();
@@ -112,12 +112,42 @@ const partial=await(await partialCtx.onRequestGet({request,env:tokenFor('partial
 assert.equal(partial.sites.find(x=>x.key==='qctone').status,'partial');
 assert.equal(partial.sites.find(x=>x.key==='qctone').summary.indexed,0);
 assert.equal(partial.sites.find(x=>x.key==='qctone').search,null);
-assert.equal(partial.sites.find(x=>x.key==='qctone').searchError,'network_or_timeout');
+assert.equal(partial.sites.find(x=>x.key==='qctone').searchError,'deadline_exceeded');
 assert.ok(Date.parse(partial.cacheUntil)-Date.parse(partial.generatedAt)<=121000,'transient partial cache short');
 const rateCtx=makeContext(async()=>fixtureResponse({},429));
 const rate=await(await rateCtx.onRequestGet({request,env:tokenFor('rate')})).json();
 assert.equal(rate.reason,'rate_limited');assert.equal(rate.reason_stage,'user');
 assert.ok(Date.parse(rate.cacheUntil)-Date.parse(rate.generatedAt)>=899000);
+// Separate, explicit account connection test. One provider call only; no raw identity.
+const connectionRequest=new Request(request.url+'?mode=connection',{headers:{'sec-fetch-site':'same-origin'}});
+const connectionCalls=[];
+const connectionCtx=makeContext(async (url,options)=>{
+ connectionCalls.push({url:String(url),method:options.method});
+ assert.equal(new URL(url).pathname,'/v4/user');
+ return fixtureResponse({user_id:987654321,login:'fixture-private-identity',extra:'fixture-secret-marker'});
+});
+const connected=await(await connectionCtx.onRequestGet({request:connectionRequest,env:tokenFor('connection')})).json();
+assert.equal(connected.connected,true);assert.equal(connected.mode,'connection');assert.equal(connectionCalls.length,1);
+assert.deepEqual(connected.sites,[]);
+assert.ok(!JSON.stringify(connected).includes('987654321')&&!JSON.stringify(connected).includes('fixture-private-identity')&&!JSON.stringify(connected).includes('fixture-secret-marker'));
+assert.ok(Date.parse(connected.cacheUntil)-Date.parse(connected.generatedAt)<=121000);
+const cachedConnection=await(await connectionCtx.onRequestGet({request:connectionRequest,env:tokenFor('connection')})).json();
+assert.equal(cachedConnection.cached,true);assert.equal(connectionCalls.length,1);
+assert.ok([...stored.keys()].some(key=>key.includes('/connection/')),'connection cache has a separate namespace');
+assert.equal((await connectionCtx.onRequestGet({request:new Request(request.url+'?mode=invalid'),env:tokenFor('connection')})).status,400);
+assert.equal((await connectionCtx.onRequestGet({request:new Request(connectionRequest.url,{headers:{origin:'https://other.example'}}),env:tokenFor('connection')})).status,403);
+assert.equal(connectionCalls.length,1);
+for(const [name,fetcher,reason] of [
+ ['diag-timeout',pending,'deadline_exceeded'],
+ ['diag-network',async()=>{throw new TypeError('fixture sensitive network error');},'network_error'],
+ ['diag-auth',async()=>fixtureResponse({provider_secret:'fixture'},401),'authorization'],
+ ['diag-invalid',async()=>fixtureResponse({user_id:'invalid'}),'invalid_response']
+]){
+ const box=makeContext(fetcher);
+ const result=await(await box.onRequestGet({request:connectionRequest,env:tokenFor(name)})).json();
+ assert.equal(result.connected,false);assert.equal(result.reason,reason);assert.equal(result.reason_stage,'user');
+ assert.ok(!JSON.stringify(result).includes('fixture sensitive')&&!JSON.stringify(result).includes('provider_secret'));
+}
 const mid=vm.createContext({Request,Response,URL,TextEncoder,crypto:webcrypto});
 vm.runInContext(middleware.replace('export async function onRequest','globalThis.onRequest = async function onRequest'),mid);
 assert.equal((await mid.onRequest({request,env:{},next:()=>{throw Error('unauthenticated request allowed')}})).status,401);
