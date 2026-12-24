@@ -69,8 +69,11 @@ async function get(path: string, token: string, deadline: number): Promise<Recor
   const controller=new AbortController();
   return bounded(async()=>{
     let response:Response;
-    try { response=await fetch(API+path,{method:'GET',headers:{Authorization:'OAuth '+token,Accept:'application/json'},signal:controller.signal,redirect:'error'}); }
+    try { response=await fetch(API+path,{method:'GET',headers:{Authorization:'OAuth '+token,Accept:'application/json'},signal:controller.signal,redirect:'manual'}); }
     catch { throw new Error('network_error'); }
+    // Older Workers compatibility dates do not support redirect:'error'.
+    // Manual mode is supported; reject every redirect before reading any body.
+    if ((response.status >= 300 && response.status < 400) || response.type === 'opaqueredirect') throw new Error('redirect_blocked');
     if (!response.ok) {
       if (response.status === 429) throw new Error('rate_limited');
       if (response.status === 401 || response.status === 403) throw new Error('authorization');
@@ -83,7 +86,7 @@ async function get(path: string, token: string, deadline: number): Promise<Recor
     return body;
   },ms,()=>controller.abort());
 }
-const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response','deadline_exceeded','network_error'].includes(error.message) ? error.message : 'network_error';
+const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response','deadline_exceeded','network_error','redirect_blocked'].includes(error.message) ? error.message : 'network_error';
 const normalizeHost = (value: unknown) => {
   try {
     const url = new URL(String(value));
@@ -94,7 +97,7 @@ const normalizeHost = (value: unknown) => {
 async function cacheRequest(token: string, mode: string) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  return new Request('https://cansu.internal/yandex-webmaster-v3/'+mode+'/'+hash);
+  return new Request('https://cansu.internal/yandex-webmaster-v4/'+mode+'/'+hash);
 }
 async function readCache(key: Request) {
   try {
@@ -115,7 +118,7 @@ function cacheTtl(data: any): number {
   const errors=data.sites.flatMap((site:any)=>[site.summaryError,site.searchError]);
   if(errors.includes('rate_limited'))return 900;
   // Transient site failures should not lock the owner out for six hours.
-  if(errors.some((e:any)=>['network_or_timeout','deadline_exceeded','network_error','upstream_error','invalid_response','authorization'].includes(e)))return 120;
+  if(errors.some((e:any)=>['network_or_timeout','deadline_exceeded','network_error','upstream_error','invalid_response','authorization','redirect_blocked'].includes(e)))return 120;
   return CACHE_TTL;
 }
 async function cacheResponse(key: Request, data: any, waitUntil?: (promise:Promise<unknown>)=>void) {
