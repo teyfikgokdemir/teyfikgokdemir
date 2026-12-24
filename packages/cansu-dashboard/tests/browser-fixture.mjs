@@ -133,7 +133,7 @@ try {
         assert.equal(await page.locator('[data-geo-rows] tr').count(),1);
         if (width<=430) {
           const [country,path] = await Promise.all([page.locator('[data-geo-country]').boundingBox(),page.locator('[data-geo-path]').boundingBox()]);
-          assert.ok(country.x+country.width+4<=path.x,'GA4 geo filter controls must not overlap: '+width);
+          assert.ok(country.x+country.width+4<=path.x,'GA4 geo filter controls must not overlap: '+JSON.stringify({width,country,path}));
           assert.ok(country.height>=44 && path.height>=44,'GA4 geo tap targets '+JSON.stringify({width,country,path}));
         }
       }

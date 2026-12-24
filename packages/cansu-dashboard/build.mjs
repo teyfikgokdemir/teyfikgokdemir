@@ -141,7 +141,7 @@ async function main() {
     put('cansu-assets/'+filename+'.css',scopeCss(css.content,scope));
     html=replaceOnce(html,'<'+name+' />',markup);
   }
-  html=replaceOnce(html,'</head>',styleTag('ga4-geo.css')+'\n'+styleTag('social.css')+'\n</head>');
+  html=replaceOnce(html,styleTag('dashboard.css'),styleTag('ga4-geo.css')+'\n'+styleTag('social.css')+'\n'+styleTag('dashboard.css'));
   noUnknownTemplate(html,'Cansu dashboard');
   assert.equal((html.match(/data-tab="/g)||[]).length,11);
   assert.equal((html.match(/<script type="module"/g)||[]).length,5);
