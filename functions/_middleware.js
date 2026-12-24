@@ -46,7 +46,7 @@ export async function onRequest(context) {
         headers:{ 'Content-Type':'text/plain; charset=utf-8', 'X-Robots-Tag':'noindex', 'Cache-Control':'public, max-age=300' },
       });
     }
-    const isReport = ['/api/overview', '/api/umami', '/api/ga4', '/api/sources', '/api/conversions'].includes(url.pathname);
+    const isReport = ['/api/overview', '/api/umami', '/api/ga4', '/api/bing/webmaster', '/api/bing/webmaster/', '/api/sources', '/api/conversions'].includes(url.pathname);
     if (isReport && !['POST', 'OPTIONS'].includes(context.request.method)) {
       return new Response(JSON.stringify({ ok:false, error:'Use authenticated Cansu dashboard' }), { status:401, headers:{'content-type':'application/json', 'cache-control':'no-store'} });
     }

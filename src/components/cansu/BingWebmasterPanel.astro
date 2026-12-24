@@ -1,0 +1,16 @@
+<section class="panel" data-dashboard-panel="bing" aria-labelledby="bing-heading">
+    <div class="panel__head">
+        <div>
+            <h2 id="bing-heading" class="panel__title">Bing Webmaster · Arama Performansı</h2>
+            <p class="panel__desc">Bing'in birleşik arama yüzeyleri, tarama ve dizin istatistikleri; Google, Yandex ve ziyaretçi sayaçlarından ayrı.</p>
+        </div>
+        <button id="bing-refresh" type="button" class="btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Bing verisini getir</button>
+    </div>
+    <div id="bing-content" aria-live="polite">
+        <div class="country-empty">Bağlantı henüz kontrol edilmedi. Rapor isteğe bağlı getirilir.</div>
+    </div>
+    <p class="panel__desc">Yapay zekâ alıntıları için Bing Webmaster AI Performance paneli kullanılır. Belgelenmiş genel API'de ayrı alıntı raporu doğrulanmadı; birleşik trafik Chat içerse de alıntı sayısı değildir.</p>
+</section>
+<script>
+    import '../../scripts/cansu-bing.js';
+</script>
