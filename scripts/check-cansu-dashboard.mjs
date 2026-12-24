@@ -39,7 +39,7 @@ try {
         if (url.pathname === '/api/meta/social') {
           const missing={value:null,reason:'metric_unavailable',period:'range',from:null,through:null};
           const value={value:0,reason:null,period:'snapshot',from:null,through:'2026-12-23'};
-          return answer({ok:true,site:key,generatedAt:time,platforms:key==='qct-studio'?[{platform:'facebook',configured:true,status:'partial',followers:value,reach:missing,interactions:missing},{platform:'instagram',configured:false,status:'not_configured'}]:[{platform:'facebook',configured:false,status:'not_configured'},{platform:'instagram',configured:false,status:'not_configured'}]});
+          return answer({ok:true,site:key,generatedAt:time,platforms:key==='qct-studio'?[{platform:'facebook',configured:true,status:'partial',followers:value,reach:missing,interactions:missing},{platform:'instagram',configured:false,status:'invalid_config'}]:[{platform:'facebook',configured:false,status:'not_configured'},{platform:'instagram',configured:false,status:'not_configured'}]});
         }
         if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
         if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
@@ -160,7 +160,7 @@ try {
         await page.locator('#meta-social-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('meta-social-refresh')?.disabled);
         assert.equal(calls.filter(call=>call==='/api/meta/social?site=qct-studio').length,1);
-        assert.match(await page.locator('#meta-social-platforms').textContent(),/Facebook.*Kısmi veri.*Takipçi.*0.*—.*Instagram.*Hesap bağlantısı yok/);
+        assert.match(await page.locator('#meta-social-platforms').textContent(),/Facebook.*Kısmi veri.*Takipçi.*0.*—.*Instagram.*Bağlantı ayarı geçersiz/);
         await page.locator('#meta-social-site').selectOption('ctseg');
         assert.equal(calls.filter(call=>call.startsWith('/api/meta/social')).length,1,'property change does not auto-fetch');
         await page.locator('#meta-social-refresh').click();
