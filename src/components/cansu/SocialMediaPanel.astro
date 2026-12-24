@@ -68,7 +68,7 @@
     const nativeRefresh=root.querySelector<HTMLButtonElement>('#meta-social-refresh')!;
     const nativeState=root.querySelector<HTMLElement>('#meta-social-state')!;
     const nativePlatforms=root.querySelector<HTMLElement>('#meta-social-platforms')!;
-    const statuses:Record<string,string>={reported:'Rapor alındı',partial:'Kısmi veri',unavailable:'Veri alınamadı',not_configured:'Hesap bağlantısı yok'};
+    const statuses:Record<string,string>={reported:'Rapor alındı',partial:'Kısmi veri',unavailable:'Veri alınamadı',not_configured:'Hesap bağlantısı yok',invalid_config:'Bağlantı ayarı geçersiz'};
     const reasons:Record<string,string>={not_configured:'Hesap bağlı değil',invalid_config:'Bağlantı ayarları doğrulanamadı',timeout:'Yanıt süresi aşıldı',network_error:'Ağ bağlantısı kurulamadı',redirect_blocked:'Yönlendirme engellendi',token_invalid:'Erişim anahtarı geçersiz veya süresi dolmuş',permission_denied:'Meta erişimi reddetti',rate_limited:'Meta istek limiti',metric_unavailable:'Meta bu metriği bildirmedi',provider_error:'Meta API yanıtı başarısız',invalid_response:'API yanıtı doğrulanamadı'};
     const node=(tag:string,text:string,cls?:string)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
     function renderMeta(platforms:any[]=[]){
@@ -90,7 +90,7 @@
             if(metric?.reason)slot.append(node('small',reasons[metric.reason]||'Veri yok'));
             card.append(slot);
           }
-        }else card.append(node('p','Metrikler yalnız yetkili hesap verisiyle gösterilir.'));
+        }else card.append(node('p',item?.status==='invalid_config'?'Bu platformun bağlantı ayarı doğrulanamadı; diğer platform ayrı değerlendirilir.':'Metrikler yalnız yetkili hesap verisiyle gösterilir.'));
         nativePlatforms.append(card);
       }
     }
@@ -106,7 +106,7 @@
         if(!res.ok||!data.ok||data.site!==selected||!Array.isArray(data.platforms)){nativeState.textContent=reasons[data.reason]||'Meta raporu alınamadı';return;}
         renderMeta(data.platforms);
         const count=data.platforms.filter((p:any)=>p.configured).length;
-        nativeState.textContent=count===0?'Bu mülke yetkili Meta hesabı bağlanmadı.':('Meta Graph API · '+count+'/2 yapılandırılmış hesap · '+(data.cached?'Önbellek · ':'')+'Alım: '+(new Date(data.generatedAt).toLocaleString('tr-TR',{timeZone:'UTC'}))+' UTC. Metrikler gecikmeli olabilir; dönemler toplanmaz.');
+        nativeState.textContent=count===0?(data.platforms.some((p:any)=>p.status==='invalid_config')?'Meta bağlantı ayarı geçersiz.':'Bu mülke yetkili Meta hesabı bağlanmadı.'):('Meta Graph API · '+count+'/2 yapılandırılmış hesap · '+(data.cached?'Önbellek · ':'')+'Alım: '+(new Date(data.generatedAt).toLocaleString('tr-TR',{timeZone:'UTC'}))+' UTC. Metrikler gecikmeli olabilir; dönemler toplanmaz.');
       }catch{nativeState.textContent='Meta raporu alınamadı. Eksik veri sıfır sayılmaz.';}
       finally{nativeRefresh.disabled=false;nativeSite.disabled=false;}
     });
