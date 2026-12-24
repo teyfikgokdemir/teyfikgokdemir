@@ -21,6 +21,7 @@ const propertyList=[
 ];
 let active=0,maxActive=0;
 const upstream=async(url,init)=>{
+ assert.equal(init.redirect,'manual','older Workers compatibility rejects redirect:error; never follow redirects');
  const endpoint=new URL(url);
  if(endpoint.pathname==='/webmasters/oauth/token'){
   posts.push({url,fields:Object.fromEntries(init.body),method:init.method});

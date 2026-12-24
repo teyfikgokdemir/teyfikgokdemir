@@ -129,6 +129,8 @@ function checkStatus(response:Response) {
   throw new Error('upstream_error');
 }
 async function getAccessToken(env:Env,signal:AbortSignal) {
+  // Cansu's 2026-07-22 compatibility date predates fetch redirect:'error'.
+  // Manual explicitly prevents forwarding confidential data to redirected destinations.
   const response=await fetch(OAUTH,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},body:new URLSearchParams({
     client_id:env.BING_WEBMASTER_CLIENT_ID!,client_secret:env.BING_WEBMASTER_CLIENT_SECRET!,refresh_token:env.BING_WEBMASTER_REFRESH_TOKEN!,grant_type:'refresh_token'
   }),signal,redirect:'manual'});
@@ -179,8 +181,9 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
   const cacheKey=await cacheRequest(env);
   const cached=await readCache(cacheKey);
   if(cached&&typeof cached.generatedAt==='string'&&Date.now()-Date.parse(cached.generatedAt)>=0&&Date.now()-Date.parse(cached.generatedAt)<reportTtl(cached)*1000&&Array.isArray(cached.sites))return json({...cached,cached:true});
+  const deadline=Date.now()+TOTAL_BUDGET;
   const signal=AbortSignal.timeout(TOTAL_BUDGET);
-  const prerequisite=()=>AbortSignal.any([signal,AbortSignal.timeout(PREREQUISITE_BUDGET)]);
+  const prerequisite=()=>AbortSignal.timeout(Math.max(1,Math.min(PREREQUISITE_BUDGET,deadline-Date.now())));
   let stage='token_refresh';
   const period={from:day(32),through:day(3),days:30};
   try {
