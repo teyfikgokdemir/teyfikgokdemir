@@ -20,7 +20,7 @@
     "audit:trend-blog-parity": "node scripts/audit-trend-blog-parity.mjs",
     "check:blog-responsive": "node scripts/check-blog-responsive.mjs",
     "check:analytics": "node scripts/check-analytics.mjs && node scripts/check-clarity-status.mjs && node scripts/check-cansu-provider-data.mjs && node scripts/check-yandex-webmaster.mjs && node scripts/check-bing-webmaster.mjs && node scripts/check-meta-social.mjs",
-    "test:counter": "node --experimental-strip-types --test tests/counter.test.mjs tests/cansu-social-sources.test.mjs tests/cansu-ga4-country-page.test.mjs",
+    "test:counter": "node --experimental-strip-types --test tests/counter.test.mjs tests/cansu-social-sources.test.mjs tests/cansu-ga4-country-page.test.mjs tests/cansu-refresh-gate.test.mjs",
     "check:cansu": "node scripts/check-cansu-dashboard.mjs && node scripts/check-bing-panel.mjs"
   },
   "dependencies": {

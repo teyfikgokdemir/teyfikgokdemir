@@ -65,6 +65,13 @@ try {
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
+    await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
+    const reportCount=calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length;
+    assert.equal(reportCount,1,'initial report once');
+    await page.evaluate(()=>{document.getElementById('header-refresh').click();document.dispatchEvent(new Event('visibilitychange'));});
+    await page.waitForTimeout(40);
+    assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,reportCount,'refresh cooldown blocks duplicate report');
+    assert.match(await page.locator('#data-source-note').textContent(),/30 dk/);
     if (previewDir && [390,430,1440].includes(width)) {
       await page.evaluate(()=>{
         const banner=document.createElement('div');
@@ -225,6 +232,10 @@ try {
       page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('period=today') && req.url().includes('site=qctone')),
       page.locator('[data-lossless-period="today"]').click()
     ]);
+    const last=calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length;
+    await page.locator('[data-lossless-period="today"]').click();
+    await page.waitForTimeout(40);
+    assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,last,'current date selection does not refetch');
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS Cansu partial-data dashboard at '+width+'px');
