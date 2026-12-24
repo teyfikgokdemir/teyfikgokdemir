@@ -60,7 +60,9 @@ async function refresh(){
   const res=await fetch('/api/bing/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
   const data=await res.json();
   if(!res.ok||!data.ok||!data.configured||!Array.isArray(data.sites)){
-   content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.');return;
+   content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.');
+   if(data?.enrollmentAvailable===true){const form=document.createElement('form');form.method='post';form.action='/api/bing/oauth/start';const connect=el('button','', 'Bing salt okunur bağlantısını kur');connect.type='submit';form.append(connect);content.append(form);}
+   return;
   }
   const note=el('p','panel__desc',(data.cached?'Önbellek · ':'API raporu · ')+String(data.generatedAt||'—')+' · dönem '+date(data.period?.from)+' – '+date(data.period?.through)+'. Alım zamanı verinin güncellik kanıtı değildir. Yalnızca bildirilen günler toplanır; eksik tarihler sıfır sayılmaz.');
   const grid=el('div','seo-sites-grid');for(const site of data.sites)grid.append(card(site));content.replaceChildren(note,grid);

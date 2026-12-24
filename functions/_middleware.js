@@ -59,6 +59,8 @@ export async function onRequest(context) {
   if (url.pathname === '/api/umami-config') return context.next();
   if (MACHINE_PATHS.has(url.pathname) && ['POST', 'OPTIONS'].includes(context.request.method)) return context.next();
   if (MEASUREMENT_ASSETS.has(url.pathname)) return context.next();
+  // Bing callback has its own single-use session-bound nonce (Strict dashboard cookie is not sent cross-site).
+  if (url.origin==='https://cansu.teyfikgokdemir.com' && url.pathname==='/api/bing/oauth/callback' && context.request.method==='GET') return context.next();
   if (PUBLIC_PATHS.has(url.pathname)) return context.next();
 
   if (!(await sessionValid(context))) {
