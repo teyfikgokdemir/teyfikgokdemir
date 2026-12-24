@@ -1176,7 +1176,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             .workspace-main .controls-bar .ctrl-label>.ctrl-select{flex:1;min-width:0;}
             .workspace-main .source-tabs{max-width:100%; flex-wrap:wrap;}
         }
-            @media(max-width:900px){.workspace-main .geo-controls select,.workspace-main .geo-controls input,.workspace-main .geo-controls button,.workspace-main #bing-refresh,.workspace-main #yandex-refresh{min-height:44px;}}
+            @media(max-width:900px){.workspace-main .geo-controls select,.workspace-main .geo-controls input,.workspace-main .geo-controls button, .workspace-main #bing-refresh,.workspace-main #yandex-refresh,.workspace-main #yandex-connect-check{min-height:44px;}}
             @media(max-width:680px){
             .workspace-main .geo-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
             .workspace-main .geo-controls label{display:grid;min-width:0;max-width:100%;width:100%;}
@@ -1579,8 +1579,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     <h2 class="panel__title">Yandex Webmaster · Organik Performans</h2>
                     <p class="panel__desc">Site bazlı Yandex arama ve dizin verileri; Google, GA4 veya trafik sayacıyla birleştirilmez.</p>
                 </div>
-                <button id="yandex-refresh" type="button" class="btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Yandex verisini getir</button>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <button id="yandex-connect-check" type="button" class="btn">Bağlantıyı doğrula</button>
+                    <button id="yandex-refresh" type="button" class="btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Yandex verisini getir</button>
+                </div>
             </div>
+            <p id="yandex-connect-state" class="panel__desc" role="status">Bağlantı doğrulaması yalnızca hesap erişimini kontrol eder; rapor verilerini getirmez.</p>
             <div id="yandex-content" aria-live="polite"><div class="country-empty">Bağlantı henüz kontrol edilmedi. Rapor isteğe bağlı olarak getirilir.</div></div>
         </section>
         <BingWebmasterPanel />
@@ -2229,6 +2233,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
 
         // Yandex: explicit user refresh only. Never add to five-minute refreshAll().
         const yandexButton = document.getElementById('yandex-refresh');
+        const yandexConnect = document.getElementById('yandex-connect-check');
+        const yandexConnectState = document.getElementById('yandex-connect-state');
         const yandexContent = document.getElementById('yandex-content');
         const yandexStatus = {
             not_configured:'Yandex salt okunur API bağlantısı yapılandırılmadı',
@@ -2236,6 +2242,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             authorization:'Yandex API yetkisi veya token geçerliliği kontrol edilmeli',
             not_available:'Yandex verisi henüz kullanılamıyor',
             network_or_timeout:'Yandex API bağlantısı zaman aşımına uğradı',
+            deadline_exceeded:'Yandex API yanıt süresi sınırı aşıldı',
+            network_error:'Yandex API ağ bağlantısı kurulamadı',
             invalid_response:'Yandex API verisi eksik veya geçersiz',
             upstream_error:'Yandex API yanıt vermedi',
             not_found:'HTTPS ana site hesapta bulunamadı',
@@ -2245,9 +2253,25 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         };
         const yandexValue = value => Number.isFinite(value) && value >= 0 ? formatNumber(value) : '—';
         const yandexCoverage = (metric) => metric && Number.isFinite(metric.days) ? `${escapeHtml(String(metric.days))}/30 gün · son: ${escapeHtml(metric.through || '—')}` : 'Veri yok';
+        async function checkYandexConnection() {
+            if(!yandexConnect || !yandexConnectState || yandexConnect.disabled)return;
+            yandexConnect.disabled=true;
+            if(yandexButton)yandexButton.disabled=true;
+            yandexConnectState.textContent='Yandex hesabı kontrol ediliyor…';
+            try{
+                const res=await fetch('/api/yandex/webmaster?mode=connection',{cache:'no-store',signal:AbortSignal.timeout(11000)});
+                const data=await res.json();
+                const timeLabels={under_1s:'1 saniyeden az', '1_to_3s':'1–3 saniye', '3_to_6s':'3–6 saniye','6_to_8s':'6–8 saniye'};
+                const result=res.ok&&data.ok===true&&data.connected===true?'Yandex hesabına erişim doğrulandı. Raporlar ayrıca getirilebilir.':(yandexStatus[data.reason]||'Yandex bağlantısı doğrulanamadı');
+                yandexConnectState.textContent=result+(timeLabels[data.elapsed_band]?' · '+timeLabels[data.elapsed_band]:'')+(data.cached?' · Önbellekten':'');
+            }catch{yandexConnectState.textContent='Yandex bağlantı kontrolü yanıt vermedi.';}
+            finally{yandexConnect.disabled=false;if(yandexButton)yandexButton.disabled=false;}
+        }
+        yandexConnect?.addEventListener('click',checkYandexConnection);
         async function loadYandex() {
             if (!yandexButton || !yandexContent || yandexButton.disabled) return;
             yandexButton.disabled = true;
+            if(yandexConnect)yandexConnect.disabled=true;
             yandexContent.textContent = 'Yandex verileri alınıyor…';
             try {
                 const res = await fetch('/api/yandex/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -2270,7 +2294,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const range = `${escapeHtml(data.period?.from || '—')} – ${escapeHtml(data.period?.through || '—')}`;
                 yandexContent.innerHTML = `<p class="panel__desc">${data.cached?'Önbellek · ':'API raporu · '}${escapeHtml(data.generatedAt || '—')} · dönem ${range} (UTC+3). Yalnız bildirilen günler toplanır; eksik günler sıfır kabul edilmez. Alım zamanı verinin güncellik kanıtı değildir. Dizin özetinin yayın tarihi belirtilmediği için son indeks durumu olarak yorumlanmamalıdır.</p><div class="seo-sites-grid">${cards}</div>`;
             } catch { yandexContent.textContent = 'Yandex verisi alınamadı; sıfır ziyaret olarak değerlendirilmez.'; }
-            finally { yandexButton.disabled = false; }
+            finally { yandexButton.disabled = false; if(yandexConnect)yandexConnect.disabled=false; }
         }
         yandexButton?.addEventListener('click', loadYandex);
 

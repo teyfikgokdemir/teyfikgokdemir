@@ -34,6 +34,7 @@ try {
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/yandex/webmaster' && url.searchParams.get('mode')==='connection') return answer(width===390?{ok:false,configured:true,connected:false,reason:'deadline_exceeded',elapsed_band:'6_to_8s'}:{ok:true,configured:true,connected:true,elapsed_band:'under_1s'});
         if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}}]});
         if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
         if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
@@ -117,7 +118,12 @@ try {
         assert.match(await page.locator('#bing-content').textContent(),/yapılandırılmadı/);
       }
       if (tab === 'yandex') {
-        assert.ok(!calls.includes('/api/yandex/webmaster'),'Yandex must never auto-poll');
+        assert.ok(!calls.some(call=>call.startsWith('/api/yandex/webmaster')),'Yandex must never auto-poll');
+        await page.locator('#yandex-connect-check').click();
+        await page.waitForFunction(()=>!document.getElementById('yandex-connect-check')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster?mode=connection').length,1);
+        assert.match(await page.locator('#yandex-connect-state').textContent(),width===390?/yanıt süresi sınırı aşıldı/:/hesabına erişim doğrulandı/);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,0,'connection check does not fetch report');
         await page.locator('#yandex-refresh').click();
         await page.waitForFunction(()=>!document.getElementById('yandex-refresh')?.disabled);
         assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1);

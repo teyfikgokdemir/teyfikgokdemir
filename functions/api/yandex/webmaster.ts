@@ -5,7 +5,8 @@ interface Env {
 const HOST = 'cansu.teyfikgokdemir.com';
 const API = 'https://api.webmaster.yandex.net/v4';
 const CACHE_TTL = 6 * 60 * 60;
-const REPORT_BUDGET_MS = 9000;
+const REPORT_BUDGET_MS = 11500;
+const ACCOUNT_BUDGET_MS = 8000;
 const CALL_BUDGET_MS = 3300;
 const CACHE_BUDGET_MS = 350;
 const SITE_BATCH_SIZE = 3;
@@ -54,32 +55,35 @@ function indicator(rows: unknown, range: Period): Indicator {
 // The timer covers both fetch and JSON parsing, even if a provider or cache
 // implementation does not settle promptly after an abort.
 async function bounded<T>(work: () => Promise<T>, ms: number, abort?: () => void): Promise<T> {
-  if (ms <= 0) throw new Error('network_or_timeout');
+  if (ms <= 0) throw new Error('deadline_exceeded');
   let timer: ReturnType<typeof setTimeout>|undefined;
   try {
     return await Promise.race([
       Promise.resolve().then(work),
-      new Promise<T>((_,reject)=>{timer=setTimeout(()=>{abort?.();reject(new Error('network_or_timeout'));},ms);})
+      new Promise<T>((_,reject)=>{timer=setTimeout(()=>{abort?.();reject(new Error('deadline_exceeded'));},ms);})
     ]);
   } finally { if(timer!==undefined)clearTimeout(timer); }
 }
 async function get(path: string, token: string, deadline: number): Promise<Record<string,any>> {
-  const ms=Math.min(CALL_BUDGET_MS,deadline-Date.now());
+  const ms=Math.min(path==='/user'?ACCOUNT_BUDGET_MS:CALL_BUDGET_MS,deadline-Date.now());
   const controller=new AbortController();
   return bounded(async()=>{
-    const response = await fetch(API+path,{method:'GET',headers:{Authorization:'OAuth '+token,Accept:'application/json'},signal:controller.signal,redirect:'error'});
+    let response:Response;
+    try { response=await fetch(API+path,{method:'GET',headers:{Authorization:'OAuth '+token,Accept:'application/json'},signal:controller.signal,redirect:'error'}); }
+    catch { throw new Error('network_error'); }
     if (!response.ok) {
       if (response.status === 429) throw new Error('rate_limited');
       if (response.status === 401 || response.status === 403) throw new Error('authorization');
       if (response.status === 404) throw new Error('not_available');
       throw new Error('upstream_error');
     }
-    const body = await response.json();
+    let body:any;
+    try { body=await response.json(); } catch { throw new Error('invalid_response'); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('invalid_response');
     return body;
   },ms,()=>controller.abort());
 }
-const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response'].includes(error.message) ? error.message : 'network_or_timeout';
+const failure = (error: unknown) => error instanceof Error && ['rate_limited','authorization','not_available','upstream_error','invalid_response','deadline_exceeded','network_error'].includes(error.message) ? error.message : 'network_error';
 const normalizeHost = (value: unknown) => {
   try {
     const url = new URL(String(value));
@@ -87,10 +91,10 @@ const normalizeHost = (value: unknown) => {
     return url.hostname;
   } catch { return null; }
 };
-async function cacheRequest(token: string) {
+async function cacheRequest(token: string, mode: string) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  return new Request('https://cansu.internal/yandex-webmaster-v2/'+hash);
+  return new Request('https://cansu.internal/yandex-webmaster-v3/'+mode+'/'+hash);
 }
 async function readCache(key: Request) {
   try {
@@ -106,11 +110,12 @@ async function writeCache(key: Request, data: any, ttl: number) {
   } catch { /* best effort; cannot delay report */ }
 }
 function cacheTtl(data: any): number {
+  if (data.mode==='connection') return data.connected?120:data.reason==='rate_limited'?900:data.reason==='authorization'?300:60;
   if (!data.ok) return data.reason==='rate_limited'?900:data.reason==='authorization'?300:30;
   const errors=data.sites.flatMap((site:any)=>[site.summaryError,site.searchError]);
   if(errors.includes('rate_limited'))return 900;
   // Transient site failures should not lock the owner out for six hours.
-  if(errors.some((e:any)=>['network_or_timeout','upstream_error','invalid_response','authorization'].includes(e)))return 120;
+  if(errors.some((e:any)=>['network_or_timeout','deadline_exceeded','network_error','upstream_error','invalid_response','authorization'].includes(e)))return 120;
   return CACHE_TTL;
 }
 async function cacheResponse(key: Request, data: any, waitUntil?: (promise:Promise<unknown>)=>void) {
@@ -126,12 +131,32 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const {request,env}=context;
   // Host and CSRF checks are defense in depth; existing Cansu middleware requires an active session.
   if (!sameOrigin(request)) return json({ok:false,reason:'forbidden'},403);
+  const query=new URL(request.url).searchParams;
+  const mode=query.get('mode')||'report';
+  if(!['report','connection'].includes(mode)||query.getAll('mode').length>1)return json({ok:false,reason:'invalid_mode'},400);
   const token = env.YANDEX_WEBMASTER_TOKEN?.trim();
-  if (!token) return json({ok:true,configured:false,source:'Yandex Webmaster',sites:[],reason:'not_configured'});
-  const cacheKey = await cacheRequest(token);
+  if (!token) return json({ok:true,configured:false,source:'Yandex Webmaster',mode,sites:[],reason:'not_configured'});
+  const cacheKey = await cacheRequest(token,mode);
   const cached = await readCache(cacheKey);
   if (cached && typeof cached.generatedAt === 'string' && typeof cached.cacheUntil==='string' && Date.now()-Date.parse(cached.generatedAt)>=0 && Date.parse(cached.cacheUntil)>Date.now() && Date.parse(cached.cacheUntil)-Date.parse(cached.generatedAt)<=CACHE_TTL*1000+1000 && Array.isArray(cached.sites))
     return json({...cached,cached:true});
+  // Diagnostic is manually requested, one upstream account call only.
+  // Never persist/export the user ID or the raw upstream response.
+  if(mode==='connection'){
+    const started=Date.now();
+    const base={mode,configured:true,source:'Yandex Webmaster',sites:[],reason_stage:'user'};
+    const elapsedBand=()=>{
+      const elapsed=Date.now()-started;
+      return elapsed<1000?'under_1s':elapsed<3000?'1_to_3s':elapsed<6000?'3_to_6s':'6_to_8s';
+    };
+    try{
+      const account=await get('/user',token,started+ACCOUNT_BUDGET_MS);
+      if(!/^\d+$/.test(String(account.user_id??'')))throw new Error('invalid_response');
+      return json(await cacheResponse(cacheKey,{...base,ok:true,connected:true,generatedAt:new Date().toISOString(),elapsed_band:elapsedBand()},context.waitUntil?.bind(context)));
+    }catch(error){
+      return json(await cacheResponse(cacheKey,{...base,ok:false,connected:false,reason:failure(error),generatedAt:new Date().toISOString(),elapsed_band:elapsedBand()},context.waitUntil?.bind(context)));
+    }
+  }
   // One total wall-clock budget; six sites in two bounded batches, no retries.
   const deadline=Date.now()+REPORT_BUDGET_MS;
   let stage='user';
