@@ -10,6 +10,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' },
 });
 
+function hasValidTraffic(data: unknown): boolean {
+  if (!Array.isArray(data)) return false;
+  const traffic = data.find(row => row && row.metricName === 'Traffic');
+  if (!Array.isArray(traffic?.information)) return false;
+  // Empty and missing traffic are unavailable, not confirmed zero. Explicit zero is valid.
+  if (!traffic.information.length) return false;
+  const count = (value: unknown) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value)) && Number(value) >= 0;
+  return traffic.information.every(row => row && count(row.totalSessionCount) && count(row.distinctUserCount));
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const params = new URL(request.url).searchParams;
   const site = params.get('site') || 'ctseg';
@@ -28,7 +38,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const code = upstream.status === 429 ? 'rate_limited' : [401, 403].includes(upstream.status) ? 'auth_error' : 'upstream_error';
       return json({ ok: false, site, code, upstreamStatus: upstream.status, reason: upstream.status === 429 ? 'Clarity API 429 · günlük istek limiti aşıldı' : `Clarity API ${upstream.status}` }, upstream.status === 429 ? 429 : 502);
     }
-    const data = await upstream.json();
+    const data: unknown = await upstream.json();
+    if (!hasValidTraffic(data)) return json({ ok: false, site, code: 'invalid_response', reason: 'Clarity trafik verisi eksik veya geçersiz' }, 502);
     return json({ ok: true, site, generatedAt: new Date().toISOString(), numOfDays, data });
   } catch {
     return json({ ok: false, site, code: 'upstream_error', reason: 'Clarity API verisi alınamadı' }, 502);
