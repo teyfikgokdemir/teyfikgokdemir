@@ -34,7 +34,7 @@ async function writeCachedReport(env: Env, siteKey: string, report: Record<strin
   } catch { /* Reporting must not fail when the fallback cache is unavailable. */ }
 }
 function parsePeriod(row: Record<string, any>) {
-  const values = Array.isArray(row.metricValues) ? row.metricValues.map((v:any)=>Number(v.value)) : [];
+  const values = Array.isArray(row.metricValues) ? row.metricValues.map((v:any)=>typeof v?.value === 'number' || (typeof v?.value === 'string' && v.value.trim() !== '') ? Number(v.value) : NaN) : [];
   if (values.length !== metricNames.length || values.some((v:number)=>!Number.isFinite(v) || v < 0)) throw new Error('invalid_metrics');
   return {visits:values[0], visitors:values[1], pageviews:values[2], totaltime:values[3]*values[0], bounces:values[4]*values[0]};
 }
@@ -45,13 +45,16 @@ async function runPeriods(property: string, accessToken: string) {
     body:JSON.stringify({dateRanges,metrics:metricNames.map(name=>({name}))}),
   });
   if (report.rows && !Array.isArray(report.rows)) throw new Error('invalid_response');
-  if (report.metricHeaders && (!Array.isArray(report.metricHeaders) || report.metricHeaders.map((h:any)=>h.name).join(',') !== metricNames.join(','))) throw new Error('invalid_metrics');
+  if (!Array.isArray(report.metricHeaders) || report.metricHeaders.map((h:any)=>h?.name).join(',') !== metricNames.join(',')) throw new Error('invalid_metrics');
   const periods: Record<string, ReturnType<typeof emptyPeriod>> = {
     oneDay:emptyPeriod(), sevenDays:emptyPeriod(), thirtyDays:emptyPeriod(),
   };
+  const seen = new Set<string>();
   for (const row of report.rows || []) {
     const rangeName = row.dimensionValues?.at(-1)?.value;
     if (typeof rangeName !== 'string' || !Object.hasOwn(periods, rangeName)) throw new Error('invalid_response');
+    if (seen.has(rangeName)) throw new Error('invalid_response');
+    seen.add(rangeName);
     periods[rangeName] = parsePeriod(row);
   }
   return periods;
