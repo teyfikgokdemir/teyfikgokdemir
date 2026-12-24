@@ -14,9 +14,15 @@ const nonceCookie='__Secure-cansu_bing_enroll';
 const COOKIE_PATH='/api/bing/oauth/callback';
 const clear=nonceCookie+'=; Path='+COOKIE_PATH+'; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
 const resp=(status,reason,extra={})=>new Response(JSON.stringify({ok:false,reason}),{status,headers:{...headers,...extra}});
-// Never redirect cross-site OAuth chain directly to a Strict-cookie authenticated route.
-// Neutral same-origin document; only an explicit Continue navigation returns to Cansu.
-const done=()=>new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bing bağlantısı · Cansu</title><main><h1>Bing bağlantısı</h1><p>İşlem sona erdi. Sonucu Cansu panelinde kontrol edebilirsiniz.</p><a href="/cansu/" rel="noreferrer">Cansu paneline dön</a></main></html>',{status:200,headers:{...headers,'content-type':'text/html; charset=utf-8','set-cookie':clear}});
+// Redirect authorization query off the visible callback URL; the completion route is
+// strictly generic and independently public only on canonical HTTPS host.
+const COMPLETE=ORIGIN+'/api/bing/oauth/complete';
+const done=()=>new Response(null,{status:303,headers:{...headers,location:COMPLETE,'set-cookie':clear}});
+export function complete({request}){
+ const url=new URL(request.url);
+ if(url.origin!==ORIGIN||url.pathname!=='/api/bing/oauth/complete'||request.method!=='GET'||url.search)return resp(403,'forbidden');
+ return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bing bağlantısı · Cansu</title><main><h1>Bing bağlantısı</h1><p>İşlem sona erdi. Sonucu Cansu panelinde kontrol edebilirsiniz.</p><a href="/cansu/" rel="noreferrer">Cansu paneline dön</a></main></html>',{status:200,headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+}
 const DIAGNOSTICS=new Set(['enrollment_pending','token_exchange_started','token_network_error','provider_http_3xx','provider_http_4xx','provider_http_5xx','provider_http_other','provider_invalid_response','scope_mismatch','encrypted_store_error','already_enrolled','connected']);
 async function recordStatus(db,sh,usedAt,status){
  if(!DIAGNOSTICS.has(status))return;

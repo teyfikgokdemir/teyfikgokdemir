@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {start,callback,readEncryptedRefresh,acceptedScope,readEnrollmentDiagnostic} from '../functions/lib/bing-owner-oauth.mjs';
+import {start,callback,complete,readEncryptedRefresh,acceptedScope,readEnrollmentDiagnostic} from '../functions/lib/bing-owner-oauth.mjs';
 for(const payload of [{},{scope:'Read'},{scope:'webmaster.read'},{scope:' WEBMASTER.READ '}])assert.equal(acceptedScope(payload),true);
 for(const payload of [{scope:'Manage'},{scope:'webmaster.manage'},{scope:'Read Manage'},{scope:'read webmaster.read'},{scope:''},{scope:null},{scope:['read']}])assert.equal(acceptedScope(payload),false);
 const ORIGIN='https://cansu.teyfikgokdemir.com',PATH='/api/bing/oauth/callback',TOKEN='s'.repeat(43),enc=new TextEncoder();
@@ -20,7 +20,9 @@ assert.equal((await start({request:new Request(ORIGIN+'/api/bing/oauth/start',{m
 let response=await start({request:request(),env});assert.equal(response.status,200);
 let loc=new URL((await response.json()).authorizationUrl),state=loc.searchParams.get('state'),nonce=response.headers.get('set-cookie').split(';')[0];
 assert.match(state,/^[a-f0-9]{64}$/);assert.equal(loc.searchParams.get('scope'),'webmaster.read');assert.doesNotMatch(loc.href,/fixture-secret/);assert.match(response.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);
-const neutral=async r=>{assert.equal(r.status,200);assert.equal(r.headers.get('location'),null);assert.equal(r.headers.get('referrer-policy'),'no-referrer');assert.equal(r.headers.get('cache-control'),'no-store');const body=await r.text();assert.match(body,/href="\/cansu\/"/);assert.doesNotMatch(body,/fixture-code|fixture-refresh|fixture-access|private provider detail|private network detail/);};
+const neutral=async r=>{assert.equal(r.status,303);assert.equal(r.headers.get('location'),ORIGIN+'/api/bing/oauth/complete');assert.equal(r.headers.get('referrer-policy'),'no-referrer');assert.equal(r.headers.get('cache-control'),'no-store');assert.doesNotMatch(r.headers.get('location'),/code=|state=|fixture/);assert.equal(await r.text(),'');const page=complete({request:new Request(r.headers.get('location'))});assert.equal(page.status,200);assert.equal(page.headers.get('referrer-policy'),'no-referrer');assert.equal(page.headers.get('cache-control'),'no-store');const body=await page.text();assert.match(body,/href="\/cansu\/"/);assert.doesNotMatch(body,/fixture-code|fixture-refresh|fixture-access|private provider detail|private network detail/);};
+assert.equal(complete({request:new Request('https://evil.example/api/bing/oauth/complete')}).status,403);
+assert.equal(complete({request:new Request(ORIGIN+'/api/bing/oauth/complete?unexpected=1')}).status,403);
 const status=async()=> (await readEnrollmentDiagnostic(env))?.code;
 const cb=(query,ck=nonce,origin=ORIGIN)=>callback({request:new Request(origin+PATH+query,{headers:{cookie:ck}}),env});
 for(const [q,c] of [['?code=fixture-code',nonce],['?code=fixture-code&state='+state+'&state='+state,nonce],['?code=fixture-code&state='+'a'.repeat(64),nonce],['?code=fixture-code&state='+state,''],['?error=access_denied&state='+state,nonce]]){let r=await cb(q,c);await neutral(r);}
