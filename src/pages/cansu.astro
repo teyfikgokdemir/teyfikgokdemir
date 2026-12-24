@@ -2240,11 +2240,20 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             not_configured:'Yandex salt okunur API bağlantısı yapılandırılmadı',
             rate_limited:'Yandex API istek limiti doldu',
             authorization:'Yandex API yetkisi veya token geçerliliği kontrol edilmeli',
+            unauthorized:'Yandex API HTTP 401: kimlik doğrulama reddedildi',
+            forbidden:'Yandex API HTTP 403: erişim reddedildi, nedeni doğrulanamadı',
+            token_invalid:'Yandex API erişim anahtarını geçersiz bildirdi',
+            scope_missing:'Yandex API uygulama yetkisini yetersiz bildirdi',
+            user_mismatch:'Yandex API hesap kimliği eşleşmedi',
+            host_not_found:'Yandex API ilgili siteyi hesapta bulamadı',
+            host_not_loaded:'Yandex site verisini henüz yüklemedi',
+            host_not_indexed:'Yandex siteyi henüz dizine almadı',
+            invalid_host_id:'Yandex site kimliği beklenen HTTPS biçimiyle eşleşmedi',
             not_available:'Yandex verisi henüz kullanılamıyor',
             network_or_timeout:'Yandex API bağlantısı zaman aşımına uğradı',
             deadline_exceeded:'Yandex API yanıt süresi sınırı aşıldı',
             network_error:'Yandex API ağ bağlantısı kurulamadı',
-            redirect_blocked:'Yandex API güvenlik nedeniyle yönlendirme yapmadı',
+            redirect_blocked:'Yandex API yönlendirmesi güvenlik nedeniyle engellendi',
             invalid_response:'Yandex API verisi eksik veya geçersiz',
             upstream_error:'Yandex API yanıt vermedi',
             not_found:'HTTPS ana site hesapta bulunamadı',
@@ -2289,7 +2298,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     const summary = site.summary;
                     const search = site.search;
                     const status = badges[site.status] || 'VERİ YOK';
-                    const reason = [yandexStatus[site.status],yandexStatus[site.summaryError],yandexStatus[site.searchError]].filter(Boolean).join(' · ');
+                    const reason = [...new Set([yandexStatus[site.status],yandexStatus[site.summaryError],yandexStatus[site.searchError]].filter(Boolean))].join(' · ');
                     return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.host)}</div></div>${statusBadge(status,site.status==='reported'?'good':'warn')}</div><div class="seo-periods"><div class="seo-period"><span class="seo-period__label">30 gün · tıklama</span><strong class="seo-period__value">${yandexValue(search?.clicks?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.clicks)}</span></div><div class="seo-period"><span class="seo-period__label">30 gün · gösterim</span><strong class="seo-period__value">${yandexValue(search?.impressions?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.impressions)}</span></div></div><div class="quality-lines"><div class="quality-line"><span>Aramadaki sayfalar</span><strong>${yandexValue(summary?.indexed)}</strong></div><div class="quality-line"><span>Hariç tutulan sayfalar</span><strong>${yandexValue(summary?.excluded)}</strong></div><div class="quality-line"><span>Site kalite endeksi (SQI)</span><strong>${yandexValue(summary?.sqi)}</strong></div></div>${reason?`<div class="country-empty">${escapeHtml(reason)}</div>`:''}</article>`;
                 }).join('');
                 const range = `${escapeHtml(data.period?.from || '—')} – ${escapeHtml(data.period?.through || '—')}`;
