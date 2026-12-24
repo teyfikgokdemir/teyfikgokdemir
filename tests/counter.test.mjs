@@ -390,6 +390,7 @@ test('GA4 endpoint serves the last successful site report when Google temporaril
     }
     if (reportShouldFail) throw new Error('temporary Google timeout');
     return new Response(JSON.stringify({
+      metricHeaders: ['sessions','totalUsers','screenPageViews','averageSessionDuration','bounceRate'].map(name => ({ name })),
       rows: [
         { dimensionValues: [{ value: 'oneDay' }], metricValues: [{ value: '2' }, { value: '2' }, { value: '3' }, { value: '9' }, { value: '.5' }] },
         { dimensionValues: [{ value: 'sevenDays' }], metricValues: [{ value: '8' }, { value: '7' }, { value: '11' }, { value: '12' }, { value: '.25' }] },

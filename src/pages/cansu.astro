@@ -1,4 +1,7 @@
 ---
+import BingWebmasterPanel from '../components/cansu/BingWebmasterPanel.astro';
+import SocialMediaPanel from '../components/cansu/SocialMediaPanel.astro';
+import Ga4GeoPagePanel from '../components/cansu/Ga4GeoPagePanel.astro';
 const title = 'Cansu Operations Center — Executive Intelligence';
 const description = 'Kaynak bazlı web operasyon, trafik, SEO ve deployment merkezi';
 const canonical = 'https://cansu.teyfikgokdemir.com/';
@@ -882,6 +885,304 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         #attention-grid .issue-label { color: #f4c575; font-weight: 700; font-size: 11px; letter-spacing: .04em; margin-bottom: 8px; }
         #attention-grid .issue-label.bad { color: #ff9caa; }
         @media (max-width: 640px) { #attention-grid { grid-template-columns: 1fr; } }
+    /* Editorial analytics — restrained cream, charcoal and bronze. Presentation only. */
+        :root {
+            color-scheme: light;
+            --bg-0: #f2eee6; --bg-1: #fffdf8; --bg-2: #f7f4ed; --bg-3: #ece6da;
+            --line-subtle: #ded7ca; --line-strong: #b9ae9d;
+            --ink-1: #222722; --ink-2: #353e36; --ink-3: #5f6259; --ink-4: #65675e;
+            --cyan: #835a35; --cyan-dim: #f0e4d3;
+            --emerald: #24674b; --emerald-dim: #e7f2e8;
+            --amber: #895715; --amber-dim: #fff2d9;
+            --rose: #9c3549; --rose-dim: #fae9e9;
+            --violet: #685681; --radius-xl: 18px; --radius-lg: 12px; --radius-md: 8px; --radius-sm: 6px;
+            --shadow-card: 0 5px 22px rgba(54,42,23,.045);
+            --bronze: #835a35; --bronze-light: #eadfcf; --grid: #d7d1c5; --ink-muted: #6c6d62;
+            --serif-display: Georgia, "Times New Roman", serif;
+        }
+        body { background: var(--bg-0); color: var(--ink-1); font-size: 14px; line-height: 1.45; }
+        button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [tabindex="0"]:focus-visible {
+            outline: 3px solid #996132; outline-offset: 3px;
+        }
+        .shell { grid-template-columns: 235px minmax(0,1fr); }
+        .workspace-sidebar {
+            color-scheme: dark;
+            --ink-1: #fbf7ed; --ink-2: #f2ede1; --ink-3: #cac9bf; --ink-4: #b8bbb0;
+            --line-subtle: #3d453b; --line-strong: #657062;
+            background: #252d25; color: var(--ink-1);
+            border-right: 1px solid #343d31; padding: 27px 16px 23px;
+        }
+        .sidebar-brand { align-items: center; padding: 0 6px 24px; gap: 12px; margin-bottom: 5px; border-bottom: 1px solid #465044; }
+        .cmd-mark {
+            width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px;
+            background: #e5d5b6; color: #3b3227; border: 1px solid #e5d5b6;
+            font-family: var(--serif-display); font-size: 29px; font-weight: 700; letter-spacing: -.09em; box-shadow: none;
+        }
+        .sidebar-brand__name { font-family: var(--serif-display); font-size: 30px; font-weight: 500; line-height: 1.05; letter-spacing: -.05em; color: #fffaf0; }
+        .sidebar-brand__sub { color: #c3c7bb; font-size: 10px; line-height: 1.4; }
+        .module-nav { gap: 5px; margin: 17px 0 26px; }
+        .module-tab { min-height: 42px; padding: 10px 11px; border-radius: 8px; color: #d0d4c9; gap: 10px; font-size: 12.5px; font-weight: 600; }
+        .module-tab i { display: inline-block; width: 18px; text-align: center; font-size: 13px; color: #a7b3a2; flex-shrink: 0; }
+        .module-tab.is-active { background: #d8c5a3; color: #282a21; border-color: #d8c5a3; font-weight: 750; }
+        .module-tab.is-active i { color: #463b29; }
+        .module-tab.is-active::before { content: none; }
+        .module-tab:hover:not(.is-active) { color: #fff9ed; background: #384338; border-color: #4a5749; }
+        .workspace-sidebar :focus-visible { outline-color: #f1c78b; }
+        .sidebar-services { padding: 18px 3px 0; border-color: #465044; }
+        .sidebar-label {
+            color: #d7c29d; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .13em;
+            margin: 0 3px 9px;
+        }
+        .pipeline-strip { gap: 1px; }
+        .pipe-card { padding: 12px 3px; border-bottom: 1px solid #465044; align-items: center; background: transparent; }
+        .pipe-card__label { color: #e2e4d9; font-size: 10.5px; font-weight: 650; }
+        .pipe-card__val { color: #c9cec1; font-size: 10.5px; font-weight: 500; margin-top: 3px; line-height: 1.5; }
+        .pipe-card .badge { font-size: 8.5px; letter-spacing: .025em; padding: 3px 5px; border-radius: 5px; }
+        .workspace-sidebar .badge--good { color: #b9e8d0; background: #294e3b; border-color: #4b7459; }
+        .workspace-sidebar .badge--warn { color: #f6d199; background: #514226; border-color: #7b6139; }
+        .workspace-sidebar .badge--bad { color: #ffd0d3; background: #62383d; border-color: #956066; }
+        .workspace-sidebar .badge--neutral { color: #d8ddd3; background: #39423a; border-color: #596355; }
+
+        .workspace-main { max-width: 1670px; padding: 37px clamp(21px,3vw,45px) 54px; }
+        .cmd-header { align-items: center; padding: 0 0 22px; margin: 0 0 19px; border-bottom: 1px solid var(--line-strong); gap: 14px; }
+        .workspace-context { color: var(--bronze); font-size: 10.5px; letter-spacing: .13em; text-transform: uppercase; font-weight: 780; margin: 0 0 8px; }
+        .workspace-context span { color: var(--ink-3); }
+        .cmd-title { font-family: var(--serif-display); font-size: clamp(30px,3.1vw,43px); font-weight: 500; letter-spacing: -.055em; color: var(--ink-1); }
+        .cmd-sub { margin: 8px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+        .cmd-actions { gap: 8px; }
+        .pill, .source-chip { border: 1px solid var(--line-subtle); background: #faf7ef; color: var(--ink-2); border-radius: 7px; font-size: 11px; padding: 7px 9px; font-weight: 650; white-space: normal; }
+        .pill--window { background: var(--bronze-light); border-color: #d8c6aa; color: #614526; }
+        .pill-dot { width: 7px; height: 7px; flex: 0 0 7px; }
+        .btn, .seo-connect { border-color: var(--line-strong); color: var(--ink-1); background: var(--bg-1); border-radius: 8px; font-size: 12px; font-weight: 680; min-height: 39px; padding: 8px 11px; }
+        .btn--primary { background: #2c382d; color: #fffdf6; border-color: #2c382d; }
+        .btn--warn { color: #74480a; background: var(--amber-dim); border-color: #cfb781; }
+        .btn:hover, .seo-connect:hover { background: #e9e0d0; color: var(--ink-1); border-color: #9b7b53; transform: none; }
+        .btn--primary:hover { background: #43513d; color: #fffdf6; border-color: #43513d; }
+
+        .kpi-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 11px; margin-bottom: 18px; }
+        .kpi-card { background: var(--bg-1); color: var(--ink-1); padding: 15px 15px 16px; border-radius: var(--radius-lg); border: 1px solid var(--line-subtle); box-shadow: var(--shadow-card); min-width: 0; overflow: hidden; }
+        .kpi-card::before { display: block; inset: 0 14px auto; height: 2px; background: #bab1a4; opacity: 1; }
+        .kpi-card:first-child::before { background: var(--bronze); }
+        .kpi-card:nth-child(3)::before { background: #848e75; }
+        .kpi-card:last-child::before { background: #74816c; }
+        .kpi-card__label { color: var(--ink-3); min-height: 34px; font-size: 12px; font-weight: 680; line-height: 1.4; }
+        .kpi-card__value { color: var(--ink-1); font-size: clamp(24px,2.55vw,37px); line-height: 1.13; letter-spacing: -.055em; margin: 5px 0 8px; font-weight: 680; overflow-wrap: anywhere; }
+        .kpi-card__sub { color: var(--ink-3); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+        #ops-issue-summary { font-size: clamp(21px,1.7vw,27px); letter-spacing: -.035em; }
+
+        .panel { padding: clamp(15px,2vw,23px); border-radius: var(--radius-xl); background: var(--bg-1); border: 1px solid var(--line-subtle); box-shadow: var(--shadow-card); margin-bottom: 17px; min-width: 0; }
+        .panel__head { align-items: flex-start; margin: 0 0 18px; gap: 12px; }
+        .panel__head > div { min-width: 0; }
+        .panel__title { font-family: var(--serif-display); font-size: clamp(19px,1.7vw,25px); letter-spacing: -.025em; font-weight: 600; color: var(--ink-1); }
+        .panel__desc { color: var(--ink-3); font-size: 12px; line-height: 1.55; margin: 6px 0 0; }
+        .source-chip { background: var(--bg-2); color: var(--ink-2); line-height: 1.4; font-size: 10.5px; font-weight: 650; max-width: 100%; overflow-wrap: anywhere; }
+        .overview-traffic { border-top: 3px solid #8e704a; }
+        .controls-bar { gap: 12px; margin-bottom: 14px; }
+        .segmented,.source-tabs { background: var(--bg-2); border: 1px solid var(--line-subtle); border-radius: 9px; padding: 4px; gap: 4px; }
+        .seg-btn,.source-tab { min-height: 35px; padding: 7px 12px; color: var(--ink-3); font-size: 12px; font-weight: 650; border-radius: 6px; }
+        .seg-btn.is-active,.source-tab.is-active { color: #fffdf6; background: #364332; box-shadow: none; }
+        .seg-btn:hover:not(.is-active),.source-tab:hover:not(.is-active) { background: #e9e0d0; color: var(--ink-1); }
+        label.ctrl-label { color: var(--ink-2); font-size: 12px; font-weight: 700; }
+        select.ctrl-select { color: var(--ink-1); background: var(--bg-1); border: 1px solid var(--line-strong); border-radius: 8px; min-height: 40px; font-size: 12px; max-width: 100%; }
+
+        .chart-wrap { border: 1px solid #ddd5c8; background: #faf7ef; border-radius: 11px; padding: 15px 15px 12px; margin-bottom: 23px; }
+        .chart-legend { margin: 0 0 9px; color: var(--ink-2); font-size: 11.5px; }
+        .chart-legend strong { font-size: 13px !important; font-weight: 720; }
+        .legend-items { gap: 13px; }
+        .legend-swatch { width: 14px; height: 4px; border-radius: 1px; background: #835a35 !important; }
+        .legend-item:nth-child(2) .legend-swatch { background: repeating-linear-gradient(90deg,#5e6b60 0 4px,transparent 4px 7px) !important; }
+        .chart-svg { height: 210px; }
+        .chart-svg text { fill: #585b50; font-weight: 550; }
+        .chart-svg line { stroke: #cec7b7; }
+        .chart-svg polyline[stroke="#38bdf8"],.chart-svg circle { stroke: #835a35; }
+        .chart-svg polyline[stroke="#92a0b4"] { stroke: #53675a; stroke-width: 2; }
+        .chart-svg circle { fill: #faf7ef; stroke-width: 2; }
+        .chart-svg #humanAreaGrad stop { stop-color: #b08c5e; }
+
+        .matrix-head { border-top: 1px solid var(--line-subtle); padding-top: 16px; margin: 0 0 10px; }
+        .matrix-head h3 { font-size: 16px; font-weight: 720; letter-spacing: -.02em; }
+        .matrix-head p { color: var(--ink-3); font-size: 11px; }
+        .table-wrap { border: 1px solid var(--line-subtle); background: var(--bg-1); border-radius: 10px; max-width: 100%; }
+        table th { background: #eae3d5; color: #3f453c; font-size: 11px; font-weight: 720; }
+        th,td { border-color: #e3ddd1; padding: 11px 12px; font-size: 12px; }
+        td { color: var(--ink-2); }
+        tbody tr:nth-child(even) { background: #faf7f0; }
+        tbody tr:hover { background: #f0e8da; }
+        .matrix-wrap table { min-width: 840px; }
+        .matrix-wrap th,.matrix-wrap td { padding: 10px 8px; }
+        .matrix-wrap td { font-size: 12px; }
+        .matrix-wrap th:first-child { background: #eae3d5; z-index: 2; box-shadow: 2px 0 0 #d7cebd; }
+        .matrix-wrap td:first-child { background: var(--bg-1); box-shadow: 2px 0 0 #e6ded1; }
+        .matrix-wrap tbody tr:nth-child(even) td:first-child { background: #faf7f0; }
+        .matrix-wrap tbody tr:hover td:first-child { background: #f0e8da; }
+        .td-site { color: var(--ink-1); font-weight: 700; }
+        #d1-coverage-note { border-left: 3px solid #aa8c61; background: #f8f1e5; padding: 12px 13px; border-radius: 0 7px 7px 0; margin: 15px 0 0 !important; }
+
+        .badge,.status-pill { border-radius: 5px; letter-spacing: .01em; font-size: 10px; font-weight: 750; padding: 3px 7px; }
+        .badge--good,.status-pill--good { color: #185b3c; background: #e2f0e1; border-color: #b7d5ba; }
+        .badge--warn,.status-pill--warn { color: #794b0c; background: #fff1d5; border-color: #dac090; }
+        .badge--bad,.status-pill--bad { color: #922f41; background: #fae7e6; border-color: #e0b5b9; }
+        .badge--neutral { color: #5a6054; background: #f0ede4; border-color: #d4cdbf; }
+
+        .split-2,.cards-3,.cards-auto,.seo-sites-grid { gap: 14px; }
+        .quality-card,.analytics-card,.source-panel,.country-panel,.seo-site { background: #fffdf8; border: 1px solid var(--line-subtle); padding: 15px 16px; border-radius: 11px; box-shadow: none; min-width: 0; }
+        .quality-card:hover,.analytics-card:hover,.country-panel:hover { border-color: var(--line-strong); transform: none; }
+        .quality-card__head,.analytics-card__head,.source-panel__head,.seo-site__head { padding-bottom: 12px; margin-bottom: 11px; border-bottom: 1px solid #e5ded1; }
+        .quality-card__name,.analytics-card__name,.source-panel__name,.country-panel__name,.seo-site__name { color: var(--ink-1); font-size: 13.5px; font-weight: 720; }
+        .source-panel__summary,.country-panel__summary,.seo-site__property { color: var(--ink-3); font-size: 11.5px; line-height: 1.55; }
+        .quality-line,.analytics-metric,.seo-period,.clarity-insight-grid > div,.attention-card { background: #f6f2e9; border: 1px solid #e1d9ca; color: var(--ink-2); border-radius: 8px; }
+        .quality-line { font-size: 12px; }
+        .quality-line strong { color: var(--ink-1); }
+        .analytics-metric--period { background: #f0e7d8; border-color: #dac5a8; }
+        .analytics-metric--period .analytics-metric__label,.seo-period__label { color: #78522c; }
+        .analytics-metric__label,.analytics-metric__hint,.analytics-card__check,.analytics-card__footer,.source-row__meta,.seo-row-note { color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
+        .analytics-metric__value,.seo-period__value,.clarity-insight-grid span { color: var(--ink-1); font-size: 16px; }
+        .analytics-card__footer a,.analytics-card__commit a { color: #78522c; }
+        .analytics-card__commit a { background: #efe4d3; }
+        .bar-row,.country-row,.source-row { border-color: #e4ddd0; color: var(--ink-2); }
+        .bar-track,.country-row__track { background: #e4ddcf; }
+        .bar-fill,.country-row__bar { background: #9b7950; }
+        .country-panel__head { border-color: #e2dbcf; }
+        .country-panel__name { font-size: 15px; }
+        .country-panel__badge,.seo-panel__badge { color: #72512f; background: #f1e6d4; border-color: #dbc7a8; }
+        .country-row__rank,.country-row__share,.country-row__traffic { color: var(--ink-3); }
+        .country-row__value,.country-row__name,.source-row__host,.source-row__value { color: var(--ink-1); }
+        .country-row__traffic { white-space: normal; }
+        #attention-grid .attention-card { background: #f7f2e8; border: 1px solid #e2d8c6; padding: 15px; border-radius: 10px; }
+        #attention-grid .issue-label { color: #86510c; }
+        #attention-grid .issue-label.bad { color: #922f41; }
+        #attention-grid span,.attention-card span,.country-empty { color: var(--ink-3); font-size: 12px; }
+        .attention-card strong,#attention-grid strong { color: var(--ink-1); font-size: 13px; }
+        .seo-table th,.seo-table td { font-size: 10.5px; }
+        .seo-sites-grid { grid-template-columns: repeat(auto-fit,minmax(min(325px,100%),1fr)); }
+
+        /* Dynamic renderers keep their exact metrics/markup. Remap only their old dark-theme inline colours for light surfaces. */
+        .workspace-main [style*="color:#38bdf8"],.workspace-main [style*="color:#7dd3fc"],.workspace-main [style*="rgb(56, 189, 248)"] { color: #835a35 !important; }
+        .workspace-main [style*="color:#34d399"],.workspace-main [style*="rgb(52, 211, 153)"] { color: #185b3c !important; }
+        .workspace-main [style*="color:#fb7185"],.workspace-main [style*="rgb(251, 113, 133)"] { color: #9c3549 !important; }
+        .workspace-main [style*="color:#fbbf24"],.workspace-main [style*="rgb(251, 191, 36)"] { color: #87510b !important; }
+        .workspace-main [style*="color:#64748b"],.workspace-main [style*="color:#94a3b8"] { color: #62665a !important; }
+        .workspace-main [style*="color:#e2e8f0"] { color: #282d25 !important; }
+        .workspace-main [style*="color:#60a5fa"],.workspace-main [style*="color:#a78bfa"],.workspace-main [style*="color:#c084fc"] { color: #705b7d !important; }
+        .workspace-main .analytics-card__status { border: 1px solid var(--line-subtle); background: var(--bg-2) !important; }
+
+        @media (max-width: 1280px) and (min-width: 901px) {
+            .shell { grid-template-columns: 218px minmax(0,1fr); }
+            .workspace-sidebar { padding-left: 13px; padding-right: 13px; }
+            .workspace-main { padding: 28px 24px 44px; }
+            .kpi-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+            .kpi-card { grid-column: span 2; }
+            .kpi-card:nth-child(n+4) { grid-column: span 3; }
+        }
+        @media (max-width: 900px) {
+            .shell { display: block; }
+            .workspace-sidebar { position: relative; height: auto; padding: 17px 18px 13px; overflow: visible; border-right: 0; border-bottom: 1px solid #465044; }
+            .sidebar-brand { padding: 0 0 13px; margin: 0; }
+            .sidebar-brand__name { font-size: 26px; }
+            .cmd-mark { width: 39px; height: 39px; flex-basis: 39px; font-size: 24px; border-radius: 10px; }
+            .module-nav { flex-direction: row; overflow-x: auto; padding: 4px 2px 7px; margin: 10px 0 10px; gap: 6px; scrollbar-width: thin; }
+            .module-tab { font-size: 12px; min-height: 40px; flex-shrink: 0; padding: 8px 10px; }
+            .sidebar-services { padding: 10px 0 0; }
+            .sidebar-label { margin: 0 0 7px; }
+            .pipeline-strip { flex-direction: row; overflow-x: auto; gap: 8px; padding: 2px 2px 7px; scrollbar-width: thin; }
+            .pipe-card,.pipe-card:last-child { flex: 0 0 174px; width: 174px; padding: 8px 9px; border: 1px solid #4b5749; background: #313b31; border-radius: 7px; }
+            .pipe-card .badge { font-size: 8px; }
+            .workspace-main { padding: 21px 18px 36px; }
+            .cmd-header { align-items: flex-start; gap: 11px; padding-bottom: 16px; }
+            .cmd-title { font-size: 34px; }
+            .cmd-brand { flex-basis: 100%; }
+            .cmd-actions { justify-content: flex-start; }
+            .kpi-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+            .kpi-card { grid-column: span 2; }
+            .kpi-card:nth-child(n+4) { grid-column: span 3; }
+            .kpi-card__value { font-size: 29px; }
+            .panel__title { font-size: 21px; }
+        }
+        @media (max-width: 560px) {
+            .workspace-sidebar { padding: 14px 12px 8px; }
+            .workspace-main { padding: 17px 11px 29px; }
+            .sidebar-brand__sub { font-size: 9px; }
+            .module-tab i { font-size: 12px; width: 15px; }
+            .module-tab { min-height: 40px; font-size: 12px; }
+            .pipe-card,.pipe-card:last-child { flex-basis: 159px; width: 159px; }
+            .cmd-header { display: flex; gap: 11px; margin-bottom: 13px; }
+            .cmd-title { font-size: 30px; }
+            .cmd-sub { font-size: 12px; }
+            .cmd-actions { margin: 0; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
+            .pill { font-size: 10.5px; padding: 6px 8px; }
+            .btn { min-height: 41px; padding: 8px 10px; }
+            .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-bottom: 13px; }
+            .kpi-card,.kpi-card:nth-child(n+4) { grid-column: span 1; }
+            .kpi-card:last-child { grid-column: 1/-1; }
+            .kpi-card { padding: 13px 11px; }
+            .kpi-card__label { font-size: 11.5px; min-height: 30px; }
+            .kpi-card__value { font-size: 28px; }
+            .kpi-card__sub { font-size: 10.5px; }
+            .panel { padding: 13px; border-radius: 13px; margin-bottom: 13px; }
+            .panel__head { gap: 8px; margin-bottom: 13px; }
+            .panel__title { font-size: 19px; }
+            .panel__desc { font-size: 11.5px; }
+            .controls-bar { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+            .segmented,.source-tabs { width: 100%; }
+            .seg-btn,.source-tab { min-height: 38px; flex: 1 0 auto; padding: 7px 8px; font-size: 11px; }
+            label.ctrl-label { justify-content: space-between; width: 100%; min-width: 0; }
+            select.ctrl-select { min-width: 0; max-width: 100%; }
+            .chart-wrap { padding: 10px 6px 9px; margin-bottom: 14px; }
+            .chart-legend { gap: 6px; padding: 0 4px; }
+            .legend-items { gap: 8px; font-size: 10px; }
+            .chart-svg { height: 160px; }
+            .matrix-head { margin-bottom: 8px; padding-top: 12px; }
+            .matrix-head h3 { font-size: 15px; }
+            .matrix-head p { font-size: 10.5px; }
+            .quality-card,.analytics-card,.source-panel,.country-panel,.seo-site { padding: 13px; }
+            .cards-auto,.seo-sites-grid,.split-2,.cards-3,.clarity-insight-grid { grid-template-columns: minmax(0,1fr); }
+            #d1-coverage-note { padding: 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .workspace-main *, .workspace-sidebar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+        }
+    
+        .nav-group-label { color:#b8b5a6; text-transform:uppercase; font-size:.59rem; font-weight:700; letter-spacing:.13em; padding:.65rem .7rem .15rem; }
+        .workspace-sidebar .module-tab { min-height:2.25rem; font-size:.73rem; }
+        .workspace-sidebar { overflow-y:auto; scrollbar-width:thin; }
+        #portfolio-section[data-active-source="clarity"] .table-wrap, #portfolio-section[data-active-source="clarity"] label:has(#portfolio-period) {display:none!important;}
+        .provider-empty { max-width:44rem; margin:1.5rem auto; text-align:center; border:1px solid var(--line-subtle); padding:clamp(1.3rem,4vw,3rem); border-radius:var(--radius-lg); background:#f8f5ef; }
+        .provider-empty__eyebrow { font-size:.65rem; text-transform:uppercase; letter-spacing:.12em; color:#785338; font-weight:800; }
+        .provider-empty h3 {font:normal 1.65rem/1.2 Georgia,serif;color:var(--ink-1);margin:.7rem 0;}
+        .provider-empty p {font-size:.88rem;line-height:1.6;color:var(--ink-3);margin:.6rem 0 1.3rem;}
+        @media(max-width:960px){.nav-group-label{display:none}.workspace-sidebar{overflow:visible}.workspace-sidebar .module-tab{min-height:2.5rem;}}
+            .dimension-shortcuts{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:0 0 .8rem;font-size:.73rem;}
+        .dimension-shortcuts>span{color:var(--ink-3);margin-right:.2rem;font-weight:650}
+        .dimension-shortcuts button{background:#f8f3e9;border:1px solid var(--line-strong);border-radius:.45rem;padding:.5rem .7rem;color:#393c30;font:inherit;font-weight:700;cursor:pointer;}
+        .dimension-shortcuts button:hover{background:#e9dfcf;}
+        .dimension-note{font-size:.73rem;line-height:1.5;color:var(--ink-3);margin:.7rem 0;}
+        .dimension-card{scroll-margin-top:1rem;}
+        .dimension-card:focus{outline:2px solid #805a34;outline-offset:3px;}
+            .workspace-main .pipe-card__label {color:#555c50; font-size:.72rem;}
+            .mobile-view-picker{display:none;}
+        @media(max-width:900px){
+            .workspace-sidebar .module-nav{display:none!important;}
+            .mobile-view-picker{display:flex;align-items:center;gap:.65rem;padding:.6rem 0 .75rem;color:#f1ebde;font-size:.75rem;font-weight:700;min-width:0;}
+            .mobile-view-picker>span{flex:none;}
+            .mobile-view-picker select{min-width:0;flex:1;width:100%;min-height:44px;border-color:#657062;color:#faf5e9;background-color:#323d32;font-size:.85rem;}
+            .workspace-main .ctrl-select,.workspace-main .seg-btn,.workspace-main .source-tab,.workspace-main .dimension-shortcuts button{min-height:44px;}
+            .workspace-main .segmented{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+            .workspace-main .seg-btn{padding:.45rem .35rem;white-space:normal;line-height:1.2;text-align:center;}
+            .workspace-main .dimension-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+            .workspace-main .dimension-shortcuts>span{grid-column:1/-1;}
+            .workspace-main .dimension-shortcuts button{white-space:normal;}
+            .workspace-main .controls-bar{gap:.6rem;align-items:stretch;}
+            .workspace-main .controls-bar>.ctrl-label{justify-content:space-between;}
+            .workspace-main .controls-bar .ctrl-label>.ctrl-select{flex:1;min-width:0;}
+            .workspace-main .source-tabs{max-width:100%; flex-wrap:wrap;}
+        }
+            @media(max-width:900px){.workspace-main .geo-controls select,.workspace-main .geo-controls input,.workspace-main .geo-controls button,.workspace-main #bing-refresh,.workspace-main #yandex-refresh{min-height:44px;}}
+            @media(max-width:680px){
+            .workspace-main .geo-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
+            .workspace-main .geo-controls label{display:grid;min-width:0;max-width:100%;width:100%;}
+            .workspace-main .geo-controls select,.workspace-main .geo-controls input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px!important;height:44px;}
+            .workspace-main .geo-controls button{grid-column:1/-1;min-width:0;width:100%;}
+        }
     </style>
 </head>
 <body>
@@ -891,14 +1192,29 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 <div class="cmd-mark" aria-hidden="true">C</div>
                 <div><div class="sidebar-brand__name">Cansu</div><div class="sidebar-brand__sub">Executive Intelligence Center</div></div>
             </div>
-        <!-- Primary 6-Module Navigation -->
-        <nav class="module-nav" aria-label="Cansu modülleri">
-            <button class="module-tab is-active" type="button" data-tab="overview" aria-current="page"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Trafik &amp; genel bakış</button>
-            <button class="module-tab" type="button" data-tab="services"><i class="fa-solid fa-layer-group"></i> Ölçüm servisleri</button>
-            <button class="module-tab" type="button" data-tab="cloudflare"><i class="fa-solid fa-cloud"></i> Cloudflare &amp; ülkeler</button>
-            <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google"></i> SEO (GSC)</button>
-            <button class="module-tab" type="button" data-tab="traffic"><i class="fa-solid fa-bullseye"></i> Dönüşüm &amp; kaynak</button>
-            <button class="module-tab" type="button" data-tab="health"><i class="fa-solid fa-heart-pulse"></i> Sistem &amp; yayınlar</button>
+        <label class="mobile-view-picker" for="mobile-view-select"><span>Rapor seç</span>
+            <select id="mobile-view-select" class="ctrl-select">
+                <optgroup label="Kontrol merkezi"><option value="overview">Genel bakış · D1</option></optgroup>
+                <optgroup label="Ölçüm kaynakları"><option value="umami">Umami</option><option value="ga4">Google Analytics · GA4</option><option value="seo">Google Search Console</option><option value="yandex">Yandex Webmaster</option><option value="bing">Bing Webmaster</option><option value="clarity">Microsoft Clarity</option><option value="cloudflare">Cloudflare</option><option value="social">Sosyal medya</option></optgroup>
+                <optgroup label="Operasyon"><option value="traffic">Dönüşüm &amp; kaynak</option><option value="health">Sistem &amp; yayınlar</option></optgroup>
+            </select>
+        </label>
+        <!-- Dedicated reporting views -->
+        <nav class="module-nav" aria-label="Cansu veri kaynakları">
+            <span class="nav-group-label">Kontrol merkezi</span>
+            <button class="module-tab is-active" type="button" data-tab="overview" aria-current="page"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Genel bakış · D1</button>
+            <span class="nav-group-label">Ölçüm kaynakları</span>
+            <button class="module-tab" type="button" data-tab="umami"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Umami</button>
+            <button class="module-tab" type="button" data-tab="ga4"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Analytics · GA4</button>
+            <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Search Console</button>
+            <button class="module-tab" type="button" data-tab="yandex"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Yandex Webmaster</button>
+            <button class="module-tab" type="button" data-tab="bing"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Bing Webmaster</button>
+            <button class="module-tab" type="button" data-tab="clarity"><i class="fa-solid fa-eye" aria-hidden="true"></i> Microsoft Clarity</button>
+            <button class="module-tab" type="button" data-tab="cloudflare"><i class="fa-solid fa-cloud" aria-hidden="true"></i> Cloudflare</button>
+            <button class="module-tab" type="button" data-tab="social"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Sosyal medya</button>
+            <span class="nav-group-label">Operasyon</span>
+            <button class="module-tab" type="button" data-tab="traffic"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Dönüşüm &amp; kaynak</button>
+            <button class="module-tab" type="button" data-tab="health"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Sistem &amp; yayınlar</button>
         </nav>
 
             <div class="sidebar-services">
@@ -1022,6 +1338,12 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 </label>
             </div>
 
+            <div class="dimension-shortcuts" aria-label="D1 rapor bölümleri">
+                <span>Seçili site ve dönem</span>
+                <button type="button" data-dimension-jump="d1-countries-card">Ülke dağılımı <span aria-hidden="true">↓</span></button>
+                <button type="button" data-dimension-jump="d1-pages-card">Sayfa dağılımı <span aria-hidden="true">↓</span></button>
+            </div>
+
             <!-- Interactive Daily Trend Chart -->
             <div class="chart-wrap">
                 <div class="chart-legend">
@@ -1063,22 +1385,23 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
 
             <p id="d1-coverage-note" class="source-panel__summary" style="margin:.65rem 0;">D1 ve GA4 farklı kapsama sahiptir; sıfır D1 kaydı, sıfır ziyaret anlamına gelmez.</p>
+            <p class="dimension-note"><strong>İki ayrı ölçüm:</strong> Ülkeler ve sayfalar bağımsız raporlanır. Belirli bir ülkedeki belirli sayfanın trafiği bu tablolardan hesaplanamaz.</p>
             <div class="split-2">
-                <div class="quality-card">
+                <div class="quality-card dimension-card" id="d1-countries-card" tabindex="-1">
                     <div class="quality-card__head">
                         <div>
-                            <div class="quality-card__name">Ülke Dağılımı · 1. Parti (Anonim)</div>
-                            <div class="source-panel__summary">Cloudflare ülke kodu bazlı anonim D1 görüntülemeleri</div>
+                            <div class="quality-card__name">Ülke Dağılımı · D1</div>
+                            <div class="source-panel__summary">Seçili site ve dönem · Cloudflare ülke kodu bazlı anonim görüntülemeler; bot ayrımı tahmini.</div>
                         </div>
                         <span class="badge badge--neutral">D1</span>
                     </div>
                     <div id="lossless-countries"><div class="country-empty">Yükleniyor…</div></div>
                 </div>
-                <div class="quality-card">
+                <div class="quality-card dimension-card" id="d1-pages-card" tabindex="-1">
                     <div class="quality-card__head">
                         <div>
-                            <div class="quality-card__name">En Çok Ziyaret Edilen Bölümler</div>
-                            <div class="source-panel__summary">Anonim yol gruplarına göre bot işaretli / işaretsiz dağılım</div>
+                            <div class="quality-card__name">Sayfa Dağılımı · D1</div>
+                            <div class="source-panel__summary">Seçili site ve dönem · En çok görüntülenen anonim sayfa yolları; ülkeye göre kırılım değildir.</div>
                         </div>
                         <span class="badge badge--neutral">TOP 12</span>
                     </div>
@@ -1123,10 +1446,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <section class="panel" aria-labelledby="portfolio-title" id="portfolio-section" data-dashboard-panel="services">
             <div class="panel__head">
                 <div>
-                    <h2 id="portfolio-title" class="panel__title">Ölçüm Servisleri Karşılaştırması (Umami · GA4 · Clarity)</h2>
-                    <p class="panel__desc">Her dış servis kendi metodolojisiyle gösterilir. GA4/GSC token süresi dolduğunda tek tıkla yenileyebilirsiniz.</p>
+                    <h2 id="portfolio-title" class="panel__title">Umami · Trafik analizi</h2>
+                    <p class="panel__desc" id="portfolio-source-description">Oturum, ziyaretçi ve sayfa görüntüleme sayıları Umami metodolojisine göre raporlanır; ülke ve sayfa kırılımı bu bağlantıda yoktur.</p>
                 </div>
-                <a class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 bağlantısını yenile</a>
+                <a id="portfolio-ga4-connect" class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 bağlantısını yenile</a>
             </div>
             <div class="source-tabs" role="tablist" aria-label="Ölçüm kaynakları">
                 <button class="source-tab is-active" type="button" role="tab" aria-selected="true" data-source="umami">Umami</button>
@@ -1171,7 +1494,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
         </section>
 
-        <section id="clarity-source-panel" class="panel" data-dashboard-panel="services" hidden aria-live="polite">
+        <section id="clarity-source-panel" class="panel" data-dashboard-panel="services" data-provider-panel="clarity" hidden aria-live="polite">
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Microsoft Clarity · Davranış İçgörüleri</h2>
@@ -1188,7 +1511,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div id="clarity-site-grid" class="cards-3" style="margin-top:.9rem;"><div class="country-empty">Site verileri yükleniyor…</div></div>
         </section>
 
-        <section class="panel" data-dashboard-panel="services">
+        <section class="panel" data-dashboard-panel="services" data-provider-panel="umami">
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Umami Analytics Detay</h2>
@@ -1207,6 +1530,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
 
         <script>import '../scripts/cansu-portfolio.js';</script>
 
+        <div data-dashboard-panel="services" data-provider-panel="ga4"><Ga4GeoPagePanel /></div>
         <!-- MODULE 3: CLOUDFLARE EDGE & COUNTRIES -->
         <section class="panel" data-dashboard-panel="cloudflare">
             <div class="panel__head">
@@ -1235,7 +1559,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <div class="panel__head">
                 <div>
                     <h2 class="panel__title">Google Search Console · Organik Performans</h2>
-                    <p class="panel__desc">Tıklama, gösterim, CTR, ortalama konum, SEO fırsatları ve en iyi landing page raporları.</p>
+                    <p class="panel__desc">Google arama tıklamaları, gösterimler, CTR ve ortalama konum. En iyi sayfalar son 30 günün arama raporudur; ziyaretçi veya ülke kırılımı değildir.</p>
                 </div>
                 <span class="source-chip">Günlük · GSC API</span>
             </div>
@@ -1246,6 +1570,22 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 </div>
             </div>
         </section>
+
+        <!-- Unconnected provider views: no invented reports -->
+        <!-- Yandex reporting is deliberately on-demand and separate from Google. -->
+        <section class="panel" data-dashboard-panel="yandex">
+            <div class="panel__head">
+                <div>
+                    <h2 class="panel__title">Yandex Webmaster · Organik Performans</h2>
+                    <p class="panel__desc">Site bazlı Yandex arama ve dizin verileri; Google, GA4 veya trafik sayacıyla birleştirilmez.</p>
+                </div>
+                <button id="yandex-refresh" type="button" class="btn"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Yandex verisini getir</button>
+            </div>
+            <div id="yandex-content" aria-live="polite"><div class="country-empty">Bağlantı henüz kontrol edilmedi. Rapor isteğe bağlı olarak getirilir.</div></div>
+        </section>
+        <BingWebmasterPanel />
+
+        <SocialMediaPanel />
 
         <!-- MODULE 5: CONVERSIONS & FIRST-PARTY SOURCES -->
         <section class="panel" data-dashboard-panel="traffic">
@@ -1454,13 +1794,20 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             liveStatus.innerHTML = `<span class="pill-dot"></span> ${escapeHtml(text)}`;
         };
 
-        // Tab Navigation (supports both new 6-tab names and legacy hash aliases)
-        const tabAliases = { umami: 'services', ga4: 'services', clarity: 'services', deployments: 'health', 'data-quality': 'health' };
+        // View routing only; data loaders and provider calculations remain unchanged.
+        const providerTabs = ['umami', 'ga4', 'clarity'];
+        const tabAliases = { deployments: 'health', 'data-quality': 'health', gsc: 'seo' };
+        let activeView = 'overview';
         const activateTab = (tab, pushHash = true) => {
-            const mapped = tabAliases[tab] || tab;
-            const allowed = new Set(['overview', 'services', 'cloudflare', 'seo', 'traffic', 'health']);
+            const mapped = tab === 'services' ? (portfolioSource?.value || 'umami') : (tabAliases[tab] || tab);
+            const allowed = new Set(['overview', 'umami', 'ga4', 'clarity', 'cloudflare', 'seo', 'bing', 'yandex', 'social', 'traffic', 'health']);
             const target = allowed.has(mapped) ? mapped : 'overview';
-            const moduleTitles = { overview: 'Trafik ve operasyon', services: 'Ölçüm servisleri', cloudflare: 'Cloudflare ve ülkeler', seo: 'Arama görünürlüğü', traffic: 'Dönüşüm ve kaynaklar', health: 'Sistem ve yayınlar' };
+            const provider = providerTabs.includes(target);
+            const module = provider ? 'services' : target;
+            activeView = target;
+            const mobilePicker = document.getElementById('mobile-view-select');
+            if (mobilePicker && mobilePicker.value !== target) mobilePicker.value = target;
+            const moduleTitles = { overview: 'Trafik ve operasyon', umami:'Umami Analytics', ga4:'Google Analytics · GA4', clarity:'Microsoft Clarity', cloudflare:'Cloudflare ve ülkeler', seo:'Google Search Console', bing:'Bing Webmaster Tools', yandex:'Yandex Webmaster', social:'Sosyal medya', traffic:'Dönüşüm ve kaynaklar', health:'Sistem ve yayınlar' };
             const heading = document.getElementById('module-heading');
             if (heading) heading.textContent = moduleTitles[target];
             moduleTabs.forEach((btn) => {
@@ -1470,19 +1817,47 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 else btn.removeAttribute('aria-current');
             });
             dashboardPanels.forEach((panel) => {
-                panel.classList.toggle('is-active-panel', panel.dataset.dashboardPanel === target);
+                panel.classList.toggle('is-active-panel', panel.dataset.dashboardPanel === module && (!panel.dataset.providerPanel || panel.dataset.providerPanel === target));
             });
-            if (portfolioSection) portfolioSection.hidden = target !== 'services';
-            if (claritySourcePanel) claritySourcePanel.hidden = !(target === 'services' && portfolioSource?.value === 'clarity');
-            if (['umami', 'ga4', 'clarity'].includes(tab) && portfolioSource && portfolioSource.value !== tab) {
-                portfolioSource.value = tab;
-                portfolioSource.dispatchEvent(new Event('change'));
+            if (portfolioSection) {
+                portfolioSection.hidden = !provider;
+                portfolioSection.dataset.activeSource = provider ? target : '';
             }
-            if (pushHash && window.location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
+            if (claritySourcePanel) claritySourcePanel.hidden = target !== 'clarity';
+            if (provider) {
+                const title = document.getElementById('portfolio-title');
+                const desc = document.getElementById('portfolio-source-description');
+                const labels = {
+                    umami:['Umami · Trafik analizi','Oturum, ziyaretçi ve sayfa görüntüleme verileri Umami metodolojisine göre raporlanır.'],
+                    ga4:['GA4 · Ziyaret ve etkileşim','Google Analytics raporları, mülkün kendi ölçüm ve rıza kurallarına göre gösterilir. Bu tablodaki site toplamları ayrı; aşağıda seçili mülk için ülke ve sayfa raporu isteğe bağlı getirilebilir.'],
+                    clarity:['Clarity · Davranış analizi','Son 24 saatin Clarity oturum ve kullanıcı toplamları; ülke ve sayfa kırılımı burada yoktur, dönem sabittir.']
+                };
+                if (title) title.textContent = labels[target][0];
+                if (desc) desc.textContent = labels[target][1];
+                const connect = document.getElementById('portfolio-ga4-connect');
+                if (connect) connect.hidden = target !== 'ga4';
+                if (portfolioSource && portfolioSource.value !== target) {
+                    portfolioSource.value = target;
+                    portfolioSource.dispatchEvent(new Event('change'));
+                }
+            }
+            if (pushHash && window.location.hash !== '#' + target) history.replaceState(null, '', '#' + target);
         };
         moduleTabs.forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.tab || 'overview')));
+        document.getElementById('mobile-view-select')?.addEventListener('change', event => activateTab(event.target.value));
+        document.querySelectorAll('[data-source]').forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.source)));
+        portfolioSource?.addEventListener('change', () => {
+            if (providerTabs.includes(activeView) && portfolioSource.value !== activeView) activateTab(portfolioSource.value);
+        });
         activateTab(window.location.hash.replace('#', '') || 'overview', false);
         window.addEventListener('hashchange', () => activateTab(window.location.hash.replace('#', '') || 'overview', false));
+
+        document.querySelectorAll('[data-dimension-jump]').forEach(button => button.addEventListener('click', () => {
+            const target = document.getElementById(button.dataset.dimensionJump);
+            if (!target) return;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'start',behavior:'auto'});
+        }));
 
         // 1. FIRST-PARTY D1 TELEMETRY
         let activeLosslessPeriod = '7d';
@@ -1852,6 +2227,51 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             }
         }
 
+        // Yandex: explicit user refresh only. Never add to five-minute refreshAll().
+        const yandexButton = document.getElementById('yandex-refresh');
+        const yandexContent = document.getElementById('yandex-content');
+        const yandexStatus = {
+            not_configured:'Yandex salt okunur API bağlantısı yapılandırılmadı',
+            rate_limited:'Yandex API istek limiti doldu',
+            authorization:'Yandex API yetkisi veya token geçerliliği kontrol edilmeli',
+            not_available:'Yandex verisi henüz kullanılamıyor',
+            network_or_timeout:'Yandex API bağlantısı zaman aşımına uğradı',
+            invalid_response:'Yandex API verisi eksik veya geçersiz',
+            upstream_error:'Yandex API yanıt vermedi',
+            not_found:'HTTPS ana site hesapta bulunamadı',
+            not_verified:'Site doğrulaması eksik',
+            ambiguous_host:'Birden fazla doğrulanmış HTTPS site kaydı',
+            no_reported_data:'Yandex veri bildirmedi'
+        };
+        const yandexValue = value => Number.isFinite(value) && value >= 0 ? formatNumber(value) : '—';
+        const yandexCoverage = (metric) => metric && Number.isFinite(metric.days) ? `${escapeHtml(String(metric.days))}/30 gün · son: ${escapeHtml(metric.through || '—')}` : 'Veri yok';
+        async function loadYandex() {
+            if (!yandexButton || !yandexContent || yandexButton.disabled) return;
+            yandexButton.disabled = true;
+            yandexContent.textContent = 'Yandex verileri alınıyor…';
+            try {
+                const res = await fetch('/api/yandex/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                const data = await res.json();
+                if (!res.ok || !data.ok || !data.configured || !Array.isArray(data.sites)) {
+                    const status = yandexStatus[data.reason] || 'Yandex verisi alınamadı';
+                    yandexContent.textContent = status;
+                    return;
+                }
+                const badges = {reported:'RAPORLU',partial:'KISMİ',unavailable:'VERİ YOK',not_found:'BULUNAMADI',not_verified:'DOĞRULAMA EKSİK',ambiguous_host:'BELİRSİZ'};
+                const cards = data.sites.map(site=>{
+                    const summary = site.summary;
+                    const search = site.search;
+                    const status = badges[site.status] || 'VERİ YOK';
+                    const reason = [yandexStatus[site.status],yandexStatus[site.summaryError],yandexStatus[site.searchError]].filter(Boolean).join(' · ');
+                    return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.host)}</div></div>${statusBadge(status,site.status==='reported'?'good':'warn')}</div><div class="seo-periods"><div class="seo-period"><span class="seo-period__label">30 gün · tıklama</span><strong class="seo-period__value">${yandexValue(search?.clicks?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.clicks)}</span></div><div class="seo-period"><span class="seo-period__label">30 gün · gösterim</span><strong class="seo-period__value">${yandexValue(search?.impressions?.total)}</strong><span class="seo-row-note">${yandexCoverage(search?.impressions)}</span></div></div><div class="quality-lines"><div class="quality-line"><span>Aramadaki sayfalar</span><strong>${yandexValue(summary?.indexed)}</strong></div><div class="quality-line"><span>Hariç tutulan sayfalar</span><strong>${yandexValue(summary?.excluded)}</strong></div><div class="quality-line"><span>Site kalite endeksi (SQI)</span><strong>${yandexValue(summary?.sqi)}</strong></div></div>${reason?`<div class="country-empty">${escapeHtml(reason)}</div>`:''}</article>`;
+                }).join('');
+                const range = `${escapeHtml(data.period?.from || '—')} – ${escapeHtml(data.period?.through || '—')}`;
+                yandexContent.innerHTML = `<p class="panel__desc">${data.cached?'Önbellek · ':'API raporu · '}${escapeHtml(data.generatedAt || '—')} · dönem ${range} (UTC+3). Yalnız bildirilen günler toplanır; eksik günler sıfır kabul edilmez. Alım zamanı verinin güncellik kanıtı değildir. Dizin özetinin yayın tarihi belirtilmediği için son indeks durumu olarak yorumlanmamalıdır.</p><div class="seo-sites-grid">${cards}</div>`;
+            } catch { yandexContent.textContent = 'Yandex verisi alınamadı; sıfır ziyaret olarak değerlendirilmez.'; }
+            finally { yandexButton.disabled = false; }
+        }
+        yandexButton?.addEventListener('click', loadYandex);
+
         // 4. UMAMI
         const UMAMI_CACHE_KEY = 'cansu-umami-last-success-v2';
         function renderUmamiData(data, options = {}) {
@@ -1939,6 +2359,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     const anonymousOk = anonRes.ok && anonymous?.ok === true && Number.isFinite(anonymous.pageviews) && Number.isFinite(anonymous.botPageviews);
                     return { key, name, sourceOk, anonymousOk, total: sourceOk ? data.totalSessions : null, sources: sourceOk ? data.sources : [], pageviews: anonymousOk ? anonymous.pageviews : null, botPageviews: anonymousOk ? anonymous.botPageviews : null };
                 }));
+                window.cansuSocialSourceSnapshot = { generatedAt:new Date().toISOString(), sites:results.map(({key,sourceOk,total,sources})=>({key,sourceOk,total,sources})) };
+                window.dispatchEvent(new CustomEvent('cansu:social-sources',{detail:window.cansuSocialSourceSnapshot}));
                 if (firstPartySourceGrid) {
                     firstPartySourceGrid.innerHTML = results.map((site) => {
                         const rows = site.sources.slice(0, 6).map((item) => `<div class="source-row"><div><div class="source-row__host">${escapeHtml(item.source || 'Bilinmiyor')}</div><div class="source-row__meta">first-party oturum</div></div><strong class="source-row__value">${formatNumber(numericValue(item.views))}</strong></div>`).join('');
@@ -1946,6 +2368,8 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     }).join('');
                 }
             } catch {
+                window.cansuSocialSourceSnapshot = {generatedAt:new Date().toISOString(),sites:[],error:true};
+                window.dispatchEvent(new CustomEvent('cansu:social-sources',{detail:window.cansuSocialSourceSnapshot}));
                 if (firstPartySourceGrid) firstPartySourceGrid.innerHTML = '<div class="country-empty">First-party kaynak verisi alınamadı.</div>';
             }
         }

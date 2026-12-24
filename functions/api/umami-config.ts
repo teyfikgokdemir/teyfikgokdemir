@@ -86,6 +86,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const response = await fetch(apiUrl(base, 'websites'), {
       headers: { accept: 'application/json', authorization: `Bearer ${apiKey}` },
       cf: { cacheTtl: 600, cacheEverything: false },
+      signal: AbortSignal.timeout(12000),
     });
     if (!response.ok) return respond({ ok: false, enabled: false, reason: `umami-${response.status}` }, 502, origin, 'no-store');
 
@@ -94,7 +95,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       ? payload as Array<Record<string, unknown>>
       : (payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown[] }).data)
         ? (payload as { data: Array<Record<string, unknown>> }).data
-        : []);
+        : null);
+    if (!websites) return respond({ ok: false, enabled: false, reason: 'invalid-websites-response' }, 502, origin, 'no-store');
 
     const website = websites.find((row) => String(row.domain ?? '').toLowerCase().replace(/^www\./, '') === host);
     const websiteId = website ? String(website.id ?? '') : '';

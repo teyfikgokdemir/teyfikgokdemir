@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const executablePath = [process.env.CANSU_CHROMIUM_PATH, '/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome','/usr/bin/google-chrome-stable'].find(path => path && existsSync(path));
 if (!executablePath) throw new Error('Chrome/Chromium executable not found');
 const base = 'https://cansu-fixture.invalid';
+const previewDir = process.env.CANSU_PREVIEW_DIR;
+if (previewDir) await mkdir(previewDir,{recursive:true});
 const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone'];
 const time = '2026-12-18T10:00:00Z';
 const metric = {visits:4,visitors:3,pageviews:6,totaltime:12,bounces:1};
@@ -15,7 +17,7 @@ const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
 try {
-  for (const width of [390,1024,1440,1912]) {
+  for (const width of [320,375,390,430,768,1024,1440,1912]) {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
@@ -32,6 +34,9 @@ try {
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]});
         if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}}]});
+        if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
+        if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
         if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
         if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
@@ -40,9 +45,9 @@ try {
         }
         if (url.pathname === '/api/sources') {
           const version = url.searchParams.get('version');
-          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[],legacyQctoneViews:4});
+          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[1,2,0,1,3,0,1].map((humanViews,i)=>({day:'2026-12-'+(12+i),humanViews,botViews:[0,0,1,0,0,1,0][i],accept:0,reject:0})),topCountries:[{country:'TR',humanViews:5,botViews:1},{country:'US',humanViews:3,botViews:1}],topPaths:[{path:'/',humanViews:6,botViews:1},{path:'/example/',humanViews:2,botViews:1}],legacyQctoneViews:4});
           if (key === 'qctone') return answer({ok:false},503);
-          return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2}]}) : answer({ok:true,pageviews:7,botPageviews:2});
+          return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2},{source:'instagram.com',views:3}]}) : answer({ok:true,pageviews:7,botPageviews:2});
         }
         return answer({ok:false},404);
       }
@@ -54,6 +59,25 @@ try {
     await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
+    if (previewDir && [390,430,1440].includes(width)) {
+      await page.evaluate(()=>{
+        const banner=document.createElement('div');
+        banner.textContent='TASARIM ÖN İZLEMESİ · TÜM SAYILAR ÖRNEK VERİDİR · CANLI DEĞİL';
+        banner.setAttribute('style','font-size:11px;font-weight:750;letter-spacing:.08em;background:#e7d4b1;color:#4b3924;border:1px solid #c9b38f;border-radius:7px;padding:8px 10px;margin:0 0 20px;');
+        document.querySelector('.workspace-main').prepend(banner);
+      });
+      await page.screenshot({path:resolve(previewDir,'overview-'+width+'.png'),animations:'disabled'});
+      if ([390,430].includes(width)) {
+        await page.evaluate(()=>{
+          const b=document.createElement('div');b.id='chart-fixture-mark';b.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+          b.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+          document.body.append(b);
+          document.querySelector('.dimension-shortcuts').scrollIntoView({block:'start'});
+        });
+        await page.screenshot({path:resolve(previewDir,'mobile-chart-'+width+'.png'),animations:'disabled'});
+        await page.evaluate(()=>{document.getElementById('chart-fixture-mark').remove();window.scrollTo(0,0)});
+      }
+    }
     assert.equal(await page.locator('.sidebar-brand__name').textContent(),'Cansu');
     assert.equal(await page.locator('[data-tab="overview"]').getAttribute('aria-current'),'page');
     assert.equal(await page.locator('#pipe-google-action').textContent(),'KISMİ / HATA');
@@ -64,16 +88,60 @@ try {
     assert.match(await page.locator('#d1-coverage-note').textContent(),/4 sınıflandırılmamış/);
     assert.match(await page.locator('#attention-grid').textContent(),/GITHUB VERİSİ YOK/);
     assert.match(await page.locator('tr[data-site="teyfikgokdemir"] td').nth(3).textContent(),/SAĞLIKLI/);
-    await page.locator('[data-tab="traffic"]').click();
+    const navigate = async tab => width<=900 ? page.locator('#mobile-view-select').selectOption(tab) : page.locator('[data-tab="'+tab+'"]').click();
+    if (width <= 900) {
+      assert.ok(await page.locator('#mobile-view-select').isVisible());
+      assert.ok((await page.locator('#mobile-view-select').boundingBox()).height >= 44);
+    }
+    await navigate('traffic');
     const qctone = page.locator('#first-party-source-grid .source-panel').filter({hasText:'QCT One'});
     assert.match(await qctone.textContent(),/— anonim görüntüleme/);
     assert.match(await qctone.textContent(),/VERİ EKSİK/);
     assert.match(await page.locator('#first-party-source-grid .source-panel').filter({hasText:'CTSEG'}).textContent(),/16 onaylı oturum/);
     assert.match(await page.locator('#conversion-types').textContent(),/Satın alma bildirimi \(doğrulanmamış\)/);
-    for (const tab of ['services','cloudflare','seo','traffic','health','overview']) {
-      await page.locator('[data-tab="'+tab+'"]').click();
+    for (const tab of ['umami','ga4','clarity','cloudflare','seo','bing','yandex','social','traffic','health','overview']) {
+      await navigate(tab);
       assert.equal(await page.locator('[data-tab="'+tab+'"]').getAttribute('aria-current'),'page');
-      assert.ok(await page.locator('[data-dashboard-panel="'+tab+'"].is-active-panel').count());
+      const provider = ['umami','ga4','clarity'].includes(tab);
+      assert.ok(await page.locator('[data-dashboard-panel="'+(provider?'services':tab)+'"].is-active-panel').count());
+      if (provider) {
+        assert.equal(await page.locator('#portfolio-source').inputValue(),tab);
+        assert.equal(await page.locator('[data-provider-panel="umami"]').isVisible(),tab==='umami');
+        assert.equal(await page.locator('[data-provider-panel="clarity"]').isVisible(),tab==='clarity');
+      }
+      if (tab === 'bing') {
+        assert.ok(!calls.includes('/api/bing/webmaster'),'Bing must never auto-poll');
+        await page.locator('#bing-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('bing-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/bing/webmaster').length,1);
+        assert.match(await page.locator('#bing-content').textContent(),/yapılandırılmadı/);
+      }
+      if (tab === 'yandex') {
+        assert.ok(!calls.includes('/api/yandex/webmaster'),'Yandex must never auto-poll');
+        await page.locator('#yandex-refresh').click();
+        await page.waitForFunction(()=>!document.getElementById('yandex-refresh')?.disabled);
+        assert.equal(calls.filter(call=>call==='/api/yandex/webmaster').length,1);
+        assert.match(await page.locator('#yandex-content').textContent(),width===390?/yapılandırılmadı/:/QCTONE.*KISMİ.*1\/30 gün/);
+      }
+      if (tab === 'ga4') {
+        assert.ok(!calls.some(call=>call.startsWith('/api/ga4/breakdown')),'GA4 geo must never auto-poll');
+        await page.locator('[data-geo-load]').click();
+        await page.waitForFunction(()=>!document.querySelector('[data-geo-load]')?.disabled);
+        assert.equal(calls.filter(call=>call.startsWith('/api/ga4/breakdown')).length,1);
+        assert.match(await page.locator('[data-geo-state]').textContent(),/GA4 raporu alındı/);
+        await page.locator('[data-geo-country]').selectOption('TR');
+        assert.equal(await page.locator('[data-geo-rows] tr').count(),1);
+        if (width<=430) {
+          const [country,path] = await Promise.all([page.locator('[data-geo-country]').boundingBox(),page.locator('[data-geo-path]').boundingBox()]);
+          assert.ok(country.x+country.width+4<=path.x,'GA4 geo filter controls must not overlap: '+width);
+          assert.ok(country.height>=44 && path.height>=44,'GA4 geo tap targets '+JSON.stringify({width,country,path}));
+        }
+      }
+      if (tab === 'social') {
+        assert.match(await page.locator('[data-social-state]').textContent(),/D1 kaynak raporu/);
+        assert.match(await page.locator('[data-cansu-social-panel]').textContent(),/Hesap bağlantısı yok/);
+        assert.match(await page.locator('[data-social-rows] tr').first().textContent(),/≥.*3/);
+      }
       if (tab === 'cloudflare') {
         await page.waitForSelector('.country-row__traffic');
         const layout = await page.locator('#country-grid').evaluate(grid => {
@@ -89,11 +157,37 @@ try {
         });
         assert.equal(layout.count,6);
         assert.ok(layout.equal && layout.fits, JSON.stringify({width,layout}));
-        if (width === 390) assert.equal(layout.columns,1);
+        if (width <= 430) assert.equal(layout.columns,1);
         if (width === 1912) assert.equal(layout.columns,3);
+      }
+      if (previewDir && [390,430,1440].includes(width) && ['ga4','bing','social'].includes(tab)) {
+        if (tab==='ga4') await page.evaluate(()=>{
+          const b=document.createElement('div');b.id='ga4-fixture-mark';b.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+          b.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+          document.body.append(b);
+        });
+        await page.screenshot({path:resolve(previewDir,tab+'-'+width+'.png'),animations:'disabled'});
+        if (tab==='ga4') await page.locator('#ga4-fixture-mark').evaluate(el=>el.remove());
       }
       const size = await page.evaluate(() => ({body:document.body.scrollWidth, viewport:window.innerWidth}));
       assert.ok(size.body <= size.viewport + 1, tab+' overflows the viewport at '+width+'px');
+    }
+    assert.match(await page.locator('#lossless-countries').textContent(),/Türkiye/);
+    assert.match(await page.locator('#lossless-paths').textContent(),/\/example\//);
+    for (const id of ['d1-countries-card','d1-pages-card']) {
+      await page.locator('[data-dimension-jump="'+id+'"]').click();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),id);
+      assert.equal(new URL(page.url()).hash,'#overview');
+    }
+    if (previewDir && [390,430,1440].includes(width)) {
+      await page.evaluate(()=>{
+        const banner=document.createElement('div'); banner.id='fixture-watermark';
+        banner.textContent='ÖN İZLEME · ÖRNEK VERİ · CANLI DEĞİL';
+        banner.setAttribute('style','position:fixed;bottom:8px;right:8px;z-index:9999;background:#e7d4b1;color:#4b3924;padding:7px 10px;border:1px solid #c9b38f;border-radius:6px;font-weight:750;font-size:11px;');
+        document.body.append(banner);
+      });
+      await page.screenshot({path:resolve(previewDir,'country-page-'+width+'.png'),animations:'disabled'});
+      await page.locator('#fixture-watermark').evaluate(el=>el.remove());
     }
     await Promise.all([
       page.waitForRequest(req => req.url().includes('/api/sources') && req.url().includes('version=summary') && req.url().includes('site=qctone')),

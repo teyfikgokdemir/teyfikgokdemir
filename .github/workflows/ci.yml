@@ -15,10 +15,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/check-astro-svg-optout.mjs
       - run: npm run check:analytics
       - run: npm run test:counter
       - run: npm run build
       - run: npm run audit
       - run: npm run check:cansu
+        env:
+          CANSU_PREVIEW_DIR: /tmp/cansu-fixture-previews
+      - name: Preserve synthetic dashboard screenshots
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cansu-synthetic-preview
+          path: /tmp/cansu-fixture-previews/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm run verify:premium
       - run: npm run check:responsive

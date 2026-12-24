@@ -34,14 +34,13 @@ const apiBase = (value: string) => {
 
 const apiUrl = (base: string, path: string) => `${apiBase(base)}/${path.replace(/^\/+/, '')}`;
 
-const metricValue = (value: unknown) => {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (value && typeof value === 'object' && 'value' in value) {
-    const nested = Number((value as { value?: unknown }).value ?? 0);
-    return Number.isFinite(nested) ? nested : 0;
-  }
-  const numeric = Number(value ?? 0);
-  return Number.isFinite(numeric) ? numeric : 0;
+export const metricValue = (value: unknown) => {
+  const raw = value && typeof value === 'object' && 'value' in value
+    ? (value as { value?: unknown }).value : value;
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || raw.trim() === '')) throw new Error('Umami invalid metric');
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric) || numeric < 0) throw new Error('Umami invalid metric');
+  return numeric;
 };
 
 const dateRange = (days: number) => {
@@ -51,16 +50,20 @@ const dateRange = (days: number) => {
 };
 
 const FETCH_TIMEOUT_MS = 12000;
+// Keep reporting inside the dashboard's 25 second request deadline.
+const REPORT_BUDGET_MS = 20000;
 
 // One controlled retry for transient failures (cold start, 5xx, network/timeout).
-async function umamiFetch(url: string, apiKey: string, cacheTtl: number, label: string): Promise<Response> {
+async function umamiFetch(url: string, apiKey: string, cacheTtl: number, label: string, deadline: number): Promise<Response> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('Umami report deadline');
       const response = await fetch(url, {
         headers: { accept: 'application/json', authorization: `Bearer ${apiKey}` },
         cf: { cacheTtl, cacheEverything: false },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(FETCH_TIMEOUT_MS, remaining)),
       });
       if (response.status >= 500 && attempt === 0) { lastError = new Error(`${label} HTTP ${response.status}`); continue; }
       return response;
@@ -89,28 +92,28 @@ async function writeLastSuccess(map: Record<string, string>) {
   } catch { /* cache is best-effort */ }
 }
 
-async function getWebsites(base: string, apiKey: string) {
-  const response = await umamiFetch(apiUrl(base, 'websites'), apiKey, 300, 'Umami websites');
+async function getWebsites(base: string, apiKey: string, deadline: number) {
+  const response = await umamiFetch(apiUrl(base, 'websites'), apiKey, 300, 'Umami websites', deadline);
   if (!response.ok) throw new Error(`Umami websites HTTP ${response.status}`);
   const payload = await response.json() as unknown;
   if (Array.isArray(payload)) return payload as Array<Record<string, unknown>>;
   if (payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown[] }).data)) {
     return (payload as { data: Array<Record<string, unknown>> }).data;
   }
-  return [];
+  throw new Error('Umami invalid websites response');
 }
 
 const findWebsite = (rows: Array<Record<string, unknown>>, host: string) => rows.find((row) => {
   const domain = String(row.domain ?? row.hostname ?? '').toLowerCase().replace(/^www\./, '');
-  return domain === host || domain.endsWith(`.${host}`) || host.endsWith(`.${domain}`);
+  return domain === host;
 });
 
-async function getStats(base: string, apiKey: string, websiteId: string, days: number) {
+async function getStats(base: string, apiKey: string, websiteId: string, days: number, deadline: number) {
   const { startAt, endAt } = dateRange(days);
   const url = new URL(apiUrl(base, `websites/${websiteId}/stats`));
   url.searchParams.set('startAt', String(startAt));
   url.searchParams.set('endAt', String(endAt));
-  const response = await umamiFetch(url.toString(), apiKey, days === 1 ? 120 : 600, 'Umami stats');
+  const response = await umamiFetch(url.toString(), apiKey, days === 1 ? 120 : 600, 'Umami stats', deadline);
   if (!response.ok) throw new Error(`Umami stats HTTP ${response.status}`);
   const stats = await response.json() as Record<string, unknown>;
   return {
@@ -126,6 +129,7 @@ type Health = 'healthy' | 'degraded' | 'unavailable';
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const startedAt = Date.now();
+  const deadline = startedAt + REPORT_BUDGET_MS;
   const base = env.UMAMI_BASE_URL ? cleanBase(env.UMAMI_BASE_URL) : '';
   const apiKey = env.UMAMI_API_KEY?.trim() || '';
 
@@ -156,7 +160,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const lastSuccess = await readLastSuccess();
 
   try {
-    const websites = await getWebsites(base, apiKey);
+    const websites = await getWebsites(base, apiKey, deadline);
     const sites = await Promise.all(PORTFOLIO.map(async (site) => {
       const siteStart = Date.now();
       const website = findWebsite(websites, site.host);
@@ -166,9 +170,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       if (!websiteId) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website ID bulunamadÄ±' };
       try {
         const [oneDay, sevenDays, thirtyDays] = await Promise.all([
-          getStats(base, apiKey, websiteId, 1),
-          getStats(base, apiKey, websiteId, 7),
-          getStats(base, apiKey, websiteId, 30),
+          getStats(base, apiKey, websiteId, 1, deadline),
+          getStats(base, apiKey, websiteId, 7, deadline),
+          getStats(base, apiKey, websiteId, 30, deadline),
         ]);
         const fetchedAt = new Date().toISOString();
         lastSuccess[site.key] = fetchedAt;
