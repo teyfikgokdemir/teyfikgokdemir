@@ -2196,7 +2196,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         const seoTable = (title, rows, type) => {
             const list = [...(rows || [])].sort((a, b) => numericValue(b.clicks) - numericValue(a.clicks)).slice(0, 5);
             const body = list.map((r) => `<tr><td title="${escapeHtml(r.value)}">${escapeHtml(r.value)}</td><td>${formatNumber(r.clicks)}</td><td>${formatNumber(r.impressions)}</td><td>${formatPercent(r.ctr)}</td><td>${formatPosition(r.position)}</td></tr>`).join('');
-            return `<div style="margin-top:.85rem;"><div style="color:#7dd3fc;font-size:.62rem;font-weight:780;text-transform:uppercase;letter-spacing:.05em;">${title}</div>${body ? `<table class="seo-table"><thead><tr><th>${type === 'query' ? 'Sorgu' : 'Sayfa'}</th><th>Tık.</th><th>Göst.</th><th>CTR</th><th>Konum</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="country-empty">Veri yok</div>'}</div>`;
+            return `<div style="margin-top:.85rem;"><div style="color:#7dd3fc;font-size:.62rem;font-weight:780;text-transform:uppercase;letter-spacing:.05em;">${title}</div>${body ? `<table class="seo-table"><thead><tr><th>${type === 'query' ? 'Sorgu' : 'Sayfa'}</th><th>Tık.</th><th>Göst.</th><th>CTR</th><th>Konum</th></tr></thead><tbody>${body}</tbody></table>`  : '<div class="country-empty">'+(Array.isArray(rows)?'Google bu tabloda sonuç bildirmedi.':'Rapor alınamadı veya eksik.')+'</div>'}</div>`;
         };
 
         let googleState = { ga4: null, gsc: null };
@@ -2214,27 +2214,35 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         window.addEventListener('cansu:ga4-status', event => { googleState.ga4 = event.detail; renderGooglePipe(); });
         if (window.cansuGa4Status) { googleState.ga4 = window.cansuGa4Status; renderGooglePipe(); }
 
-        async function loadSeo() {
-            try {
-                const res = await fetch('/api/gsc/seo', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-                const data = await res.json();
-                if (!res.ok || !data.connected) {
-                    googleState.gsc = { fresh: 0 }; renderGooglePipe();
-                    seoContent.innerHTML = `<div class="attention-card" style="border-color:rgba(245,158,11,.35)"><strong style="color:#fbbf24">Search Console verisi alınamadı</strong><span>${escapeHtml(data.error || 'Google bağlantısı ve API erişimi kontrol edilmeli.')}</span><div style="margin-top:.85rem;display:flex;gap:.6rem;flex-wrap:wrap;"><a class="seo-connect" href="/api/gsc/start?analytics=1"><i class="fa-brands fa-google"></i> GA4 + Search Console'u Yeniden Bağla</a></div></div>`;
-                    return;
-                }
-                googleState.gsc = { fresh: (data.sites || []).filter(s => s.ok).length }; renderGooglePipe();
-                const cards = (data.sites || []).map((site) => {
-                    if (!site.ok) return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div></div><span class="badge badge--warn">VERİ YOK</span></div><div class="country-empty">${escapeHtml(site.error || 'Veri alınamadı')}</div></article>`;
-                    const s7 = site.periods?.sevenDays || {}, s30 = site.periods?.thirtyDays || {};
-                    return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div></div><span class="badge badge--good">CANLI</span></div><div class="seo-periods"><div class="seo-period"><span class="seo-period__label">7 gün · tıklama</span><strong class="seo-period__value">${formatNumber(s7.clicks)}</strong><span class="seo-row-note">${formatNumber(s7.impressions)} göst · ${formatPercent(s7.ctr)}</span></div><div class="seo-period"><span class="seo-period__label">30 gün · tıklama</span><strong class="seo-period__value">${formatNumber(s30.clicks)}</strong><span class="seo-row-note">${formatNumber(s30.impressions)} göst · ${formatPercent(s30.ctr)}</span></div></div><div style="color:#64748b;font-size:.64rem;margin-top:.55rem;">Ort. konum: 7g ${formatPosition(s7.position)} · 30g ${formatPosition(s30.position)}</div>${seoTable('SEO fırsatları · 30g', site.opportunities, 'query')}${seoTable('En iyi sorgular · 30g', site.topQueries, 'query')}${seoTable('En iyi sayfalar · 30g', site.topPages, 'page')}</article>`;
-                }).join('');
-                seoContent.innerHTML = `<div style="color:#64748b;font-size:.7rem;margin-bottom:.75rem;">Son GSC verisi: ${escapeHtml(data.dataThrough || '—')}</div><div class="seo-sites-grid">${cards}</div>`;
-            } catch {
-                googleState.gsc = { fresh: 0 }; renderGooglePipe();
-                seoContent.innerHTML = '<div class="country-empty">Search Console verisi şu anda alınamadı.</div>';
-            }
+        let gscSnapshot=null,gscLoading=false;
+        const gscReason={not_configured:'OAuth yapılandırması eksik',not_authorized:'Search Console henüz yetkilendirilmedi',authorization:'Google erişimi reddetti; yetkiyi kontrol edin',rate_limited:'Google API istek limiti',timeout:'Rapor zaman aşımı',network_error:'Ağ bağlantısı kurulamadı',redirect_blocked:'Yönlendirme engellendi',invalid_response:'API yanıtı doğrulanamadı',no_reported_data:'Google bu dönemde veri bildirmedi',provider_error:'Google API hatası'};
+        function renderGsc(note='',stale=false){
+            const data=gscSnapshot;
+            if(!data)return;
+            googleState.gsc={fresh:stale?0:data.sites.filter(s=>s.status==='reported').length};renderGooglePipe();
+            const cards=data.sites.map(site=>{
+                if(!site.ok)return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div><div class="seo-row-note">Alım: ${escapeHtml(site.generatedAt||data.generatedAt||'—')}</div></div><span class="badge badge--warn">${stale?'ESKİ VERİ':'VERİ YOK'}</span></div><div class="country-empty">${escapeHtml([...new Set(Object.values(site.errors||{}).map(x=>gscReason[x]||'Veri alınamadı'))].join(' · ')||'Veri alınamadı')}</div><button class="btn" type="button" data-gsc-site="${escapeHtml(site.key)}">Bu mülkü yenile</button></article>`;
+                const s7=site.periods?.sevenDays||{},s30=site.periods?.thirtyDays||{};
+                    return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div><div class="seo-row-note">Alım: ${escapeHtml(site.generatedAt||data.generatedAt||'—')}</div></div><span class="badge ${!stale&&site.status==='reported'?'badge--good':'badge--warn'}">${stale?'ESKİ VERİ':site.status==='reported'?'RAPORLU':'KISMİ'}</span></div><div class="seo-periods"><div class="seo-period"><span class="seo-period__label">7 gün · tıklama</span><strong class="seo-period__value">${formatNumber(s7.clicks)}</strong><span class="seo-row-note">${formatNumber(s7.impressions)} göst · ${Number.isFinite(s7.ctr)?formatPercent(s7.ctr):'—'}</span></div><div class="seo-period"><span class="seo-period__label">30 gün · tıklama</span><strong class="seo-period__value">${formatNumber(s30.clicks)}</strong><span class="seo-row-note">${formatNumber(s30.impressions)} göst · ${Number.isFinite(s30.ctr)?formatPercent(s30.ctr):'—'}</span></div></div><div style="color:#64748b;font-size:.64rem;margin-top:.55rem;">Ort. konum: 7g ${formatPosition(s7.position)} · 30g ${formatPosition(s30.position)}</div>${seoTable('SEO fırsatları · 30g', site.opportunities, 'query')}${seoTable('En iyi sorgular · 30g', site.topQueries, 'query')}${seoTable('En iyi sayfalar · 30g', site.topPages, 'page')}${site.status!=='reported'?`<div class="country-empty">${escapeHtml(Object.values(site.errors||{}).map(x=>gscReason[x]||'Veri alınamadı').filter((v,i,a)=>a.indexOf(v)===i).join(' · '))}</div><button class="btn" type="button" data-gsc-site="${escapeHtml(site.key)}">Bu mülkü yenile</button>`:''}</article>`;
+            }).join('');
+            seoContent.innerHTML=`<div class="panel__desc">İstenen kesinleşmiş dönem sonu: ${escapeHtml(data.dataThrough||'—')} · Genel alım: ${escapeHtml(data.generatedAt||'—')}${note?' · '+escapeHtml(note):''}. Eksik metrikler sıfır değildir.</div><div class="seo-sites-grid">${cards}</div>`;
         }
+        async function loadSeo(site=''){
+            if(gscLoading)return;gscLoading=true;
+            try{
+                const res=await fetch('/api/gsc/seo'+(site?'?site='+encodeURIComponent(site):''),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                const data=await res.json();
+                if(!res.ok||!data.connected||!Array.isArray(data.sites))throw Object.assign(Error(gscReason[data.reason]||'Search Console verisi alınamadı'),{gscCode:data.reason});
+                if(site&&gscSnapshot&&data.dataThrough===gscSnapshot.dataThrough){gscSnapshot={...gscSnapshot,sites:gscSnapshot.sites.map(s=>data.sites.find(n=>n.key===s.key)||s)};}
+                else if(!site)gscSnapshot=data;
+                else {renderGsc('Rapor dönemi değişti; üstteki Yenile düğmesi ile tüm mülkleri yenileyin.',true);return;}
+                renderGsc();
+            }catch(e){
+                if(gscSnapshot){renderGsc('Son başarılı alım korunuyor; yeni rapor alınamadı',true);}
+                else{googleState.gsc={fresh:0};renderGooglePipe();seoContent.textContent=e instanceof Error?e.message:'Search Console verisi alınamadı';if(['authorization','not_authorized'].includes(e?.gscCode)){const link=document.createElement('a');link.className='seo-connect';link.href='/api/gsc/start?analytics=1';link.textContent='GA4 + Search Console’u yeniden bağla';seoContent.append(link);}}
+            }finally{gscLoading=false;}
+        }
+        seoContent?.addEventListener('click',event=>{const button=event.target.closest('[data-gsc-site]');if(button&&!gscLoading)loadSeo(button.dataset.gscSite);});
 
         // Yandex is fetched only through its own or the global manual refresh.
         const yandexButton = document.getElementById('yandex-refresh');
