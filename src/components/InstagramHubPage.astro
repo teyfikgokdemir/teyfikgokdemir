@@ -1,7 +1,6 @@
 ---
 import ContentPage from './ContentPage.astro';
 import { site } from '../data/site';
-import { withWhatsAppSource } from '../i18n/whatsapp';
 import type { Locale } from '../i18n/locales';
 
 interface Props {
@@ -42,7 +41,7 @@ const copy = {
     contactKicker: 'DOĞRUDAN İLETİŞİM',
     contactTitle: 'Ne üzerine konuşmak istersin?',
     contactText: 'Kısa bir mesaj yeterli. Mevcut işini, hedef pazarını veya çözmek istediğin dijital darboğazı yaz; doğru başlangıç noktasını birlikte netleştirelim.',
-    whatsapp: 'WhatsApp’tan yaz',
+    whatsapp: 'E-posta yaz',
     note: 'Bağlantılar, Instagram bio trafiğini ve hangi projenin ilgi çektiğini anlamaya yardımcı olacak şekilde ölçümlenir.',
     destinations: [
       ['DİJİTAL SATIŞ SİSTEMLERİ', 'QCT Commerce', 'E-ticaret, çok dilli web, görünürlük ve satış otomasyonu için Türkiye odaklı ticari sistemler.', 'Dijital projen için yaz', 'qct-commerce', 'commerce'],
@@ -66,7 +65,7 @@ const copy = {
     contactKicker: 'DIRECT CONTACT',
     contactTitle: 'What would you like to discuss?',
     contactText: 'A short message is enough. Share your business, target market or digital bottleneck and we will clarify the right starting point together.',
-    whatsapp: 'Write on WhatsApp',
+    whatsapp: 'Write an email',
     note: 'Links are measured to understand Instagram bio traffic and which project attracts interest.',
     destinations: [
       ['DIGITAL COMMERCE SYSTEMS', 'QCT Commerce', 'Digital commerce, multilingual web, search visibility and sales automation for growing businesses.', 'Discuss your digital project', 'qct-commerce', 'commerce'],
@@ -90,7 +89,7 @@ const copy = {
     contactKicker: 'ПРЯМОЙ КОНТАКТ',
     contactTitle: 'О чём вы хотели бы поговорить?',
     contactText: 'Достаточно короткого сообщения. Опишите бизнес, целевой рынок или цифровое узкое место — вместе определим правильную отправную точку.',
-    whatsapp: 'Написать в WhatsApp',
+    whatsapp: 'Написать по электронной почте',
     note: 'Ссылки размечены, чтобы понимать трафик из bio Instagram и интерес к каждому проекту.',
     destinations: [
       ['СИСТЕМЫ ЦИФРОВЫХ ПРОДАЖ', 'QCT Commerce', 'Цифровая торговля, многоязычный web, видимость и автоматизация продаж для растущих компаний.', 'Обсудить цифровой проект', 'qct-commerce', 'commerce'],
@@ -114,7 +113,7 @@ const copy = {
     contactKicker: 'ارتباط مستقیم',
     contactTitle: 'درباره چه موضوعی گفت‌وگو کنیم؟',
     contactText: 'یک پیام کوتاه کافی است. کسب‌وکار، بازار هدف یا گلوگاه دیجیتال خود را بنویسید تا نقطه شروع مناسب را با هم مشخص کنیم.',
-    whatsapp: 'ارسال پیام در واتساپ',
+    whatsapp: 'ارسال ایمیل',
     note: 'لینک‌ها برای اندازه‌گیری ترافیک bio اینستاگرام و علاقه به هر پروژه علامت‌گذاری شده‌اند.',
     destinations: [
       ['سیستم‌های فروش دیجیتال', 'QCT Commerce', 'تجارت دیجیتال، وب چندزبانه، دیده‌شدن و خودکارسازی فروش برای کسب‌وکارهای در حال رشد.', 'گفت‌وگو درباره پروژه دیجیتال', 'qct-commerce', 'commerce'],
@@ -138,7 +137,7 @@ const copy = {
     contactKicker: 'ДИРЕКТЕН КОНТАКТ',
     contactTitle: 'За што би сакале да разговараме?',
     contactText: 'Доволна е кратка порака. Споделете го бизнисот, целниот пазар или дигиталниот проблем и заедно ќе ја одредиме вистинската почетна точка.',
-    whatsapp: 'Пишете на WhatsApp',
+    whatsapp: 'Пишете по е-пошта',
     note: 'Врските се означени за мерење на Instagram bio сообраќајот и интересот за секој проект.',
     destinations: [
       ['ДИГИТАЛНИ ПРОДАЖНИ СИСТЕМИ', 'QCT Commerce', 'Дигитална трговија, повеќејазичен web, видливост и автоматизација на продажбата.', 'Разговарајте за проектот', 'qct-commerce', 'commerce'],
@@ -162,7 +161,7 @@ const copy = {
     contactKicker: 'DIREKTAN KONTAKT',
     contactTitle: 'O čemu želite da razgovaramo?',
     contactText: 'Dovoljna je kratka poruka. Podelite posao, ciljano tržište ili digitalno usko grlo i zajedno ćemo odrediti pravi početak.',
-    whatsapp: 'Pišite na WhatsApp',
+    whatsapp: 'Pišite e-poštom',
     note: 'Veze su označene kako bismo razumeli Instagram bio saobraćaj i interesovanje za svaki projekat.',
     destinations: [
       ['SISTEMI DIGITALNE PRODAJE', 'QCT Commerce', 'Digitalna trgovina, višejezički web, vidljivost i automatizacija prodaje za rastuće firme.', 'Razgovarajte o projektu', 'qct-commerce', 'commerce'],
@@ -186,7 +185,7 @@ const copy = {
     contactKicker: 'KONTAKT I DREJTPËRDREJTË',
     contactTitle: 'Për çfarë dëshironi të flasim?',
     contactText: 'Mjafton një mesazh i shkurtër. Ndani biznesin, tregun e synuar ose pengesën digjitale dhe së bashku do të përcaktojmë pikën e duhur të nisjes.',
-    whatsapp: 'Shkruani në WhatsApp',
+    whatsapp: 'Shkruani me e-mail',
     note: 'Lidhjet janë shënuar për të kuptuar trafikun nga Instagram bio dhe interesin për çdo projekt.',
     destinations: [
       ['SISTEME SHITJESH DIGJITALE', 'QCT Commerce', 'Tregti digjitale, web shumëgjuhësh, dukshmëri dhe automatizim shitjesh për bizneset në rritje.', 'Flisni për projektin', 'qct-commerce', 'commerce'],
@@ -210,7 +209,7 @@ const copy = {
     contactKicker: 'LIÊN HỆ TRỰC TIẾP',
     contactTitle: 'Chủ đề bạn muốn cùng thảo luận?',
     contactText: 'Chỉ cần gửi một tin nhắn ngắn gọn nêu rõ lĩnh vực kinh doanh hiện tại, thị trường mục tiêu hoặc nút thắt chuỗi cung ứng/kỹ thuật số của bạn để xác định hướng đi phù hợp nhất.',
-    whatsapp: 'Nhắn qua WhatsApp',
+    whatsapp: 'Gửi email',
     note: 'Các liên kết được gắn thẻ nhằm tối ưu trải nghiệm điều hướng và đo lường mức độ quan tâm của từng dự án.',
     destinations: [
       ['HỆ THỐNG BÁN HÀNG SỐ', 'QCT Commerce', 'Nền tảng thương mại điện tử, web đa ngôn ngữ, tối ưu hiển thị tìm kiếm và tự động hóa bán hàng cho doanh nghiệp tăng trưởng.', 'Trao đổi về dự án số', 'qct-commerce', 'commerce'],
@@ -234,7 +233,7 @@ const copy = {
     contactKicker: '直接联系',
     contactTitle: '您想就什么议题展开对话？',
     contactText: '发送简短信息即可。说明您的现有业务、目标市场或希望解决的供应链/数字化瓶颈，让我们共同探讨最佳切入点。',
-    whatsapp: '通过 WhatsApp 沟通',
+    whatsapp: '通过电子邮件联系',
     note: '所有链接均配置参数，用于分析 Instagram Bio 渠道流量及各业务板块关注度。',
     destinations: [
       ['数字化销售体系', 'QCT Commerce', '面向出海及成长型企业的电商独立站、多语言 Web、搜索可见性与销售自动化系统。', '探讨数字化项目', 'qct-commerce', 'commerce'],
@@ -292,7 +291,7 @@ const pageSchema = {
 const whatsappText = locale === 'tr'
   ? 'Merhaba Teyfik, Instagram profilinden ulaşıyorum. Konum: '
   : 'Hello Teyfik, I am reaching you from your Instagram profile. Topic: ';
-const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(whatsappText))}`;
+const emailHref = `mailto:${site.email}?body=${encodeURIComponent(whatsappText)}`;
 ---
 
 <ContentPage
@@ -332,7 +331,7 @@ const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(w
       <p class="instagram-hub-kicker">{strings.contactKicker}</p>
       <h2 id="instagram-hub-contact-title">{strings.contactTitle}</h2>
       <p>{strings.contactText}</p>
-      <a class="instagram-hub-contact__button" href={whatsappHref} data-instagram-route="whatsapp">
+      <a class="instagram-hub-contact__button" href={emailHref} data-instagram-route="email">
         {strings.whatsapp}
       </a>
     </section>

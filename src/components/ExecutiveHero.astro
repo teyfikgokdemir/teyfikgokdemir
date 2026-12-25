@@ -2,9 +2,9 @@
 import { site } from '../data/site';
 interface Props {
   ui: { eyebrow: string; title: string; primary: string; secondary: string };
-  whatsappHref: string;
+  emailHref: string;
 }
-const { ui, whatsappHref } = Astro.props;
+const { ui, emailHref } = Astro.props;
 const portrait = site.images.hero;
 ---
 <section id="top" class="hero tg-portrait" aria-labelledby="tg-name">
@@ -17,7 +17,7 @@ const portrait = site.images.hero;
     <p class="tg-pitch">{ui.title}</p>
     <div class="tg-links">
       <a href="#ventures">{ui.primary}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16m-7-7 7 7 7-7"/></svg></a>
-      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">{ui.secondary}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+      <a href={emailHref}>{ui.secondary}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
     </div>
   </div>
   <div class="tg-firms" dir="ltr">

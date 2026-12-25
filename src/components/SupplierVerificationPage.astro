@@ -81,7 +81,7 @@ const copy = {
     decisionTitle: '在付款或下达量产订单前必须补齐证据链。',
     decisionText: '若关键信息存在缺失，先暂停决策，通过独立可信的多方渠道交叉求证。将产品标准、合同主体、检测单证、到岸价格与物流模型汇总为完整档案。',
     ctseg: '向 CTSEG 提交商业合作需求',
-    whatsapp: '发送 WhatsApp 咨询',
+    whatsapp: '发送电子邮件咨询',
     relatedLabel: '系列内容',
     relatedTitle: '返回商业机会评估清单。',
     relatedText: '回顾涵盖产品定义、目标市场、供应商核验、商务条款及后续落地的五步商业机会评估清单。',
@@ -105,7 +105,7 @@ const ctsegBase = locale === 'tr' ? 'https://ctseg.com.tr/tr/iletisim/' : locale
 const ctsegUrl = tracked(ctsegBase, 'third_post_ctseg');
 const tradeUrl = tracked(`${site.origin}${locale === 'tr' ? '/instagram/tedarik/' : `/${locale}/instagram/tedarik/`}`, 'from_supplier_verification');
 const instagramUrl = `https://www.instagram.com/teyfikgokdemir/?utm_source=website&utm_medium=referral&utm_campaign=instagram_growth&utm_content=supplier_verification`;
-const whatsappUrl = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(strings.whatsappText)}`;
+const emailHref = `mailto:${site.email}?body=${encodeURIComponent(strings.whatsappText)}`;
 const pageSchema = { '@type': 'HowTo', '@id': siteUrl(locale) + '#howto', name: strings.title, description: strings.description, url: siteUrl(locale), inLanguage: locale, isPartOf: { '@id': site.origin + '/#website' }, author: { '@id': site.origin + '/#person' }, step: strings.signals.map(([name, text], index) => ({ '@type': 'HowToStep', position: index + 1, name, text })) };
 ---
 
@@ -138,7 +138,7 @@ const pageSchema = { '@type': 'HowTo', '@id': siteUrl(locale) + '#howto', name: 
       <p>{strings.decisionText}</p>
       <div class="supplier-verification__actions">
         <a class="button button--primary" href={ctsegUrl} data-supplier-route="ctseg">{strings.ctseg}</a>
-        <a class="button button--secondary" href={whatsappUrl} data-supplier-route="whatsapp">{strings.whatsapp}</a>
+        <a class="button button--secondary" href={emailHref} data-supplier-route="email">{strings.whatsapp}</a>
       </div>
     </section>
     <section class="supplier-verification__related" aria-labelledby="supplier-related-title">
