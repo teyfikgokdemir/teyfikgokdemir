@@ -2,7 +2,6 @@
 import type { SiteContent } from '../i18n/content';
 import type { Locale } from '../i18n/locales';
 import { site } from '../data/site';
-import { whatsAppContactMessages, withWhatsAppSource } from '../i18n/whatsapp';
 import SitewidePalette from './SitewidePalette.astro';
 
 interface Props { copy: SiteContent; locale?: Locale | 'fa'; }
@@ -73,7 +72,6 @@ const arrow = '<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14
         <span class="footer-label">{text.contact}</span>
         <nav aria-label={text.contact}>
           <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(whatsAppContactMessages[locale]))}`} target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><span aria-hidden="true"></span></a>
         </nav>
       </div>
     </div>

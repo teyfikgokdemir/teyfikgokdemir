@@ -2,8 +2,6 @@ export const site = {
   name: 'Teyfik Gökdemir',
   origin: 'https://teyfikgokdemir.com',
   email: 'info@teyfikgokdemir.com',
-  phone: '+90 545 678 26 55',
-  whatsapp: '905456782655',
   telegram: 'teyfikgokdemir',
   images: {
     hero: {

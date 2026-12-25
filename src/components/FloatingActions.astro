@@ -1,7 +1,5 @@
 ---
 import type { Locale } from '../i18n/locales';
-import { site } from '../data/site';
-import { whatsAppContactMessages, withWhatsAppSource } from '../i18n/whatsapp';
 
 type SupportedLocale = Locale | 'fa' | 'zh';
 
@@ -11,20 +9,18 @@ interface Props {
 
 const { locale } = Astro.props;
 
-const labels: Record<SupportedLocale, { whatsapp: string; top: string }> = {
-  ru: { whatsapp: 'Связаться с Тейфиком в WhatsApp', top: 'Наверх' },
-  en: { whatsapp: 'Contact Teyfik on WhatsApp', top: 'Back to top' },
-  tr: { whatsapp: 'WhatsApp üzerinden iletişime geç', top: 'Sayfa başına dön' },
-  sq: { whatsapp: 'Kontaktoni në WhatsApp', top: 'Kthehu në krye' },
-  mk: { whatsapp: 'Контактирајте преку WhatsApp', top: 'Назад на врвот' },
-  sr: { whatsapp: 'Kontakt putem WhatsApp-a', top: 'Nazad na vrh' },
-  fa: { whatsapp: 'تماس با تیفیک در واتس‌اپ', top: 'بازگشت به بالای صفحه' },
-  zh: { whatsapp: '通过 WhatsApp 联系 Teyfik', top: '返回顶部' },
-  vi: { whatsapp: 'Liên hệ với Teyfik qua WhatsApp', top: 'Về đầu trang' },
+const labels: Record<SupportedLocale, { top: string }> = {
+  ru: { top: 'Наверх' },
+  en: { top: 'Back to top' },
+  tr: { top: 'Sayfa başına dön' },
+  sq: { top: 'Kthehu në krye' },
+  mk: { top: 'Назад на врвот' },
+  sr: { top: 'Nazad na vrh' },
+  fa: { top: 'بازگشت به بالای صفحه' },
+  zh: { top: '返回顶部' },
+  vi: { top: 'Về đầu trang' },
 };
 
-const whatsappUrl =
-  `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(withWhatsAppSource(whatsAppContactMessages[locale]))}`;
 ---
 <div class="floating-actions safe-floating-actions" data-locale={locale} aria-label="Quick actions">
   <button
@@ -52,27 +48,6 @@ const whatsappUrl =
     </svg>
   </button>
 
-  <a
-    class="floating-action whatsapp-action"
-    href={whatsappUrl}
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label={labels[locale].whatsapp}
-    title={labels[locale].whatsapp}
-  >
-    <svg
-      viewBox="0 0 32 32"
-      width="24"
-      height="24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        fill="#ffffff"
-        d="M16 2a13.8 13.8 0 0 0-11.8 21.1L2.3 30l7.1-1.9A13.8 13.8 0 1 0 16 2zm8.1 19.6c-.3.9-1.8 1.7-2.5 1.8-.7.1-1.6.3-5.2-1.2-4.3-1.8-7.1-6.1-7.3-6.4-.2-.3-1.6-2.2-1.6-4.2s1-3 1.4-3.4c.4-.4.8-.5 1.1-.5h.8c.3 0 .6 0 .8.6.3.8 1 2.5 1.1 2.7.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.4.4-.2.8.5.9 1.4 2.1 2.6 3.1 1.5 1.4 2.8 1.8 3.2 2 .4.2.6.2.8-.1.2-.3 1-1.1 1.3-1.5.3-.4.6-.3 1-.2s2.4 1.1 2.8 1.3c.4.2.7.3.8.5.1.4-.2 1.8-.5 2.7z"
-      />
-    </svg>
-  </a>
 </div>
 
 <style>
@@ -126,23 +101,8 @@ const whatsappUrl =
     outline-offset: 3px;
   }
 
-  .whatsapp-action {
-    border-color: #25d366;
-    background: #25d366;
-    color: #fff;
-    font-size: .7rem;
-    font-weight: 900;
-    letter-spacing: .08em;
-  }
 
-  .whatsapp-action:hover {
-    border-color: #20bd5a;
-    background: #20bd5a;
-  }
 
-  .whatsapp-action svg {
-    display: block;
-  }
 
   .back-to-top {
     color: #f3eee6;

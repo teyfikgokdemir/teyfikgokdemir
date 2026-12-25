@@ -33,6 +33,24 @@ if (fs.existsSync(path.join('public', 'sitemap.xml')) || fs.existsSync(path.join
 
 if (!fs.existsSync(dist)) throw new Error('dist/ bulunamadı. Önce npm run build çalıştırın.');
 walk(dist);
+// Public contact channels must be email-only. Keep historical analytics and private login untouched.
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  for (const tag of tags(html, 'a')) {
+    const href = attr(tag, 'href') ?? '';
+    if (/^(?:tel:|(?:https?:\/\/)?(?:wa\.me|(?:api\.|web\.)?whatsapp\.com)(?:\/|$))/i.test(href)) {
+      errors.push(`${routeFor(file)}: non-email direct contact link (${href}).`);
+    }
+  }
+}
+for (const locale of ['tr','en','ru','mk','sr','sq','fa','zh','vi']) {
+  const home = path.join(dist, locale === 'tr' ? 'index.html' : `${locale}/index.html`);
+  const html = fs.readFileSync(home, 'utf8');
+  if (!html.includes('mailto:info@teyfikgokdemir.com') || html.includes('https://wa.me/')) {
+    errors.push(`${routeFor(home)}: email-only homepage contact contract failed.`);
+  }
+}
+
 // The public site's retired glass section must not ship as pages or discovery links.
 const retiredGlassRoute = /\/(?:cam-rehberi|turkiyeden-cam-tedariki|glass-guide|glass-sourcing-from-turkiye)(?:[\/"'<\s]|$)/i;
 for (const file of htmlFiles) {
