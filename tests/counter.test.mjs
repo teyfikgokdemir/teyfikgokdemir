@@ -430,7 +430,7 @@ test('Search Console reports all six sites without the retired CTSEG Glass query
   };
 
   const response = await onSeoRequest({
-    request: new Request('https://teyfikgokdemir.com/api/gsc/seo', { headers: { 'sec-fetch-site': 'same-origin' } }),
+    request: new Request('https://cansu.teyfikgokdemir.com/api/gsc/seo', { headers: { 'sec-fetch-site': 'same-origin' } }),
     env: { CANSU_GSC_TOKENS: kv, GSC_CLIENT_ID: 'client', GSC_CLIENT_SECRET: 'secret' },
   });
   const body = await response.json();
@@ -439,6 +439,39 @@ test('Search Console reports all six sites without the retired CTSEG Glass query
   assert.ok(body.sites.some((site) => site.key === 'qctone' && site.property === 'sc-domain:qctone.com'));
   assert.ok(requestedDimensions.every((dimensions) => dimensions.join(',') !== 'query,page'));
   assert.ok(body.sites.every((site) => !('glassSeo' in site)));
+});
+
+test('Search Console preserves totals on detail failures, bounds concurrency and denies public host',async()=>{
+  const kv=new FakeKv();kv.values.set('gsc_refresh_token','fixture-token');
+  const env={CANSU_GSC_TOKENS:kv,GSC_CLIENT_ID:'fixture-client',GSC_CLIENT_SECRET:'fixture-secret'};
+  let active=0,peak=0,calls=0;
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(init.redirect,'manual');
+    if(String(url).includes('oauth2.googleapis.com/token'))return Response.json({access_token:'fixture-abc'});
+    calls++;active++;peak=Math.max(peak,active);
+    await new Promise(r=>setTimeout(r,2));active--;
+    const dim=JSON.parse(init.body).dimensions;
+    if(dim[0]==='query')return Response.json({error:{message:'private fixture token'}},{status:503});
+    if(dim[0]==='page')return Response.json({rows:[]});
+    return Response.json({rows:[{clicks:0,impressions:4,ctr:0,position:8}]});
+  };
+  const u='https://cansu.teyfikgokdemir.com/api/gsc/seo';
+  const result=await(await onSeoRequest({request:new Request(u),env})).json();
+  assert.equal(calls,24);assert.ok(peak<=4);
+  assert.ok(result.sites.every(s=>s.status==='partial'&&s.periods.sevenDays.clicks===0&&s.periods.thirtyDays.impressions===4&&s.topQueries===null&&Array.isArray(s.topPages)));
+  assert.ok(!JSON.stringify(result).includes('private fixture token'));
+  const before=calls;
+  const one=await(await onSeoRequest({request:new Request(u+'?site=qctone'),env})).json();
+  assert.equal(one.sites.length,1);assert.equal(calls-before,4);
+  for(const url of ['https://teyfikgokdemir.com/api/gsc/seo','https://preview.teyfikgokdemir.pages.dev/api/gsc/seo']){
+   assert.equal((await onSeoRequest({request:new Request(url),env})).status,403);
+  }
+  assert.equal((await onSeoRequest({request:new Request(u,{headers:{origin:'https://other.example'}}),env})).status,403);
+  for(const [code,reason] of [['invalid_grant','authorization'],['invalid_client','not_configured'],['fixture-other','invalid_response']]){
+   globalThis.fetch=async()=>Response.json({error:code,error_description:'private fixture token'},{status:400});
+   const report=await(await onSeoRequest({request:new Request(u),env})).json();
+   assert.equal(report.reason,reason);assert.ok(!JSON.stringify(report).includes('private fixture token'));
+  }
 });
 
 test('analytics infrastructure contains no Olivon tracking or reporting targets', async () => {
