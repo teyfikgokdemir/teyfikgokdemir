@@ -43,7 +43,7 @@ try {
           ? answer({ok:true,generatedAt:new Date().toISOString(),data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
           : answer({ok:false,code:'rate_limited'},429);
         if (url.pathname === '/api/ga4') { await new Promise(resolve=>setTimeout(resolve,20)); return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]}); }
-        if (url.pathname === '/api/gsc/seo') return answer({connected:true,dataThrough:'2026-12-15',sites:keys.map(key=>({key,name:key,property:key,ok:true,periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}}}))});
+        if (url.pathname === '/api/gsc/seo') return key?answer({connected:false,reason:'timeout'}):answer({connected:true,dataThrough:'2026-12-15',generatedAt:time,sites:keys.map(key=>({key,name:key,property:key,ok:true,status:key==='qctone'?'partial':'reported',periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}},topQueries:key==='qctone'?null:[],topPages:[],opportunities:[],errors:key==='qctone'?{queries:'timeout'}:{}}))});
         if (url.pathname === '/api/yandex/webmaster' && url.searchParams.get('mode')==='connection') return answer(width===390?{ok:false,configured:true,connected:false,reason:'deadline_exceeded',elapsed_band:'6_to_8s'}:{ok:true,configured:true,connected:true,elapsed_band:'under_1s'});
         if (url.pathname === '/api/yandex/webmaster') return answer(width===390?{ok:true,configured:false,reason:'not_configured',sites:[]}:{ok:true,configured:true,generatedAt:time,period:{from:'2026-11-14',through:'2026-12-13'},sites:[{key:'qctone',name:'QCTONE',host:'qctone.com',status:'partial',summary:{indexed:0,excluded:2,sqi:null},search:{clicks:{total:0,days:1,through:'2026-12-12'},impressions:{total:null,days:0,through:null}}},{key:'ctseg',name:'CTSEG',host:'ctseg.com.tr',status:'unavailable',summary:null,search:null,summaryError:'scope_missing',searchError:'scope_missing'}]});
         if (url.pathname === '/api/meta/social') {
@@ -141,6 +141,14 @@ try {
         assert.equal(await page.locator('#portfolio-source').inputValue(),tab);
         assert.equal(await page.locator('[data-provider-panel="umami"]').isVisible(),tab==='umami');
         assert.equal(await page.locator('[data-provider-panel="clarity"]').isVisible(),tab==='clarity');
+      }
+      if(tab==='seo'){
+        assert.match(await page.locator('#seo-content').textContent(),/KISMİ/);
+        assert.match(await page.locator('#seo-content').textContent(),/Google bu tabloda sonuç bildirmedi/);
+        assert.match(await page.locator('#seo-content').textContent(),/Rapor alınamadı veya eksik/);
+        await page.locator('[data-gsc-site="qctone"]').click();
+        await page.waitForFunction(()=>document.getElementById('seo-content')?.textContent.includes('ESKİ VERİ'));
+        assert.equal(calls.filter(call=>call==='/api/gsc/seo?site=qctone').length,1);
       }
       if (tab === 'bing') {
         assert.equal(calls.filter(c=>c==='/api/bing/webmaster').length,1,'only global manual Bing refresh');
