@@ -5,7 +5,7 @@ interface Env {
 }
 const SITES = new Set(['teyfikgokdemir', 'ctseg', 'mythborn', 'qct-studio', 'qct-commerce-tr', 'qctone']);
 const HOUR=3600000, FRESH=3*HOUR, STALE=24*HOUR, RETENTION=27*60*60;
-const ERRORS:Record<string,string>={missing_token:'Clarity proje bağlantısı yapılandırılmamış',rate_limited:'Clarity günlük istek limiti aşıldı',auth_error:'Clarity proje yetkisi doğrulanamadı',upstream_error:'Clarity API yanıt vermedi',upstream_timeout:'Clarity API zaman aşımı veya bağlantı sorunu',redirect_blocked:'Clarity API beklenmedik yönlendirme verdi',invalid_response:'Clarity API yanıtı geçersiz',no_reported_data:'Clarity trafik raporu henüz mevcut değil',cooldown:'Clarity istek aralığı dolmadı'};
+const ERRORS:Record<string,string>={missing_token:'Clarity proje bağlantısı yapılandırılmamış',rate_limited:'Clarity günlük istek limiti aşıldı',auth_error:'Clarity proje yetkisi doğrulanamadı',upstream_error:'Clarity API yanıt vermedi',upstream_timeout:'Clarity API zaman aşımı veya bağlantı sorunu',redirect_blocked:'Clarity API beklenmedik yönlendirme verdi',invalid_response:'Clarity API yanıtı geçersiz',no_reported_data:'Clarity henüz trafik raporu üretmedi',cooldown:'Clarity istek aralığı dolmadı'};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex, nofollow'}
 });
@@ -71,7 +71,7 @@ function result(site:string,days:string,state:RecordState,code?:string,status=50
   const stale=!!code||age(snapshot,now)>=FRESH;
   return json({ok:true,site,numOfDays:days,generatedAt:snapshot.generatedAt,data:snapshot.data,cached:true,stale,...(stale?{code:code||'cooldown',reason:ERRORS[code||'cooldown']}:{}),nextAllowedAt:new Date(state.nextAllowed).toISOString()});
  }
- return json({ok:false,site,code:code||'cooldown',reason:ERRORS[code||'cooldown'],nextAllowedAt:new Date(state.nextAllowed).toISOString()},status);
+ return json({ok:false,site,code:code||'cooldown',reason:ERRORS[code||'cooldown'],nextAllowedAt:new Date(state.nextAllowed).toISOString()},code==='no_reported_data'?200:status);
 }
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url=new URL(request.url);
