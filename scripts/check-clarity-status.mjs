@@ -22,7 +22,7 @@ function fixture(payloadFor, ga4Payload = { ok: false }, searchValue = '') {
     calls++;active++;maxActive=Math.max(maxActive,active);await Promise.resolve();active--;
     const payload=payloadFor(new URL(url,'https://example.com').searchParams.get('site'));
     if(payload.html)return new Response('<!DOCTYPE html>private marker',{status:payload.status||504,headers:{'content-type':'text/html'}});
-    return new Response(JSON.stringify(payload),{status:payload.ok?200:payload.code==='rate_limited'?429:502,headers:{'content-type':'application/json'}});
+    return new Response(JSON.stringify(payload),{status:payload.status??(payload.ok||payload.code==='no_reported_data'?200:payload.code==='rate_limited'?429:502),headers:{'content-type':'application/json'}});
   } });
   node('clarity-overview-grid');
   node('ga4-overview-grid');
@@ -86,6 +86,12 @@ await vm.runInContext('loadClarity()',html.context);
 assert.match(html.nodes.get('clarity-site-grid').innerHTML,/Cansu ağ geçidi zaman aşımı/);
 assert.doesNotMatch(html.nodes.get('clarity-site-grid').innerHTML,/DOCTYPE|private marker/);
 assert.equal(html.nodes.get('clarity-sessions').textContent,'15');
+const notReported=fixture(key=>key==='qctone'?{ok:false,code:'no_reported_data'}:success);
+await vm.runInContext('loadClarity()',notReported.context);
+assert.match(notReported.nodes.get('clarity-site-grid').innerHTML,/Clarity henüz trafik raporu üretmedi/);
+assert.doesNotMatch(notReported.nodes.get('clarity-site-grid').innerHTML,/HTTP 502/);
+assert.equal(notReported.nodes.get('clarity-sessions').textContent,'15');
+assert.match(notReported.nodes.get('clarity-api-status').textContent,/5\/6 güncel rapor/);
 const stale=fixture(key=>key==='qctone'?{...success,stale:true,cached:true,code:'upstream_timeout'}:success);
 await vm.runInContext('loadClarity()',stale.context);
 assert.match(stale.nodes.get('clarity-site-grid').innerHTML,/ESKİ VERİ/);
@@ -103,9 +109,19 @@ assert.equal((await api.onRequestGet({request:new Request('https://example.com/a
 for(const [status,code] of [[429,'rate_limited'],[401,'auth_error'],[403,'auth_error'],[500,'upstream_error'],[302,'redirect_blocked']]){
  api.fetch=async(_,init)=>{calls++;assert.equal(init.redirect,'manual');return new Response('SENSITIVE_PROVIDER_DETAIL',{status});};
  const env={CLARITY_API_TOKEN:'fixture-'+status,CANSU_GSC_TOKENS:kv};
- let body=await(await api.onRequestGet({request,env})).json();assert.equal(body.code,code);
+ let response=await api.onRequestGet({request,env});assert.equal(response.status,status===429?429:502);let body=await response.json();assert.equal(body.code,code);
  assert.doesNotMatch(JSON.stringify(body),/fixture-|SENSITIVE_PROVIDER_DETAIL/);
  const before=calls;edge.clear();body=await(await api.onRequestGet({request,env})).json();assert.equal(body.code,code);assert.equal(calls,before);
+}
+for(const [i,empty] of [[],[{metricName:'Traffic',information:[]}]].entries()){
+ const env={CLARITY_API_TOKEN:'fixture-no-data-'+i,CANSU_GSC_TOKENS:kv};
+ api.fetch=async()=>{calls++;return Response.json(empty);};
+ let response=await api.onRequestGet({request,env});
+ assert.equal(response.status,200);
+ let body=await response.json();assert.equal(body.ok,false);assert.equal(body.code,'no_reported_data');assert.equal(body.data,undefined);
+ const priorCalls=calls;edge.clear();
+ response=await api.onRequestGet({request,env});assert.equal(response.status,200);
+ body=await response.json();assert.equal(body.ok,false);assert.equal(body.code,'no_reported_data');assert.equal(body.data,undefined);assert.equal(calls,priorCalls);
 }
 const env={CLARITY_API_TOKEN:'fixture-success',CANSU_GSC_TOKENS:kv};
 api.fetch=async()=>{calls++;return Response.json([{metricName:'Traffic',information:[{totalSessionCount:'0',distinctUserCount:0,unneeded:'private metric'}]}]);};

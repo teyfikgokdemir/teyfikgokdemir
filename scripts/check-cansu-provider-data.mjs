@@ -42,8 +42,12 @@ const clarityReq=new Request('https://cansu.teyfikgokdemir.com/api/clarity?site=
 for(const payload of [{}, [], [{metricName:'Traffic',information:[]}], [{metricName:'Traffic',information:[{totalSessionCount:0}]}]]) {
  const c=fixture('clarity',async()=>json(payload));
  const r=await c.onRequestGet({request:clarityReq,env:{CLARITY_API_TOKEN_QCTONE:'fixture-only'}});
- assert.equal(r.status,502);
- assert.equal((await r.json()).code,Array.isArray(payload)&&(payload.length===0||payload[0]?.information?.length===0)?'no_reported_data':'invalid_response');
+ const noData=Array.isArray(payload)&&(payload.length===0||payload[0]?.information?.length===0);
+ assert.equal(r.status,noData?200:502);
+ const body=await r.json();
+ assert.equal(body.code,noData?'no_reported_data':'invalid_response');
+ assert.equal(body.ok,false);
+ assert.equal(body.data,undefined);
 }
 const c=fixture('clarity',async()=>json([{metricName:'Traffic',information:[{totalSessionCount:'0',distinctUserCount:0}]}]));
 assert.equal((await c.onRequestGet({request:clarityReq,env:{CLARITY_API_TOKEN_QCTONE:'fixture-only'}})).status,200);
