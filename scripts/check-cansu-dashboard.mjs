@@ -84,6 +84,12 @@ try {
     for(const [pathname,count] of [['/api/overview',1],['/api/ga4',6],['/api/clarity',6],['/api/bing/webmaster',1],['/api/yandex/webmaster',1],['/api/meta/social',1],['/api/ga4/breakdown',1],['/api/sources',13]]) assert.equal(calls.filter(c=>c.split('?')[0]===pathname).length,count,'first global refresh '+pathname);
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
+    assert.equal(await page.locator('.executive-glass-hero').isVisible(), true, 'approved hero visible in overview');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme), 'dark', 'executive glass dark theme');
+    assert.equal(await page.locator('#lossless-chart .daily-stack').count(),7,'one stack per actual D1 day');
+    assert.match(await page.locator('#lossless-chart .daily-stack').nth(2).locator('title').textContent(),/Bot işaretsiz: 0 · Bot: 1/);
+    assert.equal(await page.locator('#lossless-chart .daily-stack').nth(2).locator('.chart-human').getAttribute('height'),'0');
+
     await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
     const reportCount=calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length;
     assert.equal(reportCount,1,'one explicit report load');
