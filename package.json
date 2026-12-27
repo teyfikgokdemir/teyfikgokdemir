@@ -24,12 +24,12 @@
     "check:cansu": "node scripts/check-cansu-dashboard.mjs && node scripts/check-bing-panel.mjs"
   },
   "dependencies": {
-    "astro": "file:vendor/astro-7.4.11-no-svgo.tgz"
+    "astro": "file:vendor/astro-7.5.3-no-svgo.tgz"
   },
   "devDependencies": {
     "playwright-core": "1.65.0",
     "sharp": "^0.35.3",
-    "vite": "8.3.8"
+    "vite": "8.4.2"
   },
   "allowScripts": {
     "esbuild@0.28.1": true

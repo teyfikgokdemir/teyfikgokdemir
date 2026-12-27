@@ -7,15 +7,16 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 // Temporary downstream Astro patch. Never use this script as an audit exception.
-const ASTRO_VERSION = '7.4.11';
-const UPSTREAM_INTEGRITY = 'sha512-c8gibLFCnzuXCXqsvTiMXbjCnuIjxGhWw6TO5n11cXzNrw36P3ZgBzsOoRUR4raG1r6cKWeE5oXQu4F3GCBofg==';
-const vendor = resolve('vendor/astro-7.4.11-no-svgo.tgz');
+const ASTRO_VERSION = '7.5.3';
+const UPSTREAM_INTEGRITY = 'sha512-R1V4+xE3ktJz8q1Tq8237oboYMC28Fh38t0pUx/A7NycT7e+GiAqh77aKHD2NzmG89UqgXYXbAz/cN0JSsraaA==';
+const vendor = resolve('vendor/astro-7.5.3-no-svgo.tgz');
+assert.doesNotMatch(readFileSync('astro.config.mjs', 'utf8'), /\b(svgOptimizer|svgoOptimizer)\b/, 'SVG optimizer must remain disabled while the temporary vendor opt-out is in use');
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 const sha = (bytes, algorithm='sha256') => createHash(algorithm).update(bytes).digest('hex');
 const integrity = path => 'sha512-'+createHash('sha512').update(readFileSync(path)).digest('base64');
 const astro = lock.packages['node_modules/astro'];
 assert.equal(astro.version, ASTRO_VERSION);
-assert.equal(astro.resolved, 'file:vendor/astro-7.4.11-no-svgo.tgz');
+assert.equal(astro.resolved, 'file:vendor/astro-7.5.3-no-svgo.tgz');
 assert.equal(integrity(vendor), astro.integrity);
 const blocked = /node_modules\/(svgo|css-select|css-what|domutils)(?:\/|$)/;
 assert.deepEqual(Object.keys(lock.packages).filter(path => blocked.test(path)), []);
