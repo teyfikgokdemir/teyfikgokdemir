@@ -14,6 +14,7 @@ const properties: PropertyConfig[] = [
   { key: 'qct-studio', name: 'qct-studio', property: 'sc-domain:qctstudio.com' },
   { key: 'qct-commerce-tr', name: 'qct-commerce-tr', property: 'sc-domain:qctcommerce.com' },
   { key: 'qctone', name: 'qctone', property: 'sc-domain:qctone.com' },
+  { key: 'yzb-foods', name: 'YZB Global Foods', property: 'sc-domain:yzbglobalfoods.com' },
 ];
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {

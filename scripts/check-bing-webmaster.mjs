@@ -51,7 +51,7 @@ assert.equal((await ctx.onRequestGet({request:new Request('https://teyfikgokdemi
 assert.equal((await ctx.onRequestGet({request:new Request(request.url,{headers:{origin:'https://other.example'}}),env})).status,403);
 assert.equal(posts.length+gets.length,0);
 const response=await (await ctx.onRequestGet({request,env})).json();
-assert.equal(response.sites.length,6);
+assert.equal(response.sites.length,7);assert.ok(response.sites.some(x=>x.key==='yzb-foods'&&x.host==='yzbglobalfoods.com'));
 const one=response.sites.find(s=>s.key==='qctone');
 assert.equal(one.traffic.clicks,0);assert.equal(one.traffic.impressions,4);assert.equal(one.traffic.days,2);
 assert.equal(one.traffic.through,current(7));assert.equal(one.status,'stale');

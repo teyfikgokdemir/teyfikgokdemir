@@ -26,6 +26,8 @@ assert.equal(result.sites.find(s=>s.key==='teyfikgokdemir').websiteId,'right-sit
 assert.equal(result.sites.find(s=>s.key==='teyfikgokdemir').periods.oneDay.visits,0);
 assert.equal(result.sites.find(s=>s.key==='qctone').connected,false);
 assert.equal(result.sites.find(s=>s.key==='qctone').periods,undefined);
+assert.equal(result.sites.find(s=>s.key==='yzb-foods').connected,false);
+assert.equal(result.sites.find(s=>s.key==='yzb-foods').periods,undefined);
 for(const invalid of [{}, {...valid, visits:null}, {...valid, visits:''}, {...valid, visits:-1}, {...valid, visits:{value:null}}]) {
  u=fixture('umami',async url=>String(url).endsWith('/websites')?json(websiteList):json(invalid));
  result=await (await u.onRequestGet({env:umamiEnvironment})).json();
@@ -64,4 +66,12 @@ const g=ga({metricHeaders:headers});
 const empty=await (await g.onRequestGet({request:gaReq,env:gaEnv})).json();
 assert.equal(empty.sites[0].connected,true);
 assert.equal(empty.sites[0].periods.oneDay.visits,0);
+const yzbGaReq=new Request('https://cansu.example/api/ga4?site=yzb-foods');
+const emptyYzb=await(await ga({metricHeaders:headers}).onRequestGet({request:yzbGaReq,env:gaEnv})).json();
+assert.equal(emptyYzb.sites[0].connected,false);assert.equal(emptyYzb.sites[0].periods,undefined);
+const reportedYzb=fixture('ga4',async(url)=>String(url).includes('oauth2')?json({access_token:'fixture'}):(
+ assert.match(String(url),/571808253:runReport$/),json({metricHeaders:headers,rows:[{dimensionValues:[{value:'oneDay'}],metricValues:Array(5).fill({value:'0'})}]})));
+const yzbReport=await(await reportedYzb.onRequestGet({request:yzbGaReq,env:gaEnv})).json();
+assert.equal(yzbReport.sites[0].connected,true);assert.equal(yzbReport.sites[0].periods.oneDay.visits,0);
+assert.equal((await(await c.onRequestGet({request:new Request('https://cansu.teyfikgokdemir.com/api/clarity?site=yzb-foods'),env:{}})).json()).code,'missing_token');
 console.log('PASS: provider response validation distinguishes confirmed zero from malformed responses, and aligns Umami project selection.');

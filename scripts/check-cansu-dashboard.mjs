@@ -9,7 +9,7 @@ if (!executablePath) throw new Error('Chrome/Chromium executable not found');
 const base = 'https://cansu-fixture.invalid';
 const previewDir = process.env.CANSU_PREVIEW_DIR;
 if (previewDir) await mkdir(previewDir,{recursive:true});
-const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone'];
+const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone','yzb-foods'];
 const time = '2026-12-18T10:00:00Z';
 const metric = {visits:4,visitors:3,pageviews:6,totaltime:12,bounces:1};
 const periods = {oneDay:metric,sevenDays:metric,thirtyDays:metric};
@@ -42,6 +42,7 @@ try {
         if (url.pathname === '/api/clarity') return key === 'ctseg'
           ? answer({ok:true,generatedAt:new Date().toISOString(),data:[{metricName:'Traffic',information:[{totalSessionCount:3,distinctUserCount:2}]}]})
           : answer({ok:false,code:'rate_limited'},429);
+        if (url.pathname === '/api/ga4' && key==='yzb-foods') return answer({ok:true,configured:true,sites:[{key,name:'YZB Global Foods',connected:false,reason:'GA4 mülkü henüz trafik raporu üretmedi'}]});
         if (url.pathname === '/api/ga4') { await new Promise(resolve=>setTimeout(resolve,20)); return answer({ok:true,configured:true,sites:[{key,name:key,connected:true,stale:key==='mythborn',periods}]}); }
         if (url.pathname === '/api/gsc/seo') return key?answer({connected:false,reason:'timeout'}):answer({connected:true,dataThrough:'2026-12-15',generatedAt:time,sites:keys.map(key=>({key,name:key,property:key,ok:true,status:key==='qctone'?'partial':'reported',periods:{sevenDays:{clicks:1},thirtyDays:{clicks:2}},topQueries:key==='qctone'?null:[],topPages:[],opportunities:[],errors:key==='qctone'?{queries:'timeout'}:{}}))});
         if (url.pathname === '/api/yandex/webmaster' && url.searchParams.get('mode')==='connection') return answer(width===390?{ok:false,configured:true,connected:false,reason:'deadline_exceeded',elapsed_band:'6_to_8s'}:{ok:true,configured:true,connected:true,elapsed_band:'under_1s'});
@@ -53,7 +54,7 @@ try {
         }
         if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
         if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
-        if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone',periods}))});
+        if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone'&&key!=='yzb-foods',periods}))});
         if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
           const events = {total:8,byType:{whatsapp_click:2,rfq_submit:3,purchase:3}};
@@ -61,7 +62,8 @@ try {
         }
         if (url.pathname === '/api/sources') {
           const version = url.searchParams.get('version');
-          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[1,2,0,1,3,0,1].map((humanViews,i)=>({day:'2026-12-'+(12+i),humanViews,botViews:[0,0,1,0,0,1,0][i],accept:0,reject:0})),topCountries:[{country:'TR',humanViews:5,botViews:1},{country:'US',humanViews:3,botViews:1}],topPaths:[{path:'/',humanViews:6,botViews:1},{path:'/example/',humanViews:2,botViews:1}],legacyQctoneViews:4});
+          if(key==='yzb-foods')return answer({ok:true,configured:false,sites:[{key,name:'YZB Global Foods',configured:false}]});
+          if (version === 'summary') return answer({ok:true,generatedAt:time,retentionDays:450,totals:{humanViews:8,botViews:2,totalViews:10,allTimeHuman:8,allTimeBot:2,consent},sites:keys.map(key=>key==='yzb-foods'?({key,name:'YZB Global Foods',configured:false}):({key,name:key,humanViews:1,botViews:1,totalViews:2,todayHuman:1,allTimeHuman:1,consent})),dailySeries:[1,2,0,1,3,0,1].map((humanViews,i)=>({day:'2026-12-'+(12+i),humanViews,botViews:[0,0,1,0,0,1,0][i],accept:0,reject:0})),topCountries:[{country:'TR',humanViews:5,botViews:1},{country:'US',humanViews:3,botViews:1}],topPaths:[{path:'/',humanViews:6,botViews:1},{path:'/example/',humanViews:2,botViews:1}],legacyQctoneViews:4});
           if (key === 'qctone') return answer({ok:false},503);
           return version === 'v2' ? answer({ok:true,totalSessions:16,sources:[{source:'Direct',views:2},{source:'instagram.com',views:3}]}) : answer({ok:true,pageviews:7,botPageviews:2});
         }
@@ -81,8 +83,8 @@ try {
     assert.deepEqual(await page.evaluate(()=>window.cansuIntervals),[],'no global timer');
     await page.locator('#header-refresh').click();
     await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
-    for(const [pathname,count] of [['/api/overview',1],['/api/ga4',6],['/api/clarity',6],['/api/bing/webmaster',1],['/api/yandex/webmaster',1],['/api/meta/social',1],['/api/ga4/breakdown',1],['/api/sources',13]]) assert.equal(calls.filter(c=>c.split('?')[0]===pathname).length,count,'first global refresh '+pathname);
-    await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/6') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/6') && document.getElementById('conversion-overview')?.textContent==='2');
+    for(const [pathname,count] of [['/api/overview',1],['/api/ga4',7],['/api/clarity',7],['/api/bing/webmaster',1],['/api/yandex/webmaster',1],['/api/meta/social',1],['/api/ga4/breakdown',1],['/api/sources',15]]) assert.equal(calls.filter(c=>c.split('?')[0]===pathname).length,count,'first global refresh '+pathname);
+    await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/7') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/7') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
     assert.equal(await page.locator('.executive-glass-hero').isVisible(), true, 'approved hero visible in overview');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme), 'dark', 'executive glass dark theme');
@@ -122,9 +124,10 @@ try {
     assert.equal(await page.locator('#pipe-google-action').textContent(),'KISMİ / HATA');
     assert.equal(await page.locator('#pipe-clarity-badge').textContent(),'KISMİ');
     assert.equal(await page.locator('#pipe-umami-badge').textContent(),'KISMİ');
-    assert.equal(calls.filter(call=>call.startsWith('/api/clarity')).length,6,'one shared export per site');
+    assert.equal(calls.filter(call=>call.startsWith('/api/clarity')).length,7,'one shared export per site');
     assert.match(await page.locator('#conversion-overview-detail').textContent(),/3 form\/RFQ girişimi · satış doğrulanmadı/);
     assert.match(await page.locator('#d1-coverage-note').textContent(),/4 sınıflandırılmamış/);
+    assert.match(await page.locator('#lossless-site-rows tr').filter({hasText:'YZB Global Foods'}).textContent(),/Ölçüm henüz bağlı değil · —/);
     assert.match(await page.locator('#attention-grid').textContent(),/GITHUB VERİSİ YOK/);
     assert.match(await page.locator('tr[data-site="teyfikgokdemir"] td').nth(3).textContent(),/SAĞLIKLI/);
     const navigate = async tab => width<=900 ? page.locator('#mobile-view-select').selectOption(tab) : page.locator('[data-tab="'+tab+'"]').click();
@@ -224,7 +227,7 @@ try {
               el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= card.getBoundingClientRect().right))
           };
         });
-        assert.equal(layout.count,6);
+        assert.equal(layout.count,7);
         assert.ok(layout.equal && layout.fits, JSON.stringify({width,layout}));
         if (width <= 430) assert.equal(layout.columns,1);
         if (width === 1912) assert.equal(layout.columns,3);
@@ -279,9 +282,9 @@ try {
     const globalCalls = calls.slice(beforeGlobal);
     for(const [pathname,count] of [
       ['/api/overview',1], ['/api/gsc/seo',1], ['/api/umami',1], ['/api/conversions',1],
-      ['/api/ga4',6], ['/api/clarity',6], ['/api/bing/webmaster',1],
+      ['/api/ga4',7], ['/api/clarity',7], ['/api/bing/webmaster',1],
       ['/api/yandex/webmaster',1], ['/api/ga4/breakdown',1], ['/api/meta/social',1],
-      ['/api/sources',13]
+      ['/api/sources',15]
     ]) assert.equal(globalCalls.filter(c=>c.split('?')[0]===pathname).length,count,'manual refresh: '+pathname+' at '+width);
     const afterGlobal=calls.length;
     await page.locator('#header-refresh').click();

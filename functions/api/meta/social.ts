@@ -5,7 +5,7 @@ interface Env {
 }
 const HOST='https://cansu.teyfikgokdemir.com';
 const VERSION='v27.0';
-const SITE_KEYS=['qct-studio','qct-commerce-tr','ctseg','mythborn','teyfikgokdemir','qctone'];
+const SITE_KEYS=['qct-studio','qct-commerce-tr','ctseg','mythborn','teyfikgokdemir','qctone','yzb-foods'];
 const DAY=86400000;
 type Platform='facebook'|'instagram';
 type Credential={id:string; token:string; login:'facebook'|'instagram'};

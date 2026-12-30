@@ -11,7 +11,7 @@
   <div class="social-native-head">
     <div><h3 class="social-table-title">Facebook ve Instagram hesapları</h3><p class="panel__desc">Yetkili Meta API hesabı · takipçi ve son 7 günlük metrikler. Bağlı olmayan hesaplar ayrı gösterilir.</p></div>
     <div class="social-controls"><label for="meta-social-site">Mülk</label><select id="meta-social-site" aria-label="Meta hesabı için mülk seçin">
-      <option value="qct-studio">QCT Studio</option><option value="qct-commerce-tr">QCT Commerce</option><option value="ctseg">CTSEG</option><option value="mythborn">Mythborn</option><option value="qctone">QCTONE</option><option value="teyfikgokdemir">Teyfik Gökdemir</option>
+      <option value="qct-studio">QCT Studio</option><option value="qct-commerce-tr">QCT Commerce</option><option value="ctseg">CTSEG</option><option value="mythborn">Mythborn</option><option value="qctone">QCTONE</option><option value="teyfikgokdemir">Teyfik Gökdemir</option><option value="yzb-foods">YZB Global Foods</option>
     </select><button type="button" id="meta-social-refresh">Meta verisini getir</button></div>
   </div>
   <p class="panel__desc" id="meta-social-state" role="status">Hesap raporu henüz istenmedi.</p>
@@ -62,7 +62,7 @@
     const state=root.querySelector<HTMLElement>('[data-social-state]')!;
     const table=root.querySelector<HTMLElement>('[data-social-rows]')!;
     const updated=root.querySelector<HTMLElement>('[data-social-updated]')!;
-    const sites=[['qct-commerce-tr','QCT Commerce'],['ctseg','CTSEG'],['qct-studio','QCT Studio'],['teyfikgokdemir','Teyfik Gökdemir'],['mythborn','Mythborn'],['qctone','QCT One']];
+    const sites=[['qct-commerce-tr','QCT Commerce'],['ctseg','CTSEG'],['qct-studio','QCT Studio'],['teyfikgokdemir','Teyfik Gökdemir'],['mythborn','Mythborn'],['qctone','QCT One'],['yzb-foods','YZB Global Foods']];
     const format=new Intl.NumberFormat('tr-TR');
     const nativeSite=root.querySelector<HTMLSelectElement>('#meta-social-site')!;
     const nativeRefresh=root.querySelector<HTMLButtonElement>('#meta-social-refresh')!;
@@ -132,7 +132,7 @@
         status.textContent=model.status==='complete'?'Tüm kayıtlı kaynaklar':model.status==='partial'?'İlk 12 kaynak (kısmi)':'Veri yok';
         row.append(status);table.append(row);
       }
-      state.textContent=snapshot ? reported?('D1 kaynak raporu · '+reported+'/6 site'):'Kaynak verisi alınamadı' : 'Kaynak verisi bekleniyor';
+      state.textContent=snapshot ? reported?('D1 kaynak raporu · '+reported+'/7 site'):'Kaynak verisi alınamadı' : 'Kaynak verisi bekleniyor';
       const time=snapshot?.generatedAt ? new Date(snapshot.generatedAt) : null;
       updated.textContent=time && Number.isFinite(time.getTime())?'Son veri alımı: '+time.toLocaleString('tr-TR',{timeZone:'UTC'})+' UTC':'Kaynak verisi henüz alınmadı.';
     };

@@ -1,4 +1,4 @@
-import { PUBLIC_PATHS, INVENTORY_DATE } from '../../lib/cansu-public-paths.mjs';
+import { PUBLIC_PATHS, INVENTORY_DATE, YZB_INVENTORY_DATE } from '../../lib/cansu-public-paths.mjs';
 
 interface Env {
   GSC_CLIENT_ID?: string;
@@ -9,7 +9,7 @@ interface Env {
 const HOST='cansu.teyfikgokdemir.com';
 const PROPERTIES:Record<string,string>={
  'qct-commerce-tr':'537161539',ctseg:'547090229','qct-studio':'546070664',
- teyfikgokdemir:'546781081',mythborn:'533726221',
+ teyfikgokdemir:'546781081',mythborn:'533726221','yzb-foods':'571808253',
 };
 const DIMENSIONS=['countryId','pagePath'];
 const METRICS=['screenPageViews'];
@@ -82,7 +82,7 @@ export const onRequestGet:PagesFunction<Env>=async({request,env})=>{
      body:JSON.stringify({dateRanges:[{startDate:period==='30d'?'30daysAgo':'7daysAgo',endDate:'yesterday'}],dimensions:DIMENSIONS.map(name=>({name})),metrics:METRICS.map(name=>({name})),orderBys:[{metric:{metricName:'screenPageViews'},desc:true}],limit:String(ROW_LIMIT),keepEmptyRows:false}),
    });
    const sanitized=sanitizeReport(report,PUBLIC_PATHS[site]);
-   return json({ok:true,source:'GA4',site,period,generatedAt:new Date().toISOString(),inventoryDate:INVENTORY_DATE,minViews:MIN_VIEWS,rowLimit:ROW_LIMIT,...sanitized});
+   return json({ok:true,source:'GA4',site,period,generatedAt:new Date().toISOString(),inventoryDate:site==='yzb-foods'?YZB_INVENTORY_DATE:INVENTORY_DATE,minViews:MIN_VIEWS,rowLimit:ROW_LIMIT,...sanitized});
  }catch(error){
    const code=error instanceof Error&&['rate_limit','authorization','unsupported_report','invalid_response','upstream_error'].includes(error.message)?error.message:'timeout_or_network';
    return json({ok:false,status:code},code==='rate_limit'?429:502);

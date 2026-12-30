@@ -17,6 +17,7 @@ const sites = [
   { key:'qct-studio', name:'QCT Studio', host:'qctstudio.com' },
   { key:'qct-commerce-tr', name:'QCT Commerce', host:'qctcommerce.com' },
   { key:'qctone', name:'QCTONE', host:'qctone.com' },
+  { key:'yzb-foods', name:'YZB Global Foods', host:'yzbglobalfoods.com' },
 ];
 
 const json = (body: unknown, status=200) => new Response(JSON.stringify(body), {
@@ -129,7 +130,7 @@ const normalizeHost = (value: unknown) => {
 async function cacheRequest(token: string, mode: string) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  return new Request('https://cansu.internal/yandex-webmaster-v5/'+mode+'/'+hash);
+  return new Request('https://cansu.internal/yandex-webmaster-v6/'+mode+'/'+hash);
 }
 async function readCache(key: Request) {
   try {
@@ -192,7 +193,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       return json(await cacheResponse(cacheKey,{...base,ok:false,connected:false,reason:failure(error),generatedAt:new Date().toISOString(),elapsed_band:elapsedBand()},context.waitUntil?.bind(context)));
     }
   }
-  // One total wall-clock budget; six sites in two bounded batches, no retries.
+  // One total wall-clock budget; seven sites in bounded batches, no retries.
   const deadline=Date.now()+REPORT_BUDGET_MS;
   let stage='user';
   const period={from:day(32),through:day(3),days:30};
