@@ -12,6 +12,7 @@ const PORTFOLIO: PortfolioSite[] = [
   { key: 'qct-studio', host: 'qctstudio.com', name: 'qct-studio' },
   { key: 'qct-commerce-tr', host: 'qctcommerce.com', name: 'qct-commerce-tr' },
   { key: 'qctone', host: 'qctone.com', name: 'qctone' },
+  { key: 'yzb-foods', host: 'yzbglobalfoods.com', name: 'YZB Global Foods' },
 ];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -72,7 +73,7 @@ async function umamiFetch(url: string, apiKey: string, cacheTtl: number, label: 
     }
   }
   const timedOut = lastError instanceof Error && (lastError.name === 'TimeoutError' || lastError.name === 'AbortError');
-  throw new Error(timedOut ? `${label} zaman aÅŸÄ±mÄ± (${FETCH_TIMEOUT_MS / 1000}s)` : `${label} eriÅŸilemedi`);
+  throw new Error(timedOut ? `${label} zaman aşımı (${FETCH_TIMEOUT_MS / 1000}s)` : `${label} erişilemedi`);
 }
 
 const LAST_OK_KEY = 'https://cansu.internal/umami-last-success';
@@ -165,9 +166,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       const siteStart = Date.now();
       const website = findWebsite(websites, site.host);
       const common = { ...site, domain: site.host, lastSuccessfulFetch: lastSuccess[site.key] || null };
-      if (!website) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website kaydÄ± bulunamadÄ±' };
+      if (!website) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website kaydı bulunamadı' };
       const websiteId = String(website.id ?? '');
-      if (!websiteId) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website ID bulunamadÄ±' };
+      if (!websiteId) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website ID bulunamadı' };
       try {
         const [oneDay, sevenDays, thirtyDays] = await Promise.all([
           getStats(base, apiKey, websiteId, 1, deadline),
@@ -194,7 +195,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
           websiteId,
           domain: String(website.domain ?? site.host),
           latencyMs: Date.now() - siteStart,
-          reason: error instanceof Error ? error.message : 'Umami stats alÄ±namadÄ±',
+          reason: error instanceof Error ? error.message : 'Umami stats alınamadı',
         };
       }
     }));
@@ -226,7 +227,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       websiteCount: PORTFOLIO.length,
       connectedCount: 0,
       health: 'unavailable' satisfies Health,
-      error: error instanceof Error ? error.message : 'Umami API eriÅŸilemedi',
+      error: error instanceof Error ? error.message : 'Umami API erişilemedi',
       sites: PORTFOLIO.map((site) => ({
         ...site,
         connected: false,
@@ -234,7 +235,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         domain: site.host,
         lastSuccessfulFetch: lastSuccess[site.key] || null,
         latencyMs: null,
-        reason: error instanceof Error ? error.message : 'Umami API eriÅŸilemedi',
+        reason: error instanceof Error ? error.message : 'Umami API erişilemedi',
       })),
     }, 502);
   }

@@ -3,6 +3,7 @@ const sites = [
   ['qct-commerce-tr','QCT Commerce','537161539'], ['ctseg','CTSEG','547090229'],
   ['qct-studio','QCT Studio','546070664'],
   ['teyfikgokdemir','Teyfik Gökdemir','546781081'], ['mythborn','Mythborn','533726221'],
+  ['yzb-foods','YZB Global Foods','571808253'],
 ];
 const json = (body: unknown, status=200) => new Response(JSON.stringify(body), {status, headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 async function fetchJson(url: string, init: RequestInit) {
@@ -38,7 +39,7 @@ function parsePeriod(row: Record<string, any>) {
   if (values.length !== metricNames.length || values.some((v:number)=>!Number.isFinite(v) || v < 0)) throw new Error('invalid_metrics');
   return {visits:values[0], visitors:values[1], pageviews:values[2], totaltime:values[3]*values[0], bounces:values[4]*values[0]};
 }
-async function runPeriods(property: string, accessToken: string) {
+async function runPeriods(property: string, accessToken: string, requireRows=false) {
   const report = await fetchJson(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`, {
     method:'POST',
     headers:{authorization:`Bearer ${accessToken}`,'content-type':'application/json'},
@@ -57,6 +58,7 @@ async function runPeriods(property: string, accessToken: string) {
     seen.add(rangeName);
     periods[rangeName] = parsePeriod(row);
   }
+  if(requireRows && seen.size===0)throw new Error("no_reported_data");
   return periods;
 }
 export const onRequestGet: PagesFunction<Env> = async ({request,env}) => {
@@ -75,15 +77,15 @@ export const onRequestGet: PagesFunction<Env> = async ({request,env}) => {
       results.push(...await Promise.all(chunk.map(async ([key,name,property]) => {
         if (!property) return {key,name,connected:false,reason:'QCT One GA4 property ID bekleniyor'};
         try {
-          const periods = await runPeriods(property, token.access_token);
+          const periods = await runPeriods(property, token.access_token,key==='yzb-foods');
           const report = {key,name,connected:true,property,periods};
           await writeCachedReport(env, key, report);
           return report;
         } catch (error) {
-          const detail = error instanceof Error && /^(upstream_\d+|invalid_(response|reports|metrics))$/.test(error.message) ? error.message : 'timeout';
+          const detail = error instanceof Error && /^(upstream_\d+|invalid_(response|reports|metrics)|no_reported_data)$/.test(error.message) ? error.message : 'timeout';
           const cached = await readCachedReport(env, key, property);
           if (cached) return {...cached,key,name,property,connected:true,stale:true,reason:'Google Data API yanıtı gecikti; son başarılı rapor gösteriliyor'};
-          const reason = detail === 'timeout'
+          const reason = detail === 'no_reported_data' ? 'GA4 mülkü henüz trafik raporu üretmedi' : detail === 'timeout'
             ? 'Google Data API yanıtı zaman aşımına uğradı'
             : detail === 'upstream_403'
               ? 'GA4 mülk görüntüleme yetkisi kontrol edilmeli (403)'

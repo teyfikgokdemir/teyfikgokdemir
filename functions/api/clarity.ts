@@ -3,7 +3,7 @@ interface Env {
   CANSU_GSC_TOKENS?: KVNamespace;
   [key: string]: unknown;
 }
-const SITES = new Set(['teyfikgokdemir', 'ctseg', 'mythborn', 'qct-studio', 'qct-commerce-tr', 'qctone']);
+const SITES = new Set(['teyfikgokdemir', 'ctseg', 'mythborn', 'qct-studio', 'qct-commerce-tr', 'qctone', 'yzb-foods']);
 const HOUR=3600000, FRESH=3*HOUR, STALE=24*HOUR, RETENTION=27*60*60;
 const ERRORS:Record<string,string>={missing_token:'Clarity proje bağlantısı yapılandırılmamış',rate_limited:'Clarity günlük istek limiti aşıldı',auth_error:'Clarity proje yetkisi doğrulanamadı',upstream_error:'Clarity API yanıt vermedi',upstream_timeout:'Clarity API zaman aşımı veya bağlantı sorunu',redirect_blocked:'Clarity API beklenmedik yönlendirme verdi',invalid_response:'Clarity API yanıtı geçersiz',no_reported_data:'Clarity henüz trafik raporu üretmedi',cooldown:'Clarity istek aralığı dolmadı'};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {

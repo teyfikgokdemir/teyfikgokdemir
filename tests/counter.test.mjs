@@ -301,10 +301,10 @@ test('Umami loader is consent-independent, DNT-aware and uses no distinct ID', a
   assert.doesNotMatch(source, /distinct[_-]?id|\.identify\(/i);
 });
 
-test('Cansu dashboard labels the six-site analytics scope', async () => {
+test('Cansu dashboard labels the seven-site analytics scope', async () => {
   const source = await readFile(new URL('../src/pages/cansu.astro', import.meta.url), 'utf8');
-  assert.match(source, /6 site · kaynak bazlı operasyon/);
-  assert.doesNotMatch(source, /7 site · kaynak bazlı operasyon/);
+  assert.match(source, /7 site · kaynak bazlı operasyon/);
+  assert.doesNotMatch(source, /6 site · kaynak bazlı operasyon/);
   assert.match(source, /version=anonymous/);
   assert.match(source, /anonim toplu sayfa görüntüleme/);
   assert.match(source, /site\.cloudflare\?\.last24h\?\.requests/);
@@ -339,7 +339,7 @@ test('consent-v1 records allowlisted cookie banner actions without storing ident
   assert.equal(spoofed.response.status, 403);
 });
 
-test('D1 summary reports all six sites with no artificial date cutoff', async () => {
+test('D1 summary reports six collectors and an explicitly unconfigured YZB', async () => {
   const { response } = await invokeSources({
     method: 'GET',
     origin: 'https://teyfikgokdemir.com',
@@ -350,8 +350,19 @@ test('D1 summary reports all six sites with no artificial date cutoff', async ()
   assert.equal(body.ok, true);
   assert.equal(body.timezone, 'UTC');
     assert.equal(body.trackingUntil, undefined);
-  assert.equal(body.sites.length, 6);
-  assert.ok(body.sites.every((s) => s.consent && typeof s.consent.accept === 'number' && typeof s.consent.reject === 'number' && typeof s.consent.dismiss === 'number'));
+  assert.equal(body.sites.length, 7);
+  const yzb=body.sites.find(s=>s.key==='yzb-foods');
+  assert.equal(yzb.configured,false);assert.equal(yzb.humanViews,undefined);
+  assert.ok(body.sites.filter(s=>s.key!=='yzb-foods').every((s) => s.consent && typeof s.consent.accept === 'number' && typeof s.consent.reject === 'number' && typeof s.consent.dismiss === 'number'));
+});
+
+test('YZB D1 is not a collector, report request remains read-only', async()=>{
+  const {response,database}=await invokeSources({method:'GET',url:'https://cansu.teyfikgokdemir.com/api/sources?version=summary&site=yzb-foods'});
+  assert.equal(response.status,200);const data=await response.json();
+  assert.equal(data.configured,false);assert.equal(data.totals,undefined);assert.equal(database.operations.length,0);
+  const write=await invokeSources({origin:'https://yzbglobalfoods.com',body:JSON.stringify({collector_version:'5',site:'yzb-foods',landing_path:'/'})});
+  assert.equal(write.response.status,403);
+  assert.equal(write.database.operations.length,0);
 });
 
 test('Cansu dashboard always exposes a same-origin GA4 reconnect action', async () => {
@@ -417,7 +428,7 @@ test('GA4 endpoint serves the last successful site report when Google temporaril
   assert.equal(cachedBody.sites[0].periods.sevenDays.visits, 8);
 });
 
-test('Search Console reports all six sites without the retired CTSEG Glass query', async () => {
+test('Search Console reports all seven sites without the retired CTSEG Glass query', async () => {
   const kv = new FakeKv();
   kv.values.set('gsc_refresh_token', 'refresh-token');
   const requestedDimensions = [];
@@ -435,7 +446,8 @@ test('Search Console reports all six sites without the retired CTSEG Glass query
   });
   const body = await response.json();
 
-  assert.equal(body.sites.length, 6);
+  assert.equal(body.sites.length, 7);
+  assert.ok(body.sites.some(site=>site.key==='yzb-foods'&&site.property==='sc-domain:yzbglobalfoods.com'));
   assert.ok(body.sites.some((site) => site.key === 'qctone' && site.property === 'sc-domain:qctone.com'));
   assert.ok(requestedDimensions.every((dimensions) => dimensions.join(',') !== 'query,page'));
   assert.ok(body.sites.every((site) => !('glassSeo' in site)));
@@ -457,7 +469,7 @@ test('Search Console preserves totals on detail failures, bounds concurrency and
   };
   const u='https://cansu.teyfikgokdemir.com/api/gsc/seo';
   const result=await(await onSeoRequest({request:new Request(u),env})).json();
-  assert.equal(calls,24);assert.ok(peak<=4);
+  assert.equal(calls,28);assert.ok(peak<=4);
   assert.ok(result.sites.every(s=>s.status==='partial'&&s.periods.sevenDays.clicks===0&&s.periods.thirtyDays.impressions===4&&s.topQueries===null&&Array.isArray(s.topPages)));
   assert.ok(!JSON.stringify(result).includes('private fixture token'));
   const before=calls;
@@ -598,6 +610,10 @@ test('overview only grades current main commit and sums complete hourly CF group
         canonical_deployment:{environment:'production',deployment_trigger:{metadata:{branch:'main',commit_hash:latestSha}},latest_stage:{status:'success'}}}});
     }
     if (url.includes('api.cloudflare.com')) {
+      if(JSON.parse(init.body).variables.zoneTag==='eccccd3195a3a4588f2f82f84eb40336'){
+        assert.equal(init.headers.authorization,'Bearer yzb-fixture');assert.match(JSON.parse(init.body).query,/requestSource:"eyeball"/);
+        return Response.json({data:{viewer:{zones:[{totals:[{count:123,sum:{edgeResponseBytes:456}}],countries:[{count:100,sum:{edgeResponseBytes:400},dimensions:{clientCountryName:'TR'}}]}]}}});
+      }
       assert.equal(init.headers.authorization, 'Bearer fixture');
       const variables = JSON.parse(init.body).variables;
       assert.equal(Date.parse(variables.until)-Date.parse(variables.since),24*3600000-1);
@@ -608,9 +624,11 @@ test('overview only grades current main commit and sums complete hourly CF group
     }
     return new Response(null,{status:200});
   };
-  const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',CF_PAGES_READ_TOKEN_QCTONE:'pages-fixture',GITHUB_TOKEN:'fixture'}})).json();
-  assert.equal(data.sites.length,6);
-  for (const site of data.sites) {
+  const data = await (await onOverview({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',CF_PAGES_READ_TOKEN_QCTONE:'pages-fixture',CF_API_TOKEN_YZB:'yzb-fixture',GITHUB_TOKEN:'fixture'}})).json();
+  assert.equal(data.sites.length,7);
+  const yzb=data.sites.find(s=>s.key==='yzb-foods');
+  assert.equal(yzb.cloudflare.last24h.requests,123);assert.equal(yzb.cloudflare.last24h.uniqueVisitors,null);assert.equal(yzb.cloudflare.measurement,'adaptive_weighted_requests');
+  for (const site of data.sites.filter(s=>s.key!=='yzb-foods')) {
     assert.equal(site.github.workflow.production.name,site.key==='qctone'?'Cloudflare Pages':'Production Verification');
     assert.equal(site.github.workflow.production.conclusion,'success');
     assert.equal(site.github.workflow.ci.conclusion,'success');
@@ -624,7 +642,9 @@ test('overview only grades current main commit and sums complete hourly CF group
   denyPages = true;
   for (const token of [undefined, 'pages-fixture']) {
     const response = await onOverview({env:{CF_API_TOKEN_QCTONE:'fixture',CF_PAGES_READ_TOKEN_QCTONE:token}});
-    const site = (await response.json()).sites.find(s => s.key === 'qctone');
+    const all=(await response.json()).sites;
+    assert.equal(all.find(s=>s.key==='yzb-foods').cloudflare.available,false);
+    const site = all.find(s => s.key === 'qctone');
     assert.equal(site.github.workflow.production, null);
     assert.equal(site.github.workflow.ci.conclusion, 'success');
     assert.equal(site.cloudflare.last24h.requests, 13);

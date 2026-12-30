@@ -36,10 +36,10 @@ for (const [code, label] of [['rate_limited', 'Günlük istek limiti aşıldı']
   assert.equal(f.nodes.get('clarity-api-state').textContent, `Clarity · ${label}`);
   assert.equal(f.nodes.get('clarity-sessions').textContent, '—');
   const html = f.nodes.get('clarity-site-grid').innerHTML;
-  assert.equal((html.match(/<article/g) || []).length, 6);
+  assert.equal((html.match(/<article/g) || []).length, 7);
   assert.doesNotMatch(html,/&lt;img|onerror|private marker/);
   await vm.runInContext('loadClarity()', f.context);
-  assert.equal(f.calls(), 6, 'Repeated renders must not repeat export requests');assert.ok(f.maxActive()<=2);
+  assert.equal(f.calls(), 7, 'Repeated renders must not repeat export requests');assert.ok(f.maxActive()<=2);
 }
 const success = { ok: true, generatedAt: new Date().toISOString(), data: [{ metricName: 'Traffic', information: [{ totalSessionCount: 3, distinctUserCount: 2 }] }] };
 const mixed = fixture(key => key === 'ctseg' ? success : { ok: false, code: 'rate_limited', reason: 'Clarity API 429' });
@@ -49,29 +49,29 @@ assert.equal(mixed.nodes.get('clarity-sessions').textContent, '3');
 const good = fixture(() => success);
 await vm.runInContext('loadClarity()', good.context);
 assert.equal(good.nodes.get('clarity-api-state').textContent, 'Clarity · bağlı');
-assert.equal(good.nodes.get('clarity-sessions').textContent, '18');
+assert.equal(good.nodes.get('clarity-sessions').textContent, '21');
 assert.equal((good.nodes.get('clarity-overview-grid').innerHTML.match(/<article/g) || []).length, 3);
 assert.match(good.nodes.get('clarity-overview-grid').innerHTML, /QCT Commerce/);
 const filtered = fixture(() => success, { ok: false }, 'ctseg');
 await vm.runInContext('loadClarity()', filtered.context);
-assert.equal(filtered.calls(), 6, 'a filtered view must still load all six projects once');
+assert.equal(filtered.calls(), 7, 'a filtered view must still load all seven projects once');
 assert.equal((filtered.nodes.get('clarity-overview-grid').innerHTML.match(/<article/g) || []).length, 3);
 assert.equal((filtered.nodes.get('clarity-site-grid').innerHTML.match(/<article/g) || []).length, 1);
 filtered.clock.now += 2 * 60 * 60 * 1000;
 await vm.runInContext('loadClarity()', filtered.context);
-assert.equal(filtered.calls(), 6, 'a long-lived page must reuse its original six-project export group');
+assert.equal(filtered.calls(), 7, 'a long-lived page must reuse its original seven-project export group');
 
 const ga4Payload = {
   ok: true,
   configured: true,
-  connectedCount: 6,
+  connectedCount: 7,
   generatedAt: '2026-11-12T12:00:00Z',
   sites: ga4SitesFixture(),
 };
 function ga4SitesFixture() {
   return [
     ['qct-commerce-tr', 'QCT Commerce', 36], ['ctseg', 'CTSEG', 91], ['qct-studio', 'QCT Studio', 11],
-    ['teyfikgokdemir', 'Teyfik Gökdemir', 15], ['mythborn', 'Mythborn', 1], ['qctone', 'QCT One', 4],
+    ['teyfikgokdemir', 'Teyfik Gökdemir', 15], ['mythborn', 'Mythborn', 1], ['qctone', 'QCT One', 4], ['yzb-foods','YZB Global Foods',0],
   ].map(([key, name, visits]) => ({ key, name, connected: true, periods: { sevenDays: { visits, visitors: visits, pageviews: visits } } }));
 }
 const ga4 = fixture(() => success, ga4Payload);
@@ -85,18 +85,18 @@ const html=fixture(key=>key==='qctone'?{html:true,status:504}:success);
 await vm.runInContext('loadClarity()',html.context);
 assert.match(html.nodes.get('clarity-site-grid').innerHTML,/Cansu ağ geçidi zaman aşımı/);
 assert.doesNotMatch(html.nodes.get('clarity-site-grid').innerHTML,/DOCTYPE|private marker/);
-assert.equal(html.nodes.get('clarity-sessions').textContent,'15');
+assert.equal(html.nodes.get('clarity-sessions').textContent,'18');
 const notReported=fixture(key=>key==='qctone'?{ok:false,code:'no_reported_data'}:success);
 await vm.runInContext('loadClarity()',notReported.context);
 assert.match(notReported.nodes.get('clarity-site-grid').innerHTML,/Clarity henüz trafik raporu üretmedi/);
 assert.doesNotMatch(notReported.nodes.get('clarity-site-grid').innerHTML,/HTTP 502/);
-assert.equal(notReported.nodes.get('clarity-sessions').textContent,'15');
-assert.match(notReported.nodes.get('clarity-api-status').textContent,/5\/6 güncel rapor/);
+assert.equal(notReported.nodes.get('clarity-sessions').textContent,'18');
+assert.match(notReported.nodes.get('clarity-api-status').textContent,/6\/7 güncel rapor/);
 const stale=fixture(key=>key==='qctone'?{...success,stale:true,cached:true,code:'upstream_timeout'}:success);
 await vm.runInContext('loadClarity()',stale.context);
 assert.match(stale.nodes.get('clarity-site-grid').innerHTML,/ESKİ VERİ/);
-assert.equal(stale.nodes.get('clarity-sessions').textContent,'15');
-assert.match(stale.nodes.get('clarity-api-status').textContent,/5\/6 güncel rapor · 1 eski rapor/);
+assert.equal(stale.nodes.get('clarity-sessions').textContent,'18');
+assert.match(stale.nodes.get('clarity-api-status').textContent,/6\/7 güncel rapor · 1 eski rapor/);
 const apiSource=stripTypeScriptTypes(readFileSync(new URL('../functions/api/clarity.ts',import.meta.url),'utf8')).replace('export const onRequestGet','globalThis.onRequestGet');
 const edge=new Map(),shared=new Map(),clock={now:Date.now()};let calls=0;
 class ApiDate extends Date{constructor(...args){super(...(args.length?args:[clock.now]));}static now(){return clock.now;}}

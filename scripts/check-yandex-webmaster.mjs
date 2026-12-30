@@ -45,7 +45,7 @@ assert.equal(calls.length,0);
 const env={YANDEX_WEBMASTER_TOKEN:'fixture-only'};
 response=await context.onRequestGet({request,env});
 const data=await response.json();
-assert.equal(data.sites.length,6);
+assert.equal(data.sites.length,7);
 const one=data.sites.find(site=>site.key==='qctone');
 assert.equal(one.status,'partial');
 assert.equal(one.summary.indexed,0);
@@ -89,8 +89,8 @@ let noCache=makeContext(upstream,{default:{match:pending,put:pending}});
 const jobs=[];
 start=Date.now();
 const uncached=await (await noCache.onRequestGet({request,env:tokenFor('cache-hang'),waitUntil:p=>jobs.push(p)})).json();
-assert.equal(uncached.sites.length,6);assert.ok(Date.now()-start<1000);assert.equal(jobs.length,1);await Promise.all(jobs);
-const allHosts=['teyfikgokdemir.com','ctseg.com.tr','mythborn.co','qctstudio.com','qctcommerce.com','qctone.com'].map(host=>({host_id:'https:'+host+':443',ascii_host_url:'https://'+host+'/',verified:true}));
+assert.equal(uncached.sites.length,7);assert.ok(Date.now()-start<1000);assert.equal(jobs.length,1);await Promise.all(jobs);
+const allHosts=['teyfikgokdemir.com','ctseg.com.tr','mythborn.co','qctstudio.com','qctcommerce.com','qctone.com','yzbglobalfoods.com'].map(host=>({host_id:'https:'+host+':443',ascii_host_url:'https://'+host+'/',verified:true}));
 let active=0, peak=0, batches=0;
 const concurrent=makeContext(async url=>{
  const path=new URL(url).pathname;
@@ -102,7 +102,7 @@ const concurrent=makeContext(async url=>{
  return fixtureResponse(stats);
 });
 const batched=await(await concurrent.onRequestGet({request,env:tokenFor('batch')})).json();
-assert.equal(batched.sites.length,6);assert.equal(batches,12);assert.ok(peak<=6,'maximum 6 concurrent site subrequests');
+assert.equal(batched.sites.length,7);assert.equal(batches,14);assert.ok(peak<=6,'maximum 6 concurrent site subrequests');
 const partialCtx=makeContext(async url=>{
  const path=new URL(url).pathname;
  if(path==='/v4/user')return fixtureResponse({user_id:123});

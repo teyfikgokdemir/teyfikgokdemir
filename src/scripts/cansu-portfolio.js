@@ -15,7 +15,7 @@ const ga4OverviewGrid = document.getElementById('ga4-overview-grid');
 const clarityOverviewGrid = document.getElementById('clarity-overview-grid');
 const claritySites = [
   ['qct-commerce-tr', 'QCT Commerce'], ['ctseg', 'CTSEG'], ['qct-studio', 'QCT Studio'],
-  ['teyfikgokdemir', 'Kişisel site'], ['mythborn', 'Mythborn'], ['qctone', 'QCT One']
+  ['teyfikgokdemir', 'Kişisel site'], ['mythborn', 'Mythborn'], ['qctone', 'QCT One'], ['yzb-foods','YZB Global Foods']
 ];
 const snapshots = {};
 let clarityLoadPromise;
@@ -84,12 +84,12 @@ function render() {
   const snapshot = snapshots[source.value];
   if (!snapshot) { state.textContent = 'Veri almak için Yenile düğmesine basın.'; return; }
   const { data, cached } = snapshot;
-  if (!data.configured || data.ok === false) {
+  if ((!data.configured || data.ok === false) && !Array.isArray(data.sites)) {
     state.textContent = data.reason || 'Veri kaynağı hazır değil';
     return;
   }
   const staleCount = (data.sites || []).filter(site => site.stale).length;
-  state.textContent = `${cached ? 'Önbellek' : 'Son alınan veri'} · ${data.connectedCount ?? 0}/${data.sites?.length ?? 6} site raporlu${staleCount ? ` · ${staleCount} son başarılı veri` : ''} · ${data.generatedAt ? new Date(data.generatedAt).toLocaleString('tr-TR') : 'zaman bilgisi yok'}`;
+  state.textContent = `${cached ? 'Önbellek' : 'Son alınan veri'} · ${data.connectedCount ?? 0}/${data.sites?.length ?? 7} site raporlu${staleCount ? ` · ${staleCount} son başarılı veri` : ''} · ${data.generatedAt ? new Date(data.generatedAt).toLocaleString('tr-TR') : 'zaman bilgisi yok'}`;
   const sites = (data.sites || []).filter(site => !search.value || site.key === search.value);
   sites.sort((a,b) => (b.periods?.[period.value]?.visits || 0) - (a.periods?.[period.value]?.visits || 0));
   for (const site of sites) {

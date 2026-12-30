@@ -24,6 +24,7 @@ const sites = [
   {key:'qct-studio',name:'QCT Studio',host:'qctstudio.com'},
   {key:'qct-commerce-tr',name:'QCT Commerce',host:'qctcommerce.com'},
   {key:'qctone',name:'QCTONE',host:'qctone.com'},
+  {key:'yzb-foods',name:'YZB Global Foods',host:'yzbglobalfoods.com'},
 ];
 const methods = ['GetRankAndTrafficStats','GetCrawlStats','GetQueryStats','GetPageStats'] as const;
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{
@@ -154,7 +155,7 @@ async function get(method:ApiMethod,token:string,signal:AbortSignal,siteUrl?:str
 }
 async function cacheRequest(env:Env) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([env.BING_WEBMASTER_CLIENT_ID,env.BING_WEBMASTER_CLIENT_SECRET,env.BING_WEBMASTER_REFRESH_TOKEN])));
-  return new Request('https://cansu.internal/bing-webmaster-v2/'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join(''));
+  return new Request('https://cansu.internal/bing-webmaster-v3/'+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join(''));
 }
 async function readCache(key:Request) {try{const response=await caches.default.match(key);return response?await response.json():null;}catch{return null;}}
 function reportTtl(data:any) {

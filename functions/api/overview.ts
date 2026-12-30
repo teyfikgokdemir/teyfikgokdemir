@@ -1,6 +1,8 @@
 interface Env {
   CF_API_TOKEN?: string;
   CF_API_TOKEN_QCTONE?: string;
+  CF_API_TOKEN_YZB?: string;
+  CF_PAGES_READ_TOKEN_YZB?: string;
   CF_PAGES_READ_TOKEN_QCTONE?: string;
   CF_ACCOUNT_ID?: string;
   GITHUB_TOKEN?: string;
@@ -23,6 +25,7 @@ const sites: Site[] = [
   { key: 'qct-studio', name: 'qct-studio', url: 'https://qctstudio.com/', repo: 'qct-studio', actions: 'https://github.com/teyfikgokdemir/qct-studio/actions', zoneTag: '44ba26775a815ed1d94f1655e8b830dd' },
   { key: 'qct-commerce-tr', name: 'qct-commerce-tr', url: 'https://qctcommerce.com/', repo: 'qct-commerce-tr', actions: 'https://github.com/teyfikgokdemir/qct-commerce-tr/actions', zoneTag: '851672489bf8dd324e518cf18d3af4c6' },
   { key: 'qctone', name: 'QCTONE', url: 'https://qctone.com/', repo: 'qct-global', actions: 'https://github.com/teyfikgokdemir/qct-global/actions', zoneTag: '396b01121d2d8eb17483069761857f3b' },
+  { key: 'yzb-foods', name: 'YZB Global Foods', url: 'https://yzbglobalfoods.com/', repo: 'yzb-foods', actions: 'https://github.com/teyfikgokdemir/yzb-foods/actions', zoneTag: 'eccccd3195a3a4588f2f82f84eb40336' },
 ];
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
@@ -97,12 +100,16 @@ const isPrCheckRun = (run: Record<string, unknown>) => {
   return /preview|ci|quality|validation|verify|verification|security|audit|test/.test(name);
 };
 
-// QCTONE deploys directly via Pages. Never use a preview or the Contracts project.
-async function qctoneProduction(sha: string, env: Env) {
-  if (!env.CF_PAGES_READ_TOKEN_QCTONE || !/^[a-f0-9]{40}$/.test(sha)) return null;
+// Pages deployment verification is isolated by account/project and exact production SHA.
+async function pagesProduction(repo: 'qct-global'|'yzb-foods', sha: string, env: Env) {
+  const yzb=repo==='yzb-foods';
+  const token=yzb?env.CF_PAGES_READ_TOKEN_YZB:env.CF_PAGES_READ_TOKEN_QCTONE;
+  const account=yzb?'24bd7f5164845fb9de1075818a6ac561':'ffa9360a1aa21a626d8798d1f4cb1420';
+  const host=yzb?'yzbglobalfoods.com':'qctone.com';
+  if (!token || !/^[a-f0-9]{40}$/.test(sha)) return null;
   try {
-    const response = await fetch('https://api.cloudflare.com/client/v4/accounts/ffa9360a1aa21a626d8798d1f4cb1420/pages/projects/qct-global', {
-      headers: { authorization: `Bearer ${env.CF_PAGES_READ_TOKEN_QCTONE}` },
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${repo}`, {
+      headers: { authorization: `Bearer ${token}` },
       redirect: 'manual', signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return null;
@@ -115,9 +122,9 @@ async function qctoneProduction(sha: string, env: Env) {
       };
     };
     const source = project?.source?.config;
-    if (!success || project?.name !== 'qct-global' || project.production_branch !== 'main' ||
-        !project.domains.includes('qctone.com') || source?.owner !== 'teyfikgokdemir' ||
-        source.repo_name !== 'qct-global') return null;
+    if (!success || project?.name !== repo || project.production_branch !== 'main' ||
+        !project.domains.includes(host) || source?.owner !== 'teyfikgokdemir' ||
+        source.repo_name !== repo) return null;
     const latest = project.latest_deployment;
     const live = project.canonical_deployment;
     const deployment = latest?.environment === 'production' && latest.latest_stage?.status !== 'success'
@@ -129,7 +136,7 @@ async function qctoneProduction(sha: string, env: Env) {
       stage?.status === 'failure' ? 'failure' : stage?.status === 'canceled' ? 'cancelled' : null;
     return runSummary({ name: 'Cloudflare Pages', event: 'pages', head_branch: 'main',
       status: conclusion ? 'completed' : 'in_progress', conclusion, updated_at: stage?.ended_on,
-      html_url: 'https://qctone.com/' });
+      html_url: 'https://'+host+'/' });
   } catch { return null; }
 }
 
@@ -193,7 +200,7 @@ async function githubRun(repo: string, env: Env) {
     };
     const latest = runs.find(isMainPush);
     const production = runSummary(representative(isDeployRun)) ??
-      (repo === 'qct-global' && latestSha ? await qctoneProduction(latestSha, env) : null);
+      ((repo === 'qct-global'||repo === 'yzb-foods') && latestSha ? await pagesProduction(repo,latestSha,env) : null);
     const ci = runSummary(representative(isCiRun));
     const latestMain = runSummary(currentRuns.find(isMainPush));
     const prData = prResponse.ok ? await prResponse.json() as { workflow_runs?: Array<Record<string, unknown>> } : {};
@@ -235,9 +242,31 @@ async function githubRun(repo: string, env: Env) {
   }
 }
 
+// YZB Free-plan evidence is the sampled/weighted edge HTTP-request dataset.
+// No session identifiers, raw paths or inferred unique visitors are requested.
+async function yzbAdaptiveTraffic(zoneTag:string, token:string) {
+  const query=`query($zoneTag:String!, $since:Time!, $until:Time!) { viewer { zones(filter:{zoneTag:$zoneTag}) {
+    totals:httpRequestsAdaptiveGroups(limit:1,filter:{datetime_geq:$since,datetime_lt:$until,requestSource:"eyeball"}){count sum{edgeResponseBytes}}
+    countries:httpRequestsAdaptiveGroups(limit:100,filter:{datetime_geq:$since,datetime_lt:$until,requestSource:"eyeball"},orderBy:[count_DESC]){count sum{edgeResponseBytes} dimensions{clientCountryName}}
+  } } }`;
+  try {
+    const until=new Date(Date.now() - Date.now()%3600000), since=new Date(until.getTime()-24*3600000);
+    const res=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify({query,variables:{zoneTag,since:since.toISOString(),until:until.toISOString()}}),redirect:'manual',signal:AbortSignal.timeout(12000)});
+    if(!res.ok)return {ok:false,available:false,reason:'YZB Cloudflare Analytics erişimi doğrulanamadı'};
+    const payload=await res.json() as any;
+    const zone=payload?.data?.viewer?.zones?.[0], total=zone?.totals?.[0];
+    const valid=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+    if(payload?.errors?.length||!zone||!total||!valid(total.count)||!valid(total.sum?.edgeResponseBytes)||!Array.isArray(zone.countries))return {ok:false,available:false,reason:'YZB Cloudflare henüz geçerli rapor üretmedi'};
+    const rows=zone.countries.filter((r:any)=>typeof r.dimensions?.clientCountryName==='string'&&/^[A-Z]{2}$/.test(r.dimensions.clientCountryName)&&valid(r.count)&&valid(r.sum?.edgeResponseBytes));
+    const countries=rows.map((r:any)=>({country:r.dimensions.clientCountryName,requests:r.count,bytes:r.sum.edgeResponseBytes,requestShare:total.count?r.count/total.count*100:0,bytesShare:total.sum.edgeResponseBytes?r.sum.edgeResponseBytes/total.sum.edgeResponseBytes*100:0})).slice(0,10);
+    return {ok:true,available:true,measurement:'adaptive_weighted_requests',last24h:{requests:total.count,bytes:total.sum.edgeResponseBytes,cachedBytes:null,uniqueVisitors:null,uniqueVisitors7d:null,uniqueVisitors30d:null},countries,sources:[],locations:[],hourly:[]};
+  }catch{return {ok:false,available:false,reason:'YZB Cloudflare Analytics erişilemedi'};}
+}
+
 async function cloudflareTraffic(site: Site, env: Env) {
-  const token = site.key === 'qctone' ? env.CF_API_TOKEN_QCTONE : env.CF_API_TOKEN;
-  if (!token || !site.zoneTag) return { ok: false, available: false, reason: 'Cloudflare secret yapılandırılmadı' };
+  const token = site.key === 'yzb-foods' ? env.CF_API_TOKEN_YZB : site.key === 'qctone' ? env.CF_API_TOKEN_QCTONE : env.CF_API_TOKEN;
+  if (!token || !site.zoneTag) return { ok: false, available: false, reason: site.key==='yzb-foods' ? 'YZB New hesabı için salt okunur Cloudflare bağlantısı gerekli' : 'Cloudflare secret yapılandırılmadı' };
+  if(site.key==='yzb-foods')return yzbAdaptiveTraffic(site.zoneTag,token);
   const query = `query($zoneTag:String!, $date:Date!, $date7:Date!, $date30:Date!, $since:Time!, $until:Time!) { viewer { zones(filter:{zoneTag:$zoneTag}) { daily:httpRequests1dGroups(limit:1, filter:{date_geq:$date}) { sum { requests bytes cachedBytes } uniq { uniques } } sevenDays:httpRequests1dGroups(limit:7, filter:{date_geq:$date7}) { uniq { uniques } } thirtyDays:httpRequests1dGroups(limit:30, filter:{date_geq:$date30}) { uniq { uniques } } hourly:httpRequests1hGroups(limit:24, filter:{datetime_geq:$since, datetime_leq:$until}, orderBy:[datetime_ASC]) { dimensions { datetime } sum { requests bytes cachedBytes countryMap { clientCountryName requests bytes } } uniq { uniques } } } } }`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);

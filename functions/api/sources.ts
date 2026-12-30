@@ -4,6 +4,7 @@ interface Env {
 
 const SITE_ORDER = ['qct-commerce-tr', 'ctseg', 'qct-studio', 'teyfikgokdemir', 'mythborn', 'qctone'] as const;
 const SITES = new Set<string>(SITE_ORDER);
+const YZB_UNCONFIGURED = {key:'yzb-foods',name:'YZB Global Foods',configured:false,reason:'D1 ölçümü henüz bağlı değil'};
 const SITE_LABELS: Record<string, string> = {
   'qct-commerce-tr': 'QCT Commerce',
   ctseg: 'CTSEG',
@@ -307,7 +308,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const version = clean(url.searchParams.get('version'), 16).toLowerCase();
     const period = clean(url.searchParams.get('period'), 20).toLowerCase();
 
-    // Unified 6-site summary for Cansu Operations Center; UTC calendar buckets.
+    // YZB is a reporting-only portfolio member until its D1 collection is separately enabled.
+    if (url.searchParams.get('site') === 'yzb-foods') return response({ok:true,configured:false,reason:YZB_UNCONFIGURED.reason,sites:[YZB_UNCONFIGURED]},200,origin);
+    // Unified summary for the six existing D1 collectors; UTC calendar buckets.
     try {
     if (version === 'summary') {
       const requestedSite = clean(url.searchParams.get('site'), 40);
@@ -499,7 +502,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
             rejectRate: totalDecided > 0 ? Number(((totals.consent.reject / totalDecided) * 100).toFixed(1)) : null,
           },
         },
-        sites,
+        sites: requestedSite ? sites : [...sites,YZB_UNCONFIGURED],
         dailySeries,
         topPaths: (pathsRes.results || []).map((r) => ({
           path: r.path,
