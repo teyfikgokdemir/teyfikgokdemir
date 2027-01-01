@@ -2225,6 +2225,13 @@ const intentCards: IntentItem[] = [
       grid-template-columns: 1fr;
     }
 
+    /* Direct Channels supporting line: compact on phones, with natural wrapping if space is limited. */
+    .contact-intro-note {
+      font-size: clamp(0.625rem, 2.7vw, 0.74rem);
+      letter-spacing: 0.025em;
+      overflow-wrap: anywhere;
+    }
+
     .contact-primary-actions {
       display: none;
     }

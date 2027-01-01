@@ -93,6 +93,14 @@ try {
         });
         const heroImage = document.querySelector('.hero-media img');
         const links = [...document.querySelectorAll('.core-card')].map((el) => el.href);
+        const note = document.querySelector('.contact-intro-note');
+        const noteBox = note?.getBoundingClientRect();
+        const range = document.createRange();
+        if (note) range.selectNodeContents(note);
+        const noteRects = note ? [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0) : [];
+        const noteLineHeight = note ? parseFloat(getComputedStyle(note).lineHeight) : 0;
+        const noteLineCount = noteBox && noteLineHeight ? Math.round(noteBox.height / noteLineHeight) : 0;
+        const noteClipped = !noteBox || !noteRects.length || noteRects.some(rect => rect.left < noteBox.left - 1 || rect.right > noteBox.right + 1);
         const rootDirection = getComputedStyle(document.documentElement).direction;
         const bodyDirection = getComputedStyle(document.body).direction;
         return {
@@ -114,6 +122,8 @@ try {
           collabCards: document.querySelectorAll('.collab-card').length,
           methodSteps: document.querySelectorAll('.method-grid > li').length,
           contactLinks: document.querySelectorAll('.contact-links > a').length,
+          noteLineCount,
+          noteClipped,
           coreLinks: links,
           mobileToggleVisible: visible('[data-menu-toggle]'),
           desktopNavVisible: visible('.desktop-nav'),
@@ -148,6 +158,8 @@ try {
         state.collabCards !== 1 ||
         state.methodSteps !== 4 ||
         state.contactLinks !== 3 ||
+        state.noteClipped ||
+        (width >= 390 && state.noteLineCount !== 1) ||
         !coreLinksOk ||
         (mobile ? !state.mobileToggleVisible || state.desktopNavVisible : state.mobileToggleVisible || !state.desktopNavVisible);
 
@@ -177,7 +189,7 @@ try {
         if (!closed) failures.push(`${locale.code}-${width}: mobile menu did not close correctly`);
       }
 
-      results.push(`${locale.code}-${width}: overflow=${state.overflow}px, cards=${state.coreCards}/${state.assetCards}, dir=${state.dir}`);
+      results.push(`${locale.code}-${width}: overflow=${state.overflow}px, cards=${state.coreCards}/${state.assetCards}, dir=${state.dir}, direct-channel-note-lines=${state.noteLineCount}`);
       await page.close();
     }
   }
