@@ -60,7 +60,7 @@ try{
     await page.waitForTimeout(80);
     assert.equal(attempts.length,0);
     await field.fill('111111');
-    await page.waitForFunction(()=>document.querySelector('#verify-button').disabled);
+    await page.waitForFunction(()=>document.querySelector('#code').disabled);
     await page.evaluate(()=>document.querySelector('#verify').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Kod geçersiz'));
     assert.deepEqual(attempts,['111111']);
@@ -68,8 +68,9 @@ try{
     failNetwork=true;
     await field.fill('654321');
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Bağlantı kurulamadı'));
-    assert.equal(await field.inputValue(),'654321');
-    await Promise.all([page.waitForURL(base+'/'),page.locator('#verify-button').click()]);
+    assert.equal(await field.inputValue(),'');
+    assert.equal(await page.locator('#verify button').count(),0);
+    await Promise.all([page.waitForURL(base+'/'),field.fill('654321')]);
     assert.deepEqual(attempts,['111111','654321','654321']);
     assert.equal(sends,2);
     assert.deepEqual(errors,[]);
