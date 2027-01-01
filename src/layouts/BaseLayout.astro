@@ -232,10 +232,11 @@ const jsonLd = {
     />
     <link
       rel="apple-touch-icon"
-      href="/apple-touch-icon.png?v=7"
+      href="/pwa/personal-180.png"
       sizes="180x180"
     />
-    <link rel="manifest" href="/site.webmanifest?v=7" />
+    <link rel="manifest" href="/site.webmanifest?v=8" />
+    {!noindex && <script src="/pwa-register.js" defer is:inline></script>}
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json" />
     <link rel="ard" href="/.well-known/ard.json" type="application/ai-catalog+json" />
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
