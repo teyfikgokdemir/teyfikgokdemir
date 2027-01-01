@@ -2,7 +2,7 @@ interface Env {
   CANSU_ANALYTICS_DB: D1Database;
 }
 
-const SITES = new Set(['teyfikgokdemir', 'ctseg', 'mythborn', 'qct-studio', 'qct-commerce-tr', 'qctone']);
+const SITES = new Set(['teyfikgokdemir', 'ctseg', 'mythborn', 'qct-studio', 'qct-commerce-tr', 'qctone', 'yzb-foods']);
 const EVENT_TYPES = new Set(['form_submit', 'rfq_submit', 'whatsapp_click', 'telegram_click', 'phone_click', 'email_click', 'purchase', 'lead']);
 const ORIGINS = new Set([
   'https://teyfikgokdemir.com',
@@ -17,6 +17,8 @@ const ORIGINS = new Set([
   'https://www.qctcommerce.com',
   'https://qctone.com',
   'https://www.qctone.com',
+  'https://yzbglobalfoods.com',
+  'https://www.yzbglobalfoods.com',
 ]);
 
 const clean = (value: unknown, max: number) =>
