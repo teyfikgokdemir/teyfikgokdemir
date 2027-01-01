@@ -17,7 +17,7 @@ const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
 try {
-  for (const width of [320,375,390,430,768,1024,1440,1912]) {
+  for (const width of [320,360,375,390,430,768,1024,1440,1912]) {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
@@ -74,7 +74,13 @@ try {
       try { return route.fulfill({status:200,contentType:type,body:await readFile(resolve('dist',path))}); }
       catch { return route.fulfill({status:404}); }
     });
-    await page.goto(base+'/cansu/',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'/cansu/'+(width===360?'#site-yzb-foods':''),{waitUntil:'domcontentloaded'});
+    if(width===360){
+      await page.waitForFunction(()=>document.getElementById('site-workspace-name')?.textContent==='YZB Global Foods');
+      assert.match(await page.locator('#site-workspace-grid [data-site-source="umami"]').textContent(),/Henüz rapor istenmedi/);
+      await page.evaluate(()=>location.hash='overview');
+      await page.waitForFunction(()=>document.getElementById('module-heading')?.textContent==='Trafik ve operasyon');
+    }
     await page.waitForTimeout(50);
     assert.deepEqual(calls,[],'no report requests upon opening');
     await page.evaluate(()=>{window.advanceCansuClock(1800001);document.dispatchEvent(new Event('visibilitychange'));});
@@ -82,7 +88,13 @@ try {
     assert.deepEqual(calls,[],'idle/return to tab does not start reports');
     assert.deepEqual(await page.evaluate(()=>window.cansuIntervals),[],'no global timer');
     await page.locator('#header-refresh').click();
+    await page.evaluate(()=>location.hash='site-yzb-foods');
+    await page.waitForFunction(()=>document.getElementById('site-workspace-name')?.textContent==='YZB Global Foods');
     await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
+    assert.match(await page.locator('#site-workspace-grid [data-site-source="ga4"]').textContent(),/GA4 mülkü henüz trafik raporu üretmedi/);
+    assert.match(await page.locator('#site-workspace-grid [data-site-source="overview"]').textContent(),/henüz bağlı değil/);
+    await page.evaluate(()=>location.hash='overview');
+    await page.waitForFunction(()=>document.getElementById('module-heading')?.textContent==='Trafik ve operasyon');
     for(const [pathname,count] of [['/api/overview',1],['/api/ga4',7],['/api/clarity',7],['/api/bing/webmaster',1],['/api/yandex/webmaster',1],['/api/meta/social',1],['/api/ga4/breakdown',1],['/api/sources',15]]) assert.equal(calls.filter(c=>c.split('?')[0]===pathname).length,count,'first global refresh '+pathname);
     await page.waitForFunction(()=>document.getElementById('pipe-google-val')?.textContent.includes('GA4 5/7') && document.getElementById('pipe-clarity-val')?.textContent.includes('1/7') && document.getElementById('conversion-overview')?.textContent==='2');
     assert.match(await page.title(), /Cansu Operations Center/);
@@ -130,7 +142,34 @@ try {
     assert.match(await page.locator('#lossless-site-rows tr').filter({hasText:'YZB Global Foods'}).textContent(),/Ölçüm henüz bağlı değil · —/);
     assert.match(await page.locator('#attention-grid').textContent(),/GITHUB VERİSİ YOK/);
     assert.match(await page.locator('tr[data-site="teyfikgokdemir"] td').nth(3).textContent(),/SAĞLIKLI/);
-    const navigate = async tab => width<=900 ? page.locator('#mobile-view-select').selectOption(tab) : page.locator('[data-tab="'+tab+'"]').click();
+    const navigate = async tab => {
+      if(width<=900)return page.locator('#mobile-view-select').selectOption(tab);
+      if(tab!=='overview'&&!tab.startsWith('site-'))await page.locator('.source-nav-details').evaluate(e=>e.open=true);
+      return page.locator('[data-tab="'+tab+'"]').click();
+    };
+    const beforeSiteNavigation=calls.length;
+    for(const key of keys){
+      await navigate('site-'+key);
+      assert.equal(await page.locator('#site-workspace').isVisible(),true);
+      assert.equal(await page.locator('#site-workspace-grid .site-report-card').count(),11);
+      assert.equal(await page.locator('[data-tab="site-'+key+'"]').getAttribute('aria-current'),'page');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'site view has no horizontal overflow');
+      if(key==='yzb-foods'){
+        assert.match(await page.locator('#site-workspace-grid [data-site-source="overview"]').textContent(),/henüz bağlı değil/);
+        assert.match(await page.locator('#site-workspace-grid [data-site-source="umami"]').textContent(),/VERİ YOK/);
+      }
+      if(key==='ctseg'){
+        assert.match(await page.locator('#site-workspace-grid [data-site-source="clarity"]').textContent(),/RAPORLU/);
+        if(previewDir&&[360,390,1440].includes(width))await page.screenshot({path:resolve(previewDir,'site-ctseg-'+width+'.png'),animations:'disabled'});
+      }
+    }
+    assert.equal(calls.length,beforeSiteNavigation,'site navigation never fetches providers');
+    await page.goBack(); await page.waitForFunction(()=>location.hash==='#site-qctone'||location.hash==='#site-mythborn'||location.hash==='#site-teyfikgokdemir');
+    await page.goForward(); await page.waitForFunction(()=>location.hash==='#site-yzb-foods');
+    assert.equal(await page.locator('#site-workspace-name').textContent(),'YZB Global Foods');
+    await page.evaluate(()=>location.hash='site-ctseg');await page.waitForFunction(()=>document.getElementById('site-workspace-name')?.textContent==='CTSEG');
+    assert.equal(calls.length,beforeSiteNavigation,'hash and history navigation are presentation-only');
+    await navigate('overview');
     if (width <= 900) {
       assert.ok(await page.locator('#mobile-view-select').isVisible());
       assert.ok((await page.locator('#mobile-view-select').boundingBox()).height >= 44);

@@ -79,6 +79,7 @@ export async function refreshBing(){
  try{
   const res=await fetch('/api/bing/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
   const data=await res.json();
+  window.dispatchEvent?.(new CustomEvent('cansu:workspace-report',{detail:{key:'bing',data:res.ok&&data.ok&&data.configured?data:{}}}));
   if(!res.ok||!data.ok||!data.configured||!Array.isArray(data.sites)){
    content.textContent=(data?.cached?'Önbellek · ':'')+(reasons[data?.reason]||'Bing verisi alınamadı.')+(Object.hasOwn(stageLabels,data?.stage)?' Aşama: '+stageLabels[data.stage]+'.':'');
    if(data?.enrollmentDiagnostic&&Object.hasOwn(enrollmentMessages,data.enrollmentDiagnostic.code)){const diag=el('p','country-empty',enrollmentMessages[data.enrollmentDiagnostic.code]+' · '+String(data.enrollmentDiagnostic.at||'—'));content.append(diag);}
@@ -87,7 +88,7 @@ export async function refreshBing(){
   }
   const note=el('p','panel__desc',(data.cached?'Önbellek · ':'API raporu · ')+String(data.generatedAt||'—')+' · dönem '+date(data.period?.from)+' – '+date(data.period?.through)+'. Alım zamanı verinin güncellik kanıtı değildir. Yalnızca bildirilen günler toplanır; eksik tarihler sıfır sayılmaz.');
   const grid=el('div','seo-sites-grid');for(const site of data.sites)grid.append(card(site));content.replaceChildren(note,grid);
- }catch{content.textContent='Bing verisi alınamadı; sıfır trafik anlamına gelmez.';}
+ }catch{window.dispatchEvent?.(new CustomEvent('cansu:workspace-report',{detail:{key:'bing',data:{}}}));content.textContent='Bing verisi alınamadı; sıfır trafik anlamına gelmez.';}
  finally{button.disabled=false;}
 }
 // No startup or periodic requests.
