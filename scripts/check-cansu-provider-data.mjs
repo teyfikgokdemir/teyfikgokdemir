@@ -4,11 +4,11 @@ import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 
-const modules = Object.fromEntries(['umami', 'umami-config', 'ga4', 'clarity'].map(name => [name, readFileSync(new URL('../functions/api/'+name+'.ts', import.meta.url), 'utf8')]));
+const modules = Object.fromEntries(['umami', 'umami-config', 'ga4', 'clarity', 'overview'].map(name => [name, readFileSync(new URL('../functions/api/'+name+'.ts', import.meta.url), 'utf8')]));
 const fixture = (name, fetch) => {
-  const globals = { Request, Response, URL, URLSearchParams, AbortSignal, TextEncoder, crypto:webcrypto, fetch, caches:{default:{match:async()=>undefined,put:async()=>{}}} };
+  const globals = { Request, Response, URL, URLSearchParams, AbortController, AbortSignal, TextEncoder, crypto:webcrypto, fetch, setTimeout, clearTimeout, DOMException, caches:{default:{match:async()=>undefined,put:async()=>{}}} };
   const context = vm.createContext(globals);
-  const source = stripTypeScriptTypes(modules[name]).replace('export const metricValue','const metricValue').replace(/export const (onRequest(?:Get)?)/, 'globalThis.$1');
+  const source = stripTypeScriptTypes(modules[name]).replace('export const metricValue','const metricValue').replace(/export const (onRequest(?:Get|Options)?)/g, 'globalThis.$1');
   vm.runInContext(source,context);
   return context;
 };
@@ -20,10 +20,15 @@ const websiteList=[
   {id:'qctone-site',domain:'qctone.com'}
 ];
 const valid={pageviews:0,visitors:{value:'0'},visits:0,bounces:0,totaltime:0};
-let u=fixture('umami',async url=>String(url).endsWith('/websites')?json({data:websiteList}):json(String(url).includes('right-site')?valid:{visits:0}));
+const umamiWindows=[];
+let u=fixture('umami',async url=>{if(String(url).endsWith('/websites'))return json({data:websiteList});const params=new URL(url).searchParams;umamiWindows.push([Number(params.get('startAt')),Number(params.get('endAt'))]);return json(String(url).includes('right-site')?valid:{visits:0});});
 let result=await (await u.onRequestGet({env:umamiEnvironment})).json();
 assert.equal(result.sites.find(s=>s.key==='teyfikgokdemir').websiteId,'right-site');
 assert.equal(result.sites.find(s=>s.key==='teyfikgokdemir').periods.oneDay.visits,0);
+const umamiWindow=result.sites.find(s=>s.key==='teyfikgokdemir').rolling24hWindow;
+assert.equal(Date.parse(umamiWindow.to)-Date.parse(umamiWindow.from),86400000);
+assert.ok(umamiWindows.every(([,end])=>end===Date.parse(umamiWindow.to)));
+assert.ok(umamiWindows.some(([start,end])=>end-start===86400000));
 assert.equal(result.sites.find(s=>s.key==='qctone').connected,false);
 assert.equal(result.sites.find(s=>s.key==='qctone').periods,undefined);
 assert.equal(result.sites.find(s=>s.key==='yzb-foods').connected,false);
@@ -74,4 +79,30 @@ const reportedYzb=fixture('ga4',async(url)=>String(url).includes('oauth2')?json(
 const yzbReport=await(await reportedYzb.onRequestGet({request:yzbGaReq,env:gaEnv})).json();
 assert.equal(yzbReport.sites[0].connected,true);assert.equal(yzbReport.sites[0].periods.oneDay.visits,0);
 assert.equal((await(await c.onRequestGet({request:new Request('https://cansu.teyfikgokdemir.com/api/clarity?site=yzb-foods'),env:{}})).json()).code,'missing_token');
+// Exact CF aggregate uses shared start/end, independently of legacy full-hour
+// queries. An unsupported/invalid adaptive result must not erase old data.
+const rollingQueries=[];
+const cfFixture=fixture('overview',async (url,init)=>{
+ if(String(url).includes('api.github.com'))return json(String(url).includes('/commits')?[]:{workflow_runs:[]});
+ if(String(url).includes('api.cloudflare.com')){
+   const {query,variables}=JSON.parse(init.body);
+   if(query.includes('httpRequestsAdaptiveGroups')&&!query.includes('countries:')){
+     rollingQueries.push(variables);
+     if(variables.zoneTag==='396b01121d2d8eb17483069761857f3b')return json({errors:[{message:'fixture unavailable'}]});
+     return json({data:{viewer:{zones:[{totals:[{count:25,sum:{edgeResponseBytes:100}}]}]}}});
+   }
+   const zone=query.includes('countries:')?{totals:[{count:2,sum:{edgeResponseBytes:10}}],countries:[]}:{hourly:[{sum:{requests:10,bytes:150,cachedBytes:0},uniq:{uniques:1},dimensions:{datetime:'2026-12-31T08:00:00Z'}}]};
+   return json({data:{viewer:{zones:[zone]}}});
+ }
+ return new Response(null,{status:200});
+});
+const cfResult=await(await cfFixture.onRequestGet({env:{CF_API_TOKEN:'fixture',CF_API_TOKEN_QCTONE:'fixture',CF_API_TOKEN_YZB:'fixture'}})).json();
+assert.equal(rollingQueries.length,7);
+assert.ok(rollingQueries.every(q=>q.since===rollingQueries[0].since&&q.until===rollingQueries[0].until));
+assert.equal(Date.parse(rollingQueries[0].until)-Date.parse(rollingQueries[0].since),86400000);
+assert.equal(cfResult.sites.find(s=>s.key==='qctone').cloudflare.rolling24h.available,false);
+assert.equal(cfResult.sites.find(s=>s.key==='qctone').cloudflare.last24h.requests,10);
+assert.equal(cfResult.sites.find(s=>s.key==='ctseg').cloudflare.rolling24h.requests,25);
+assert.equal(cfResult.sites.find(s=>s.key==='ctseg').cloudflare.last24h.requests,10);
+assert.equal(cfResult.sites.find(s=>s.key==='ctseg').cloudflare.rolling24h.window.to,rollingQueries[0].until);
 console.log('PASS: provider response validation distinguishes confirmed zero from malformed responses, and aligns Umami project selection.');

@@ -44,8 +44,7 @@ export const metricValue = (value: unknown) => {
   return numeric;
 };
 
-const dateRange = (days: number) => {
-  const endAt = Date.now();
+const dateRange = (days: number, endAt: number) => {
   const startAt = endAt - days * 24 * 60 * 60 * 1000;
   return { startAt, endAt };
 };
@@ -109,8 +108,8 @@ const findWebsite = (rows: Array<Record<string, unknown>>, host: string) => rows
   return domain === host;
 });
 
-async function getStats(base: string, apiKey: string, websiteId: string, days: number, deadline: number) {
-  const { startAt, endAt } = dateRange(days);
+async function getStats(base: string, apiKey: string, websiteId: string, days: number, deadline: number, reportEndAt: number) {
+  const { startAt, endAt } = dateRange(days, reportEndAt);
   const url = new URL(apiUrl(base, `websites/${websiteId}/stats`));
   url.searchParams.set('startAt', String(startAt));
   url.searchParams.set('endAt', String(endAt));
@@ -171,9 +170,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       if (!websiteId) return { ...common, connected: false, websiteId: null, latencyMs: Date.now() - siteStart, reason: 'Umami website ID bulunamadı' };
       try {
         const [oneDay, sevenDays, thirtyDays] = await Promise.all([
-          getStats(base, apiKey, websiteId, 1, deadline),
-          getStats(base, apiKey, websiteId, 7, deadline),
-          getStats(base, apiKey, websiteId, 30, deadline),
+          getStats(base, apiKey, websiteId, 1, deadline, startedAt),
+          getStats(base, apiKey, websiteId, 7, deadline, startedAt),
+          getStats(base, apiKey, websiteId, 30, deadline, startedAt),
         ]);
         const fetchedAt = new Date().toISOString();
         lastSuccess[site.key] = fetchedAt;
@@ -187,6 +186,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
           latencyMs: Date.now() - siteStart,
           reason: null,
           periods: { oneDay, sevenDays, thirtyDays },
+          rolling24hWindow: { from: new Date(startedAt-86400000).toISOString(), to: new Date(startedAt).toISOString() },
         };
       } catch (error) {
         return {

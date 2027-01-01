@@ -12,7 +12,8 @@ if (previewDir) await mkdir(previewDir,{recursive:true});
 const keys = ['qct-commerce-tr','ctseg','qct-studio','teyfikgokdemir','mythborn','qctone','yzb-foods'];
 const time = '2026-12-18T10:00:00Z';
 const metric = {visits:4,visitors:3,pageviews:6,totaltime:12,bounces:1};
-const periods = {oneDay:metric,sevenDays:metric,thirtyDays:metric};
+const oneDayMetric={...metric,visits:19,visitors:17,pageviews:29};
+const periods = {oneDay:oneDayMetric,sevenDays:metric,thirtyDays:metric};
 const consent = {accept:0,reject:0,dismiss:0,ignored:0,banner_shown:0,acceptRate:null};
 const run = {conclusion:'success',status:'completed'};
 const browser = await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
@@ -21,6 +22,8 @@ try {
     const page = await browser.newPage({viewport:{width,height:950}});
     const errors = [];
     const calls = [];
+    let reportEndAt=Date.parse(time);
+    const rollingWindow=()=>({from:new Date(reportEndAt-86400000).toISOString(),to:new Date(reportEndAt).toISOString()});
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.cansuIntervals = [];
@@ -54,8 +57,8 @@ try {
         }
         if (url.pathname === '/api/bing/webmaster') return answer({ok:true,configured:false,reason:'not_configured',sites:[]});
         if (url.pathname === '/api/ga4/breakdown') return answer({ok:true,site:key,period:url.searchParams.get('period'),status:'reported',rows:[{country:'TR',path:'/',views:8},{country:'US',path:'/products/',views:5}],coverage:{providerRows:2,suppressedRows:0,unlistedRows:0,truncated:false,thresholded:false,sampled:false,other:false},rowLimit:100,timezone:'Europe/Istanbul',inventoryDate:'2026-12-24'});
-        if (url.pathname === '/api/umami') return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone'&&key!=='yzb-foods',periods}))});
-        if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
+        if (url.pathname === '/api/umami') {reportEndAt+=60000;return answer({ok:true,configured:true,connectedCount:5,sites:keys.map(key=>({key,name:key,connected:key!=='qctone'&&key!=='yzb-foods',periods,rolling24hWindow:rollingWindow()}))});}
+        if (url.pathname === '/api/overview') return answer({generatedAt:time,sites:keys.map(key=>({key,name:key,health:{ok:true,status:200,ssl:{valid:true}},github:key==='mythborn'?{ok:false}:{ok:true,latest:{conclusion:'failure'},latestCommit:{sha:'abc',url:'https://github.com/',message:'fixture'},workflow:{ci:run,production:run}},cloudflare:{available:true,last24h:{requests:10},rolling24h:key==='mythborn'?{available:false,window:rollingWindow()}:{available:true,requests:23,bytes:1000,window:rollingWindow()},countries:[{country:'US',requests:59140,bytes:837700000},{country:'GB',requests:75,bytes:1200000},{country:'AE',requests:12,bytes:70000}]}}))});
         if (url.pathname === '/api/conversions') {
           const events = {total:8,byType:{whatsapp_click:2,rfq_submit:3,purchase:3}};
           return answer({ok:true,periods:{oneDay:events,sevenDays:events,thirtyDays:events}});
@@ -159,7 +162,22 @@ try {
         assert.match(await page.locator('#site-workspace-grid [data-site-source="umami"]').textContent(),/VERİ YOK/);
       }
       if(key==='ctseg'){
-        assert.match(await page.locator('#site-workspace-grid [data-site-source="clarity"]').textContent(),/RAPORLU/);
+        const scoped=source=>page.locator('#site-workspace-grid [data-site-source="'+source+'"]');
+        assert.equal(await page.locator('#site-workspace-period').inputValue(),'rolling24h');
+        assert.match(await scoped('overview').textContent(),/Kesin son 24 saat raporu yok/);
+        assert.match(await scoped('ga4').textContent(),/Kesin son 24 saat raporu yok/);
+        assert.match(await scoped('clarity').textContent(),/24S ARALIĞI YOK/);
+        assert.match(await scoped('umami').textContent(),/Oturum · 24s19/);
+        assert.match(await scoped('cloudflare').textContent(),/HTTP istek · 24s23/);
+        assert.match(await scoped('umami').textContent(),/Aralık:/);
+        const beforePeriodChange=calls.length;
+        await page.locator('#site-workspace-period').selectOption('source');
+        assert.match(await scoped('overview').textContent(),/7 gün UTC/);
+        assert.match(await scoped('clarity').textContent(),/RAPORLU/);
+        assert.match(await scoped('umami').textContent(),/Oturum · 7g4/);
+        assert.match(await scoped('cloudflare').textContent(),/HTTP istek · 24 tam saat10/);
+        await page.locator('#site-workspace-period').selectOption('rolling24h');
+        assert.equal(calls.length,beforePeriodChange,'period selection does not fetch providers');
         if(previewDir&&[360,390,1440].includes(width)){
           if(width===360)await page.evaluate(()=>{const n=document.createElement('div');n.id='site-fixture-label';n.textContent='ÖRNEK VERİ · CANLI DEĞİL';n.style.cssText='padding:8px;background:#e7d4b1;color:#4b3924;font-size:11px;font-weight:750';document.querySelector('.workspace-main').prepend(n);});
           await page.screenshot({path:resolve(previewDir,'site-ctseg-'+width+'.png'),animations:'disabled'});
@@ -318,10 +336,14 @@ try {
     assert.equal(calls.filter(c=>c.startsWith('/api/sources?')&&c.includes('version=summary')).length,last,'current date selection does not refetch');
     // Home refresh must request every provider (including the selected detail
     // reports) once, complete all work and reject immediate duplicate clicks.
+    await navigate('site-ctseg');
+    const oldRollingLabel=await page.locator('#site-workspace-grid [data-site-source="umami"] .site-report-detail').textContent();
     const beforeGlobal = calls.length;
     await page.evaluate(()=>window.advanceCansuClock(61000));
     await page.locator('#header-refresh').click();
     await page.waitForFunction(()=>!document.getElementById('header-refresh')?.disabled);
+    const newRollingLabel=await page.locator('#site-workspace-grid [data-site-source="umami"] .site-report-detail').textContent();
+    assert.notEqual(oldRollingLabel,newRollingLabel,'rolling window advances on manual refresh');
     const globalCalls = calls.slice(beforeGlobal);
     for(const [pathname,count] of [
       ['/api/overview',1], ['/api/gsc/seo',1], ['/api/umami',1], ['/api/conversions',1],

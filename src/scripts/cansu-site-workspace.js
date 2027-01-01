@@ -12,9 +12,14 @@ const d1 = new Map();
 let selected = '';
 const root = document.getElementById('site-workspace');
 const grid = document.getElementById('site-workspace-grid');
+const periodPicker = document.getElementById('site-workspace-period');
+const periodNote = document.getElementById('site-period-note');
+const isRolling = () => periodPicker?.value !== 'source';
 const number = n => typeof n === 'number' && Number.isFinite(n) ? new Intl.NumberFormat('tr-TR').format(n) : '—';
 const txt = v => v === null || v === undefined || v === '' ? '—' : String(v);
 const date = v => v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})+' TRT' : '—';
+const validWindow = window => window && Number.isFinite(Date.parse(window.from)) && Number.isFinite(Date.parse(window.to)) && Date.parse(window.to)-Date.parse(window.from)===86400000;
+const windowLabel = window => validWindow(window) ? date(window.from)+' → '+date(window.to) : 'Kesin dönem bilgisi yok';
 const elem = (tag, cls, value) => { const e=document.createElement(tag); if(cls)e.className=cls;if(value!==undefined)e.textContent=txt(value);return e; };
 const siteFrom = (report) => report?.sites?.find(s=>s.key===selected);
 const clarityReasons={missing_token:'Proje bağlantısı eksik',rate_limited:'Günlük istek limiti',auth_error:'Proje yetkisi doğrulanamadı',no_reported_data:'Clarity veri bildirmedi',upstream_error:'Clarity API hatası',upstream_timeout:'Clarity API zaman aşımı'};
@@ -35,10 +40,14 @@ function card(title, status, rows, detail, source, tone='neutral') {
 }
 const rowsFor = (period, fields) => fields.map(([label,key])=>[label,number(period?.[key])]);
 function analytics(key,label) {
- const r=reports[key], s=siteFrom(r?.data), p=s?.connected?s.periods?.sevenDays:null;
- return card(label,s?.connected?(s.stale?'ESKİ VERİ':r.cached?'ÖNBELLEK':'RAPORLU'):'VERİ YOK',
- rowsFor(p,[['Oturum · 7g','visits'],['Ziyaretçi · 7g','visitors'],['Görüntüleme · 7g','pageviews']]),
- s?.connected?(s.stale?'Son başarılı rapor · '+date(s.cachedAt):'Alım: '+date(r.data.generatedAt)):(s?.reason||missing(key)),key,s?.connected&&!s.stale&&!r.cached?'good':'warn');
+ const r=reports[key], s=siteFrom(r?.data), rolling=isRolling();
+ const supported=key==='umami' && validWindow(s?.rolling24hWindow);
+ const p=s?.connected?rolling?(supported?s.periods?.oneDay:null):s.periods?.sevenDays:null;
+ const labelPeriod=rolling?'24s':'7g';
+ const detail=!s?.connected?(s?.reason||missing(key)):rolling?key==='ga4'?'Kesin son 24 saat raporu yok; GA4 bugün ve günlük dönemlerle raporlar. Kaynak dönemlerini seçebilirsiniz.':supported?'Aralık: '+windowLabel(s.rolling24hWindow)+(r.cached?' · Önbellekteki önceki aralık':''):'Kesin dönem bilgisi yok.':'Alım: '+date(s.stale?s.cachedAt:r.data.generatedAt);
+ return card(label,s?.connected?(p?(s.stale?'ESKİ VERİ':r.cached?'ÖNBELLEK':'RAPORLU'):'24S VERİ YOK'):'VERİ YOK',
+ rowsFor(p,[['Oturum · '+labelPeriod,'visits'],['Ziyaretçi · '+labelPeriod,'visitors'],['Görüntüleme · '+labelPeriod,'pageviews']]),
+ detail,key,p&&!s.stale&&!r.cached?'good':'warn');
 }
 const sumNumber = (rows,key) => rows?.length && rows.every(r=>r[key]!==null && r[key]!==undefined && /^\d+$/.test(String(r[key]))) ? rows.reduce((v,r)=>v+Number(r[key]),0) : null;
 function render() {
@@ -48,8 +57,11 @@ function render() {
  document.getElementById('site-workspace-domain').textContent=cfg[2];
  document.getElementById('site-workspace-icon').textContent=cfg[3];
  const a=document.getElementById('site-workspace-link');a.href='https://'+cfg[2]+'/';
+ const rolling=isRolling();
+ if(periodNote)periodNote.textContent=rolling?'Son 24 saat, rapor alım anından geriye doğru hesaplanır. Sayfayı yeniledikten sonra güncel veri almak için Tüm verileri yenile düğmesini kullanın. Günlük veya sabit dönemli kaynaklar ayrıca belirtilir.':'Kaynakların mevcut günlük ve tam saatlik raporları. Her kartın kendi dönemi belirtilir.';
  const d=d1.get(selected), ds=d?.site, dConfigured=ds&&ds.configured!==false;
- const ov=siteFrom(reports.overview),cf=ov?.cloudflare,cfp=cf?.available?cf.last24h:null;
+ const dPeriod=({today:'Bugün UTC','7d':'7 gün UTC','30d':'30 gün UTC',all:'Saklanan tüm dönem'}[d?.period]||d?.period||'—');
+ const ov=siteFrom(reports.overview),cf=ov?.cloudflare,cfp=rolling?(cf?.rolling24h?.available&&validWindow(cf.rolling24h.window)?cf.rolling24h:null):cf?.available?cf.last24h:null;
  const h=ov?.health,g=ov?.github, gs=siteFrom(reports.gsc?.data), gsp=gs?.ok?gs.periods?.thirtyDays:null;
  const y=siteFrom(reports.yandex),b=siteFrom(reports.bing);
  const cl=reports.clarity?.find(s=>s.key===selected), traffic=cl?.ok?cl.payload?.data?.find(x=>x.metricName==='Traffic')?.information:null;
@@ -59,15 +71,15 @@ function render() {
  const conversionValue=selected==='yzb-foods'?null:conversions&&Object.hasOwn(conversions,selected)?conversions[selected]:null;
  const countLabel=social.status==='partial'?'≥ ':'';
  grid.replaceChildren(
- card('D1 · Anonim trafik',dConfigured?'RAPORLU':'VERİ YOK',[
- ['Bot işaretsiz',number(dConfigured?ds.humanViews:null)],['Bot işaretli',number(dConfigured?ds.botViews:null)],['Çerez kabul oranı',dConfigured&&Number.isFinite(ds.consent?.acceptRate)?'%'+ds.consent.acceptRate:'—']],
- ds?.configured===false?'D1 ölçümü henüz bağlı değil.':dConfigured?'Dönem: '+({today:'Bugün','7d':'7 gün','30d':'30 gün',all:'Saklanan tüm dönem'}[d.period]||d.period)+' · dönem UTC · Alım: '+date(d.generatedAt):'D1 raporu yok. Yenile düğmesini kullanın.','overview',dConfigured?'good':'warn'),
- card('Cloudflare · Edge',cfp?'RAPORLU':'VERİ YOK',rowsFor(cfp,[['HTTP istek · 24s','requests'],['Saatlik tekil toplamı · 24s','uniqueVisitors'],['Günlük tekil toplamı · 7g','uniqueVisitors7d']]),
- cfp?'HTTP istekleri; kişiler veya sayfa görüntülemeleri değildir. '+date(reports.overview?.generatedAt):cf?.reason||missing('overview'),'cloudflare',cfp?'good':'warn'),
+ card('D1 · Anonim trafik',dConfigured?(rolling?'24S VERİ YOK':'RAPORLU'):'VERİ YOK',[
+ ['Bot işaretsiz · '+(rolling?'24s':dPeriod),number(!rolling&&dConfigured?ds.humanViews:null)],['Bot işaretli · '+(rolling?'24s':dPeriod),number(!rolling&&dConfigured?ds.botViews:null)],['Çerez kabul oranı',!rolling&&dConfigured&&Number.isFinite(ds.consent?.acceptRate)?'%'+ds.consent.acceptRate:'—']],
+ ds?.configured===false?'D1 ölçümü henüz bağlı değil.':rolling?'Kesin son 24 saat raporu yok; D1 anonim trafik ve çerez verisi UTC takvim gününe göre saklanır. Önceki dönemleri görmek için kaynak dönemlerini seçin.':dConfigured?'Dönem: '+dPeriod+' · Alım: '+date(d.generatedAt):'D1 raporu yok. Yenile düğmesini kullanın.','overview',dConfigured&&!rolling?'good':'warn'),
+ card('Cloudflare · Edge',cfp?'RAPORLU':'VERİ YOK',rowsFor(cfp,rolling?[['HTTP istek · 24s','requests'],['Aktarılan bayt · 24s','bytes']]:[['HTTP istek · 24 tam saat','requests'],['Saatlik tekil toplamı · 24 tam saat','uniqueVisitors'],['Günlük tekil toplamı · 7g','uniqueVisitors7d']]),
+ rolling?(cfp?'Aralık: '+windowLabel(cfp.window)+' · Örneklem ağırlıklı, ziyaret kaynağı filtreli HTTP isteği; kişi ya da sayfa görüntüleme değildir. Sağlayıcı gecikmesi olabilir.':reports.overview?'Kesin 24 saatlik Cloudflare raporu alınamadı. Tam saat raporu varsa kaynak dönemlerinde görünür.':missing('overview')):cfp?'HTTP istekleri; kişiler veya sayfa görüntülemeleri değildir. '+date(reports.overview?.generatedAt):cf?.reason||missing('overview'),'cloudflare',cfp?'good':'warn'),
  analytics('umami','Umami · Trafik'),analytics('ga4','Google Analytics · GA4'),
- card('Microsoft Clarity',cl?.ok?(clStale?'ESKİ VERİ':cl.payload.cached?'ÖNBELLEK':'RAPORLU'):'VERİ YOK',[
- ['Oturum · 24s',number(sumNumber(traffic,'totalSessionCount'))],['Tekil ziyaretçi · 24s',number(sumNumber(traffic,'distinctUserCount'))]],
- cl?.ok?'Alım: '+date(cl.payload.generatedAt):clarityReasons[cl?.payload?.code]||missing('clarity'),'clarity',cl?.ok&&!clStale?'good':'warn'),
+ card('Microsoft Clarity',cl?.ok?(rolling?'24S ARALIĞI YOK':clStale?'ESKİ VERİ':cl.payload.cached?'ÖNBELLEK':'RAPORLU'):'VERİ YOK',[
+ ['Oturum · '+(rolling?'24s':'API 1 gün'),number(rolling?null:sumNumber(traffic,'totalSessionCount'))],['Tekil ziyaretçi · '+(rolling?'24s':'API 1 gün'),number(rolling?null:sumNumber(traffic,'distinctUserCount'))]],
+ cl?.ok?rolling?'Clarity 1 günlük sağlayıcı raporu sunar; kesin başlangıç ve bitiş saatlerini doğrulamaz. Kaynak dönemlerinde rapor alımını görebilirsiniz.':'Alım: '+date(cl.payload.generatedAt):clarityReasons[cl?.payload?.code]||missing('clarity'),'clarity',cl?.ok&&!clStale&&!rolling?'good':'warn'),
  card('Google Search Console',gs?.ok?(reports.gsc.stale?'ESKİ VERİ':gs.status==='reported'?'RAPORLU':'KISMİ'):'VERİ YOK',
  rowsFor(gsp,[['Tıklama · 30g','clicks'],['Gösterim · 30g','impressions'],['Ort. konum · 30g','position']]),gs?.ok?'Dönem sonu: '+txt(reports.gsc.data.dataThrough)+' · Alım: '+date(gs.generatedAt||reports.gsc.data.generatedAt):missing('gsc'),'seo',gs?.ok&&gs.status==='reported'&&!reports.gsc.stale?'good':'warn'),
  card('Yandex Webmaster',y?.status==='reported'?'RAPORLU':y?.status==='partial'?'KISMİ':'VERİ YOK',[
@@ -94,6 +106,7 @@ export function saveWorkspaceD1(data,period,filter){
  else {if(!filter)d1.clear();for(const site of data.sites||[]){if(!filter||site.key===filter)d1.set(site.key,{site,period,generatedAt:data.generatedAt});}}
  render();
 }
+periodPicker?.addEventListener('change',render);
 window.addEventListener('cansu:umami',e=>saveWorkspaceReport('umami',e.detail));
 window.addEventListener('cansu:workspace-report',e=>saveWorkspaceReport(e.detail.key,e.detail.data));
 window.addEventListener('cansu:social-sources',e=>saveWorkspaceReport('social',e.detail));
