@@ -71,6 +71,7 @@ const loadAllClaritySites = () => {
     window.cansuClarityStatus = status;
     window.dispatchEvent?.(new CustomEvent('cansu:clarity-status', {detail: status}));
     renderClarityOverview(results);
+    window.dispatchEvent?.(new CustomEvent('cansu:workspace-report',{detail:{key:'clarity',data:results}}));
   });
   return clarityLoadPromise;
 };
@@ -166,6 +167,7 @@ function loadGa4() {
     }
     const data = {ok:true,configured:true,source:'GA4',generatedAt:new Date().toISOString(),connectedCount:sites.filter(site=>site.connected).length,sites};
     snapshots.ga4 = {data,cached:false};
+    window.dispatchEvent?.(new CustomEvent('cansu:workspace-report',{detail:{key:'ga4',data:snapshots.ga4}}));
     const status = { fresh: sites.filter(site => site.connected && !site.stale).length, stale: sites.filter(site => site.connected && site.stale).length };
     window.cansuGa4Status = status;
     window.dispatchEvent?.(new CustomEvent('cansu:ga4-status', {detail: status}));

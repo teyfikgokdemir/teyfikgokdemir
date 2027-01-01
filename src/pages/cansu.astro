@@ -1233,6 +1233,20 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         @media(min-width:901px) and (max-width:1250px){.shell{grid-template-columns:225px minmax(0,1fr);gap:15px;padding:16px;}.workspace-sidebar{top:16px;height:calc(100dvh - 32px);}}
         @media(max-width:900px){.shell{display:block;padding:12px;}.workspace-sidebar{height:auto;position:relative;top:0;padding:14px;overflow:visible;border-radius:18px;border:1px solid var(--line-subtle);}.workspace-main{padding:18px 0 0;}.sidebar-brand{padding:0;}.sidebar-brand__name{font-size:25px;}.mobile-view-picker{margin:8px 0 0;}.executive-glass-hero{padding:22px 20px;min-height:165px;}.chart-svg{height:180px;}}
         @media(max-width:560px){.shell{padding:10px 10px 30px;}.workspace-main{padding-top:14px;}.cmd-title{font-size:30px;}.cmd-actions .btn{flex:1;}.executive-glass-hero{border-radius:19px;min-height:162px;padding:20px 18px;margin-bottom:13px;}.executive-glass-hero .hero-copy{max-width:80%;}.executive-glass-hero::before{width:235px;height:235px;border-width:29px;top:-80px;right:-55px;opacity:.45;}.executive-glass-hero h2{font-size:25px;}.executive-glass-hero p{font-size:13px;}.kpi-card{min-height:145px;padding:12px;border-radius:18px;}.kpi-card:last-child{min-height:110px;}.panel{padding:13px;border-radius:19px;}.chart-svg{height:164px;}.chart-wrap{padding:10px 4px;}}
+        .site-nav-icon{font-size:.64rem;display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:#6d4559;border:1px solid #a9778966;color:#fff3ee;letter-spacing:.035em}
+        .source-nav-details{margin-top:.65rem;border-top:1px solid #b88e9c33;padding-top:.65rem}
+        .source-nav-details summary{padding:.7rem .6rem;cursor:pointer;color:#d3b7c3;font-size:.73rem;font-weight:700}
+        .source-nav-items{display:grid;gap:3px}.source-nav-items .module-tab{min-width:0}
+        .site-workspace-hero{display:flex;align-items:center;gap:20px;padding:clamp(16px,3vw,36px);margin-bottom:16px;border:1px solid #b4879666;border-radius:20px;background:linear-gradient(115deg,#533447,#302330 68%,#241c2a);box-shadow:0 18px 44px #0e080c42}
+        .site-workspace-icon{width:64px;height:64px;flex:none;border-radius:18px;background:linear-gradient(125deg,#a86b7e,#673b52);display:grid;place-items:center;font-weight:800;color:#fff1e7;font-size:1.35rem;border:1px solid #ecc4c576}
+        .site-workspace-identity{flex:1;min-width:0}.site-workspace-identity h2{margin:.35rem 0;font-size:clamp(1.35rem,3vw,2.1rem);color:#fff3ed;overflow-wrap:anywhere}.site-workspace-identity p{margin:0;color:#e3c3cc;font-size:.86rem;overflow-wrap:anywhere}
+        .site-workspace-note{color:var(--ink-3);font-size:.8rem;margin:0 0 1rem;line-height:1.6}
+        .site-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+        .site-report-card{min-width:0;border:1px solid #98708355;border-radius:16px;padding:16px;background:linear-gradient(145deg,#352630,#231c27);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 28px #100a1033}
+        .site-report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}.site-report-head h3{font-size:.97rem;color:#fff2eb;margin:0}
+        .site-report-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-metric{min-width:0;background:#1d162055;border:1px solid #b989a220;padding:10px;border-radius:10px;display:grid;gap:5px}.site-metric span{font-size:.7rem;color:#d8bfc8;line-height:1.4}.site-metric strong{font-size:1.2rem;color:#fff1ee;overflow-wrap:anywhere}
+        .site-report-detail{font-size:.75rem;line-height:1.55;color:#cdb5bf;margin:0;overflow-wrap:anywhere}.site-detail-link{align-self:flex-start;min-height:44px;padding:8px 12px;border-radius:9px;color:#f3d9de;background:#513748;border:1px solid #ad82945c;font:inherit;font-weight:650;font-size:.76rem;cursor:pointer;margin-top:auto}.site-detail-link:hover,.site-detail-link:focus-visible{background:#6b4258}
+        @media(max-width:900px){.site-workspace-active .sidebar-services{display:none}.site-report-grid{grid-template-columns:minmax(0,1fr)}.site-workspace-hero{flex-wrap:wrap;gap:12px}.site-workspace-icon{width:50px;height:50px;font-size:1rem}.site-workspace-hero .btn{width:100%;justify-content:center;min-height:44px}.site-metric strong{font-size:1.12rem}}
         @media(prefers-reduced-motion:reduce){.chart-bars,.executive-glass-hero,.kpi-grid,.panel.is-active-panel{animation:none!important;}}
     </style>
 </head>
@@ -1245,16 +1259,24 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             </div>
         <label class="mobile-view-picker" for="mobile-view-select"><span>Rapor seç</span>
             <select id="mobile-view-select" class="ctrl-select">
-                <optgroup label="Kontrol merkezi"><option value="overview">Genel bakış · D1</option></optgroup>
-                <optgroup label="Ölçüm kaynakları"><option value="umami">Umami</option><option value="ga4">Google Analytics · GA4</option><option value="seo">Google Search Console</option><option value="yandex">Yandex Webmaster</option><option value="bing">Bing Webmaster</option><option value="clarity">Microsoft Clarity</option><option value="cloudflare">Cloudflare</option><option value="social">Sosyal medya</option></optgroup>
+                <optgroup label="Kontrol merkezi"><option value="overview">Genel Bakış</option></optgroup>
+                <optgroup label="Siteler"><option value="site-ctseg">CTSEG</option><option value="site-qct-commerce-tr">QCT Commerce</option><option value="site-qct-studio">QCT Studio</option><option value="site-qctone">QCTONE</option><option value="site-mythborn">MythBorn</option><option value="site-teyfikgokdemir">Teyfik Gökdemir</option><option value="site-yzb-foods">YZB Global Foods</option></optgroup><optgroup label="Portföy · ölçüm ayrıntıları"><option value="umami">Umami</option><option value="ga4">Google Analytics · GA4</option><option value="seo">Google Search Console</option><option value="yandex">Yandex Webmaster</option><option value="bing">Bing Webmaster</option><option value="clarity">Microsoft Clarity</option><option value="cloudflare">Cloudflare</option><option value="social">Sosyal medya</option></optgroup>
                 <optgroup label="Operasyon"><option value="traffic">Dönüşüm &amp; kaynak</option><option value="health">Sistem &amp; yayınlar</option></optgroup>
             </select>
         </label>
         <!-- Dedicated reporting views -->
-        <nav class="module-nav" aria-label="Cansu veri kaynakları">
+        <nav class="module-nav" aria-label="Cansu portföy ve site menüsü">
             <span class="nav-group-label">Kontrol merkezi</span>
-            <button class="module-tab is-active" type="button" data-tab="overview" aria-current="page"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Genel bakış · D1</button>
-            <span class="nav-group-label">Ölçüm kaynakları</span>
+            <button class="module-tab is-active" type="button" data-tab="overview" aria-current="page"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Genel Bakış</button>
+            <span class="nav-group-label">Siteler</span>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-ctseg"><span class="site-nav-icon" aria-hidden="true">CT</span>CTSEG</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-qct-commerce-tr"><span class="site-nav-icon" aria-hidden="true">QC</span>QCT Commerce</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-qct-studio"><span class="site-nav-icon" aria-hidden="true">QS</span>QCT Studio</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-qctone"><span class="site-nav-icon" aria-hidden="true">Q1</span>QCTONE</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-mythborn"><span class="site-nav-icon" aria-hidden="true">MB</span>MythBorn</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-teyfikgokdemir"><span class="site-nav-icon" aria-hidden="true">TG</span>Teyfik Gökdemir</button>
+<button class="module-tab site-nav-tab" type="button" data-tab="site-yzb-foods"><span class="site-nav-icon" aria-hidden="true">YZ</span>YZB Global Foods</button>
+<details class="source-nav-details"><summary>Portföy · ölçüm ayrıntıları</summary><div class="source-nav-items">
             <button class="module-tab" type="button" data-tab="umami"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Umami</button>
             <button class="module-tab" type="button" data-tab="ga4"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Analytics · GA4</button>
             <button class="module-tab" type="button" data-tab="seo"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Search Console</button>
@@ -1266,10 +1288,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             <span class="nav-group-label">Operasyon</span>
             <button class="module-tab" type="button" data-tab="traffic"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Dönüşüm &amp; kaynak</button>
             <button class="module-tab" type="button" data-tab="health"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Sistem &amp; yayınlar</button>
-        </nav>
+        </div></details></nav>
 
             <div class="sidebar-services">
-                <h2 class="sidebar-label">Veri bağlantıları</h2>
+                <h2 class="sidebar-label">Portföy bağlantıları</h2>
         <!-- 5-Pipeline Live Health Strip -->
         <section class="pipeline-strip" aria-label="Ölçüm servisleri bağlantı durumu" tabindex="0">
             <div class="pipe-card">
@@ -1316,19 +1338,29 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <header class="cmd-header">
             <div class="cmd-brand">
                 <div>
-                    <p class="workspace-context">Portföy yönetimi</p>
+                    <p class="workspace-context" id="workspace-context">Portföy yönetimi</p>
                     <h1 class="cmd-title" id="module-heading">Trafik ve operasyon</h1>
-                    <p class="cmd-sub">7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.</p>
+                    <p class="cmd-sub" id="workspace-caption">7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.</p>
                 </div>
             </div>
             <div class="cmd-actions">
                 <span class="pill pill--window"><i class="fa-solid fa-shield-halved"></i> Anonim D1 İzleme</span>
                 <span id="live-status" class="pill"><span class="pill-dot"></span> Verileri yenilemek için Yenile</span>
                 <button id="header-refresh" type="button" class="btn btn--primary" title="Tüm bilgileri yenile (elle en erken 1 dakika)">
-                    <i class="fa-solid fa-arrows-rotate"></i> Yenile
+                    <i class="fa-solid fa-arrows-rotate"></i> Tüm verileri yenile
                 </button>
             </div>
         </header>
+
+        <section id="site-workspace" data-dashboard-panel="site" aria-label="Site ölçümleri">
+            <div class="site-workspace-hero">
+                <div id="site-workspace-icon" class="site-workspace-icon" aria-hidden="true"></div>
+                <div class="site-workspace-identity"><span class="hero-eyebrow">PORTFÖY · SİTE RAPORU</span><h2 id="site-workspace-name"></h2><p id="site-workspace-domain"></p></div>
+                <a id="site-workspace-link" class="btn" target="_blank" rel="noreferrer">Siteyi aç ↗</a>
+            </div>
+            <p class="site-workspace-note">Bu sayfa yalnız seçili markanın mevcut raporlarını gösterir. Ölçüm kaynakları ayrı kalır; dönemleri ve kapsamları farklıdır. Yenile tüm portföyün raporlarını getirir; site seçimi yeni istek başlatmaz.</p>
+            <div id="site-workspace-grid" class="site-report-grid" aria-live="polite"></div>
+        </section>
 
         <section class="executive-glass-hero is-active-panel" data-dashboard-panel="overview" aria-label="Cansu Executive Glass">
             <div class="hero-copy">
@@ -1785,6 +1817,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
     </div>
 
     <script>
+        import { sites as workspaceSites, selectWorkspace, saveWorkspaceReport, saveWorkspaceD1 } from '../scripts/cansu-site-workspace.js';
         import { createRefreshGate } from '../scripts/cansu-refresh-gate.mjs';
         import { refreshPortfolioReports } from '../scripts/cansu-portfolio.js';
         import { refreshBing } from '../scripts/cansu-bing.js';
@@ -1881,15 +1914,23 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         const activateTab = (tab, pushHash = true) => {
             const mapped = tab === 'services' ? (portfolioSource?.value || 'umami') : (tabAliases[tab] || tab);
             const allowed = new Set(['overview', 'umami', 'ga4', 'clarity', 'cloudflare', 'seo', 'bing', 'yandex', 'social', 'traffic', 'health']);
-            const target = allowed.has(mapped) ? mapped : 'overview';
+            const siteKey = workspaceSites.find(([key])=>mapped==='site-'+key)?.[0];
+            const target = allowed.has(mapped) || siteKey ? mapped : 'overview';
             const provider = providerTabs.includes(target);
-            const module = provider ? 'services' : target;
+            const module = siteKey ? 'site' : provider ? 'services' : target;
             activeView = target;
             const mobilePicker = document.getElementById('mobile-view-select');
             if (mobilePicker && mobilePicker.value !== target) mobilePicker.value = target;
             const moduleTitles = { overview: 'Trafik ve operasyon', umami:'Umami Analytics', ga4:'Google Analytics · GA4', clarity:'Microsoft Clarity', cloudflare:'Cloudflare ve ülkeler', seo:'Google Search Console', bing:'Bing Webmaster Tools', yandex:'Yandex Webmaster', social:'Sosyal medya', traffic:'Dönüşüm ve kaynaklar', health:'Sistem ve yayınlar' };
             const heading = document.getElementById('module-heading');
-            if (heading) heading.textContent = moduleTitles[target];
+            if (heading) heading.textContent = siteKey ? workspaceSites.find(s=>s[0]===siteKey)[1] : moduleTitles[target];
+            selectWorkspace(siteKey || '');
+            document.getElementById('dashboard-content')?.classList.toggle('site-workspace-active',Boolean(siteKey));
+            const context=document.getElementById('workspace-context'),caption=document.getElementById('workspace-caption');
+            if(context)context.textContent=siteKey?'Site yönetimi':'Portföy yönetimi';
+            if(caption)caption.textContent=siteKey?'Seçili site · trafik, arama, sosyal medya ve yayın takibi.':'7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.';
+            const more = document.querySelector('.source-nav-details');
+            if(more && !siteKey && target!=='overview') more.open=true;
             moduleTabs.forEach((btn) => {
                 const active = btn.dataset.tab === target;
                 btn.classList.toggle('is-active', active);
@@ -1921,8 +1962,25 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     portfolioSource.dispatchEvent(new Event('change'));
                 }
             }
-            if (pushHash && window.location.hash !== '#' + target) history.replaceState(null, '', '#' + target);
+            if (pushHash && window.location.hash !== '#' + target) history.pushState(null, '', '#' + target);
         };
+        document.getElementById('site-workspace')?.addEventListener('click',event=>{
+            const btn=event.target.closest('[data-site-detail]');
+            if(!btn)return;
+            const key=activeView.replace(/^site-/,'');
+            const view=btn.dataset.siteDetail;
+            // Selected detail filters are presentation-only. D1 detailed filter is user-operated
+            // because that original control explicitly requests a scoped provider report.
+            if(['umami','ga4','clarity'].includes(view)){
+                const select=document.getElementById('portfolio-search');
+                if(select && select.value!==key){select.value=key;select.dispatchEvent(new Event('change'));}
+            }
+            if(view==='ga4'||view==='social'){
+                const select=document.querySelector(view==='ga4'?'[data-geo-site]':'#meta-social-site');
+                if(select&&!select.disabled&&select.value!==key){select.value=key;select.dispatchEvent(new Event('change'));}
+            }
+            activateTab(view);
+        });
         moduleTabs.forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.tab || 'overview')));
         document.getElementById('mobile-view-select')?.addEventListener('change', event => activateTab(event.target.value));
         document.querySelectorAll('[data-source]').forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.source)));
@@ -2017,6 +2075,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const res = await fetch(`/api/sources?${qs.toString()}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 const data = await res.json();
                 if (requestId !== losslessRequestId) return;
+                if(res.ok && data.ok)saveWorkspaceD1(data,activeLosslessPeriod,site);
                 if(res.ok && data.configured===false && site==='yzb-foods'){
                     for (const el of [losslessHumanTotal,losslessBotTotal,losslessConsentRate]) if(el)el.textContent='—';
                     for (const el of [losslessHumanSub,losslessBotSub,losslessConsentSub,losslessSyncChip]) if(el)el.textContent='YZB · D1 ölçümü henüz bağlı değil';
@@ -2101,6 +2160,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 }
             } catch (err) {
                 if (requestId !== losslessRequestId) return;
+                saveWorkspaceD1(null,activeLosslessPeriod,site);
                 chartSeries = [];
                 if (losslessSyncChip) losslessSyncChip.textContent = 'D1 erişim hatası';
                 for (const el of [losslessHumanTotal, losslessBotTotal, losslessConsentRate]) if (el) el.textContent = '—';
@@ -2194,6 +2254,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 if (!Array.isArray(data.sites) || data.sites.length !== 7) throw new Error('Eksik portföy yanıtı');
+                saveWorkspaceReport('overview',data);
                 const sites = sortOverviewSites(data.sites);
                 const cfActive = sites.filter((s) => s.cloudflare?.available).length;
                 const totalReqs = sites.reduce((sum, s) => sum + numericValue(s.cloudflare?.last24h?.requests), 0);
@@ -2263,6 +2324,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 if (updated) updated.textContent = `Son kontrol: ${formatTime(data.generatedAt)}`;
                 setLiveState(`Canlı · ${formatTime(data.generatedAt)}`, '#34d399');
             } catch {
+                saveWorkspaceReport('overview',{});
                 setPipe('cf', 'API erişilemedi', 'HATA', 'bad');
                 setLiveState('Bağlantı hatası · son durum doğrulanamadı', '#fb7185');
                 if (issueSummary) { issueSummary.textContent = '—'; issueSummary.style.color = '#fbbf24'; }
@@ -2299,6 +2361,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         function renderGsc(note='',stale=false){
             const data=gscSnapshot;
             if(!data)return;
+            saveWorkspaceReport('gsc',{data,stale});
             googleState.gsc={fresh:stale?0:data.sites.filter(s=>s.status==='reported').length};renderGooglePipe();
             const cards=data.sites.map(site=>{
                 if(!site.ok)return `<article class="seo-site"><div class="seo-site__head"><div><div class="seo-site__name">${escapeHtml(site.name)}</div><div class="seo-site__property">${escapeHtml(site.property)}</div><div class="seo-row-note">Alım: ${escapeHtml(site.generatedAt||data.generatedAt||'—')}</div></div><span class="badge badge--warn">${stale?'ESKİ VERİ':'VERİ YOK'}</span></div><div class="country-empty">${escapeHtml([...new Set(Object.values(site.errors||{}).map(x=>gscReason[x]||'Veri alınamadı'))].join(' · ')||'Veri alınamadı')}</div><button class="btn" type="button" data-gsc-site="${escapeHtml(site.key)}">Bu mülkü yenile</button></article>`;
@@ -2319,7 +2382,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 renderGsc();
             }catch(e){
                 if(gscSnapshot){renderGsc('Son başarılı alım korunuyor; yeni rapor alınamadı',true);}
-                else{googleState.gsc={fresh:0};renderGooglePipe();seoContent.textContent=e instanceof Error?e.message:'Search Console verisi alınamadı';if(['authorization','not_authorized'].includes(e?.gscCode)){const link=document.createElement('a');link.className='seo-connect';link.href='/api/gsc/start?analytics=1';link.textContent='GA4 + Search Console’u yeniden bağla';seoContent.append(link);}}
+                else{saveWorkspaceReport('gsc',{});googleState.gsc={fresh:0};renderGooglePipe();seoContent.textContent=e instanceof Error?e.message:'Search Console verisi alınamadı';if(['authorization','not_authorized'].includes(e?.gscCode)){const link=document.createElement('a');link.className='seo-connect';link.href='/api/gsc/start?analytics=1';link.textContent='GA4 + Search Console’u yeniden bağla';seoContent.append(link);}}
             }finally{gscLoading=false;}
         }
         seoContent?.addEventListener('click',event=>{const button=event.target.closest('[data-gsc-site]');if(button&&!gscLoading)loadSeo(button.dataset.gscSite);});
@@ -2379,6 +2442,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             try {
                 const res = await fetch('/api/yandex/webmaster',{cache:'no-store',signal:AbortSignal.timeout(15000)});
                 const data = await res.json();
+                saveWorkspaceReport('yandex',res.ok&&data.ok&&data.configured?data:{});
                 if (!res.ok || !data.ok || !data.configured || !Array.isArray(data.sites)) {
                     const status = yandexStatus[data.reason] || 'Yandex verisi alınamadı';
                     const stageLabels={user:'Hesap doğrulama',hosts:'Site listesi',site_reports:'Site raporları'};
@@ -2396,7 +2460,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 }).join('');
                 const range = `${escapeHtml(data.period?.from || '—')} – ${escapeHtml(data.period?.through || '—')}`;
                 yandexContent.innerHTML = `<p class="panel__desc">${data.cached?'Önbellek · ':'API raporu · '}${escapeHtml(data.generatedAt || '—')} · dönem ${range} (UTC+3). Yalnız bildirilen günler toplanır; eksik günler sıfır kabul edilmez. Alım zamanı verinin güncellik kanıtı değildir. Dizin özetinin yayın tarihi belirtilmediği için son indeks durumu olarak yorumlanmamalıdır.</p><div class="seo-sites-grid">${cards}</div>`;
-            } catch { yandexContent.textContent = 'Yandex verisi alınamadı; sıfır ziyaret olarak değerlendirilmez.'; }
+            } catch { saveWorkspaceReport('yandex',{}); yandexContent.textContent = 'Yandex verisi alınamadı; sıfır ziyaret olarak değerlendirilmez.'; }
             finally { yandexButton.disabled = false; if(yandexConnect)yandexConnect.disabled=false; }
         }
         yandexButton?.addEventListener('click', loadYandex);
@@ -2489,6 +2553,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     const anonymousOk = anonRes.ok && anonymous?.ok === true && Number.isFinite(anonymous.pageviews) && Number.isFinite(anonymous.botPageviews);
                     return { key, name, sourceOk, anonymousOk, total: sourceOk ? data.totalSessions : null, sources: sourceOk ? data.sources : [], pageviews: anonymousOk ? anonymous.pageviews : null, botPageviews: anonymousOk ? anonymous.botPageviews : null };
                 }));
+                saveWorkspaceReport('sources',{sites:results});
                 window.cansuSocialSourceSnapshot = { generatedAt:new Date().toISOString(), sites:results.map(({key,sourceOk,total,sources})=>({key,sourceOk,total,sources})) };
                 window.dispatchEvent(new CustomEvent('cansu:social-sources',{detail:window.cansuSocialSourceSnapshot}));
                 if (firstPartySourceGrid) {
@@ -2498,6 +2563,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                     }).join('');
                 }
             } catch {
+                saveWorkspaceReport('sources',{});
                 window.cansuSocialSourceSnapshot = {generatedAt:new Date().toISOString(),sites:[],error:true};
                 window.dispatchEvent(new CustomEvent('cansu:social-sources',{detail:window.cansuSocialSourceSnapshot}));
                 if (firstPartySourceGrid) firstPartySourceGrid.innerHTML = '<div class="country-empty">First-party kaynak verisi alınamadı.</div>';
@@ -2515,6 +2581,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 const res = await fetch('/api/conversions', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
                 const data = await res.json();
                 if (!res.ok || !data.ok || !['oneDay','sevenDays','thirtyDays'].every(p => Number.isFinite(data.periods?.[p]?.total))) throw new Error('conversion API failed');
+                saveWorkspaceReport('conversions',data);
                 if (conv1d) conv1d.textContent = formatNumber(numericValue(data.periods?.oneDay?.total));
                 if (conv7d) conv7d.textContent = formatNumber(numericValue(data.periods?.sevenDays?.total));
                 if (conv30d) conv30d.textContent = formatNumber(numericValue(data.periods?.thirtyDays?.total));
@@ -2530,6 +2597,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                         : '<div class="attention-card"><strong>Henüz etkileşim olayı kaydedilmedi</strong><span>Yalnızca D1 kayıtlarına ulaşan olaylar gösterilir.</span></div>';
                 }
             } catch {
+                saveWorkspaceReport('conversions',{});
                 for (const el of [conversionOverview, conv1d, conv7d, conv30d]) if (el) el.textContent = '—';
                 if (conversionOverviewDetail) conversionOverviewDetail.textContent = 'Olay verisi alınamadı';
                 if (conversionTypes) conversionTypes.innerHTML = '<div class="country-empty">Olay verisi alınamadı.</div>';
