@@ -2,9 +2,8 @@ interface Env {
   CANSU_ANALYTICS_DB: D1Database;
 }
 
-const SITE_ORDER = ['qct-commerce-tr', 'ctseg', 'qct-studio', 'teyfikgokdemir', 'mythborn', 'qctone'] as const;
+const SITE_ORDER = ['qct-commerce-tr', 'ctseg', 'qct-studio', 'teyfikgokdemir', 'mythborn', 'qctone', 'yzb-foods'] as const;
 const SITES = new Set<string>(SITE_ORDER);
-const YZB_UNCONFIGURED = {key:'yzb-foods',name:'YZB Global Foods',configured:false,reason:'D1 ölçümü henüz bağlı değil'};
 const SITE_LABELS: Record<string, string> = {
   'qct-commerce-tr': 'QCT Commerce',
   ctseg: 'CTSEG',
@@ -12,6 +11,7 @@ const SITE_LABELS: Record<string, string> = {
   teyfikgokdemir: 'Teyfik Gökdemir',
   mythborn: 'Mythborn',
   qctone: 'QCT One',
+  'yzb-foods': 'YZB Global Foods',
 };
 const ORIGINS = new Set([
   'https://teyfikgokdemir.com',
@@ -26,6 +26,8 @@ const ORIGINS = new Set([
   'https://www.qctcommerce.com',
   'https://qctone.com',
   'https://www.qctone.com',
+  'https://yzbglobalfoods.com',
+  'https://www.yzbglobalfoods.com',
 ]);
 const SITE_ORIGINS: Record<string, string[]> = {
   teyfikgokdemir: ['https://teyfikgokdemir.com', 'https://www.teyfikgokdemir.com'],
@@ -34,6 +36,7 @@ const SITE_ORIGINS: Record<string, string[]> = {
   'qct-studio': ['https://qctstudio.com', 'https://www.qctstudio.com'],
   'qct-commerce-tr': ['https://qctcommerce.com', 'https://www.qctcommerce.com'],
   qctone: ['https://qctone.com', 'https://www.qctone.com'],
+  'yzb-foods': ['https://yzbglobalfoods.com', 'https://www.yzbglobalfoods.com'],
 };
 const CONSENT_ACTIONS = new Set(['banner_shown', 'accept', 'reject', 'dismiss', 'ignored']);
 const BOT_UA = /bot|spider|crawl|slurp|headlesschrome|playwright|puppeteer|lighthouse|pagespeed/i;
@@ -47,6 +50,8 @@ const SAFE_PATH_BUCKETS = new Set([
   'cozumler', 'urunler', 'referanslar', 'sss', 'kariyer', 'case-studies', 'pricing', 'faq', 'portfolio', 'methodology',
   'dogum-haritasi', 'burclar', 'gokyuzu-takvimi', 'transitler', 'sinastri', 'astroloji-sozlugu', 'yaklasim',
   'birth-chart', 'zodiac-signs', 'sky-calendar', 'transits', 'astrology-glossary', 'approach', 'horoscopes', 'synastry', 'learning', 'retros', 'calendar', 'ebced',
+  'fr', 'katalog', 'kalite', 'ihracat', 'teklif-al', 'gizlilik', 'kisisel-verilerin-korunmasi', 'yasal-bilgiler',
+  'catalogue', 'quality', 'export', 'request-a-quote', 'privacy', 'personal-data', 'legal', 'products',
 ]);
 let retentionCleanupDay = '';
 
@@ -308,9 +313,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const version = clean(url.searchParams.get('version'), 16).toLowerCase();
     const period = clean(url.searchParams.get('period'), 20).toLowerCase();
 
-    // YZB is a reporting-only portfolio member until its D1 collection is separately enabled.
-    if (url.searchParams.get('site') === 'yzb-foods') return response({ok:true,configured:false,reason:YZB_UNCONFIGURED.reason,sites:[YZB_UNCONFIGURED]},200,origin);
-    // Unified summary for the six existing D1 collectors; UTC calendar buckets.
+    // Unified summary for the seven D1 collectors; UTC calendar buckets.
     try {
     if (version === 'summary') {
       const requestedSite = clean(url.searchParams.get('site'), 40);
@@ -502,7 +505,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
             rejectRate: totalDecided > 0 ? Number(((totals.consent.reject / totalDecided) * 100).toFixed(1)) : null,
           },
         },
-        sites: requestedSite ? sites : [...sites,YZB_UNCONFIGURED],
+        sites,
         dailySeries,
         topPaths: (pathsRes.results || []).map((r) => ({
           path: r.path,

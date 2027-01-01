@@ -13,7 +13,8 @@ const SITES = new Set([
   'mythborn',
   'qct-studio',
   'qct-commerce-tr',
-  'qctone'
+  'qctone',
+  'yzb-foods'
 ]);
 
 // Whitelisted origins permitted to send analytics events
@@ -30,6 +31,8 @@ const ALLOWED_COLLECTION_ORIGINS = new Set([
   'https://www.qctcommerce.com',
   'https://qctone.com',
   'https://www.qctone.com',
+  'https://yzbglobalfoods.com',
+  'https://www.yzbglobalfoods.com',
 ]);
 
 // Independent site-to-origin mapping to prevent cross-site origin spoofing
@@ -40,6 +43,7 @@ const SITE_PERMITTED_ORIGINS: Record<string, string[]> = {
   'qct-studio': ['https://qctstudio.com', 'https://www.qctstudio.com'],
   'qct-commerce-tr': ['https://qctcommerce.com', 'https://www.qctcommerce.com'],
   'qctone': ['https://qctone.com', 'https://www.qctone.com'],
+  'yzb-foods': ['https://yzbglobalfoods.com', 'https://www.yzbglobalfoods.com'],
 };
 
 // Administrative origins allowed for reporting CORS (Never wildcard)
