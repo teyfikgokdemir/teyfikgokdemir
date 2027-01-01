@@ -160,7 +160,11 @@ try {
       }
       if(key==='ctseg'){
         assert.match(await page.locator('#site-workspace-grid [data-site-source="clarity"]').textContent(),/RAPORLU/);
-        if(previewDir&&[360,390,1440].includes(width))await page.screenshot({path:resolve(previewDir,'site-ctseg-'+width+'.png'),animations:'disabled'});
+        if(previewDir&&[360,390,1440].includes(width)){
+          if(width===360)await page.evaluate(()=>{const n=document.createElement('div');n.id='site-fixture-label';n.textContent='ÖRNEK VERİ · CANLI DEĞİL';n.style.cssText='padding:8px;background:#e7d4b1;color:#4b3924;font-size:11px;font-weight:750';document.querySelector('.workspace-main').prepend(n);});
+          await page.screenshot({path:resolve(previewDir,'site-ctseg-'+width+'.png'),animations:'disabled'});
+          if(width===360)await page.evaluate(()=>document.getElementById('site-fixture-label')?.remove());
+        }
       }
     }
     assert.equal(calls.length,beforeSiteNavigation,'site navigation never fetches providers');

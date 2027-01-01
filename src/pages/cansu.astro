@@ -1246,7 +1246,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         .site-report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}.site-report-head h3{font-size:.97rem;color:#fff2eb;margin:0}
         .site-report-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-metric{min-width:0;background:#1d162055;border:1px solid #b989a220;padding:10px;border-radius:10px;display:grid;gap:5px}.site-metric span{font-size:.7rem;color:#d8bfc8;line-height:1.4}.site-metric strong{font-size:1.2rem;color:#fff1ee;overflow-wrap:anywhere}
         .site-report-detail{font-size:.75rem;line-height:1.55;color:#cdb5bf;margin:0;overflow-wrap:anywhere}.site-detail-link{align-self:flex-start;min-height:44px;padding:8px 12px;border-radius:9px;color:#f3d9de;background:#513748;border:1px solid #ad82945c;font:inherit;font-weight:650;font-size:.76rem;cursor:pointer;margin-top:auto}.site-detail-link:hover,.site-detail-link:focus-visible{background:#6b4258}
-        @media(max-width:900px){.site-report-grid{grid-template-columns:minmax(0,1fr)}.site-workspace-hero{flex-wrap:wrap;gap:12px}.site-workspace-icon{width:50px;height:50px;font-size:1rem}.site-workspace-hero .btn{width:100%;justify-content:center;min-height:44px}.site-metric strong{font-size:1.12rem}}
+        @media(max-width:900px){.site-workspace-active .sidebar-services{display:none}.site-report-grid{grid-template-columns:minmax(0,1fr)}.site-workspace-hero{flex-wrap:wrap;gap:12px}.site-workspace-icon{width:50px;height:50px;font-size:1rem}.site-workspace-hero .btn{width:100%;justify-content:center;min-height:44px}.site-metric strong{font-size:1.12rem}}
         @media(prefers-reduced-motion:reduce){.chart-bars,.executive-glass-hero,.kpi-grid,.panel.is-active-panel{animation:none!important;}}
     </style>
 </head>
@@ -1291,7 +1291,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         </div></details></nav>
 
             <div class="sidebar-services">
-                <h2 class="sidebar-label">Veri bağlantıları</h2>
+                <h2 class="sidebar-label">Portföy bağlantıları</h2>
         <!-- 5-Pipeline Live Health Strip -->
         <section class="pipeline-strip" aria-label="Ölçüm servisleri bağlantı durumu" tabindex="0">
             <div class="pipe-card">
@@ -1338,9 +1338,9 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         <header class="cmd-header">
             <div class="cmd-brand">
                 <div>
-                    <p class="workspace-context">Portföy yönetimi</p>
+                    <p class="workspace-context" id="workspace-context">Portföy yönetimi</p>
                     <h1 class="cmd-title" id="module-heading">Trafik ve operasyon</h1>
-                    <p class="cmd-sub">7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.</p>
+                    <p class="cmd-sub" id="workspace-caption">7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.</p>
                 </div>
             </div>
             <div class="cmd-actions">
@@ -1925,6 +1925,10 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
             const heading = document.getElementById('module-heading');
             if (heading) heading.textContent = siteKey ? workspaceSites.find(s=>s[0]===siteKey)[1] : moduleTitles[target];
             selectWorkspace(siteKey || '');
+            document.getElementById('dashboard-content')?.classList.toggle('site-workspace-active',Boolean(siteKey));
+            const context=document.getElementById('workspace-context'),caption=document.getElementById('workspace-caption');
+            if(context)context.textContent=siteKey?'Site yönetimi':'Portföy yönetimi';
+            if(caption)caption.textContent=siteKey?'Seçili site · trafik, arama, sosyal medya ve yayın takibi.':'7 site · kaynak bazlı operasyon, trafik, SEO ve yayın takibi.';
             const more = document.querySelector('.source-nav-details');
             if(more && !siteKey && target!=='overview') more.open=true;
             moduleTabs.forEach((btn) => {

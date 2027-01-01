@@ -14,7 +14,7 @@ const root = document.getElementById('site-workspace');
 const grid = document.getElementById('site-workspace-grid');
 const number = n => typeof n === 'number' && Number.isFinite(n) ? new Intl.NumberFormat('tr-TR').format(n) : '—';
 const txt = v => v === null || v === undefined || v === '' ? '—' : String(v);
-const date = v => v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleString('tr-TR') : '—';
+const date = v => v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})+' TRT' : '—';
 const elem = (tag, cls, value) => { const e=document.createElement(tag); if(cls)e.className=cls;if(value!==undefined)e.textContent=txt(value);return e; };
 const siteFrom = (report) => report?.sites?.find(s=>s.key===selected);
 const clarityReasons={missing_token:'Proje bağlantısı eksik',rate_limited:'Günlük istek limiti',auth_error:'Proje yetkisi doğrulanamadı',no_reported_data:'Clarity veri bildirmedi',upstream_error:'Clarity API hatası',upstream_timeout:'Clarity API zaman aşımı'};
@@ -61,7 +61,7 @@ function render() {
  grid.replaceChildren(
  card('D1 · Anonim trafik',dConfigured?'RAPORLU':'VERİ YOK',[
  ['Bot işaretsiz',number(dConfigured?ds.humanViews:null)],['Bot işaretli',number(dConfigured?ds.botViews:null)],['Çerez kabul oranı',dConfigured&&Number.isFinite(ds.consent?.acceptRate)?'%'+ds.consent.acceptRate:'—']],
- ds?.configured===false?'D1 ölçümü henüz bağlı değil.':dConfigured?'Dönem: '+({today:'Bugün','7d':'7 gün','30d':'30 gün',all:'Saklanan tüm dönem'}[d.period]||d.period)+' · UTC · '+date(d.generatedAt):'D1 raporu yok. Yenile düğmesini kullanın.','overview',dConfigured?'good':'warn'),
+ ds?.configured===false?'D1 ölçümü henüz bağlı değil.':dConfigured?'Dönem: '+({today:'Bugün','7d':'7 gün','30d':'30 gün',all:'Saklanan tüm dönem'}[d.period]||d.period)+' · dönem UTC · Alım: '+date(d.generatedAt):'D1 raporu yok. Yenile düğmesini kullanın.','overview',dConfigured?'good':'warn'),
  card('Cloudflare · Edge',cfp?'RAPORLU':'VERİ YOK',rowsFor(cfp,[['HTTP istek · 24s','requests'],['Saatlik tekil toplamı · 24s','uniqueVisitors'],['Günlük tekil toplamı · 7g','uniqueVisitors7d']]),
  cfp?'HTTP istekleri; kişiler veya sayfa görüntülemeleri değildir. '+date(reports.overview?.generatedAt):cf?.reason||missing('overview'),'cloudflare',cfp?'good':'warn'),
  analytics('umami','Umami · Trafik'),analytics('ga4','Google Analytics · GA4'),
