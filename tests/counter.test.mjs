@@ -339,7 +339,7 @@ test('consent-v1 records allowlisted cookie banner actions without storing ident
   assert.equal(spoofed.response.status, 403);
 });
 
-test('D1 summary reports six collectors and an explicitly unconfigured YZB', async () => {
+test('D1 summary reports all seven active collectors including YZB', async () => {
   const { response } = await invokeSources({
     method: 'GET',
     origin: 'https://teyfikgokdemir.com',
@@ -349,20 +349,29 @@ test('D1 summary reports six collectors and an explicitly unconfigured YZB', asy
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.timezone, 'UTC');
-    assert.equal(body.trackingUntil, undefined);
+  assert.equal(body.trackingUntil, undefined);
   assert.equal(body.sites.length, 7);
-  const yzb=body.sites.find(s=>s.key==='yzb-foods');
-  assert.equal(yzb.configured,false);assert.equal(yzb.humanViews,undefined);
-  assert.ok(body.sites.filter(s=>s.key!=='yzb-foods').every((s) => s.consent && typeof s.consent.accept === 'number' && typeof s.consent.reject === 'number' && typeof s.consent.dismiss === 'number'));
+  const yzb = body.sites.find(s => s.key === 'yzb-foods');
+  assert.ok(yzb && typeof yzb.humanViews === 'number');
+  assert.ok(body.sites.every((s) => s.consent && typeof s.consent.accept === 'number' && typeof s.consent.reject === 'number' && typeof s.consent.dismiss === 'number'));
 });
 
-test('YZB D1 is not a collector, report request remains read-only', async()=>{
-  const {response,database}=await invokeSources({method:'GET',url:'https://cansu.teyfikgokdemir.com/api/sources?version=summary&site=yzb-foods'});
-  assert.equal(response.status,200);const data=await response.json();
-  assert.equal(data.configured,false);assert.equal(data.totals,undefined);assert.equal(database.operations.length,0);
-  const write=await invokeSources({origin:'https://yzbglobalfoods.com',body:JSON.stringify({collector_version:'5',site:'yzb-foods',landing_path:'/'})});
-  assert.equal(write.response.status,403);
-  assert.equal(write.database.operations.length,0);
+test('YZB D1 collector accepts matching origin and reports summary', async () => {
+  const { response, database } = await invokeSources({
+    method: 'GET',
+    url: 'https://cansu.teyfikgokdemir.com/api/sources?version=summary&site=yzb-foods',
+  });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.sites.length, 1);
+  assert.equal(data.sites[0].key, 'yzb-foods');
+  assert.ok(database.operations.length > 0);
+  const write = await invokeSources({
+    origin: 'https://yzbglobalfoods.com',
+    body: JSON.stringify({ collector_version: '5', site: 'yzb-foods', landing_path: '/' }),
+  });
+  assert.equal(write.response.status, 202);
 });
 
 test('Cansu dashboard always exposes a same-origin GA4 reconnect action', async () => {
