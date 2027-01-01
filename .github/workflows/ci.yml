@@ -33,3 +33,7 @@ jobs:
           retention-days: 7
       - run: npm run verify:premium
       - run: npm run check:responsive
+      - run: node --test tests/pwa.test.mjs
+      - name: Install isolated Chromium and WebKit for PWA
+        run: npx playwright-core install --with-deps chromium webkit
+      - run: node scripts/audit-pwa.mjs
