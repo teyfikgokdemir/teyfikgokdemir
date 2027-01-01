@@ -1240,6 +1240,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
         .site-workspace-hero{display:flex;align-items:center;gap:20px;padding:clamp(16px,3vw,36px);margin-bottom:16px;border:1px solid #b4879666;border-radius:20px;background:linear-gradient(115deg,#533447,#302330 68%,#241c2a);box-shadow:0 18px 44px #0e080c42}
         .site-workspace-icon{width:64px;height:64px;flex:none;border-radius:18px;background:linear-gradient(125deg,#a86b7e,#673b52);display:grid;place-items:center;font-weight:800;color:#fff1e7;font-size:1.35rem;border:1px solid #ecc4c576}
         .site-workspace-identity{flex:1;min-width:0}.site-workspace-identity h2{margin:.35rem 0;font-size:clamp(1.35rem,3vw,2.1rem);color:#fff3ed;overflow-wrap:anywhere}.site-workspace-identity p{margin:0;color:#e3c3cc;font-size:.86rem;overflow-wrap:anywhere}
+        .site-period-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 15px;border:1px solid #98708355;border-radius:12px;background:#201923;color:#e9c8d2}.site-period-bar label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.82rem;font-weight:700}.site-period-bar .ctrl-select{min-height:44px}.site-period-bar p{margin:0;font-size:.74rem;color:var(--ink-3);flex:1;min-width:200px;line-height:1.5}
         .site-workspace-note{color:var(--ink-3);font-size:.8rem;margin:0 0 1rem;line-height:1.6}
         .site-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
         .site-report-card{min-width:0;border:1px solid #98708355;border-radius:16px;padding:16px;background:linear-gradient(145deg,#352630,#231c27);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 28px #100a1033}
@@ -1359,6 +1360,7 @@ const canonical = 'https://cansu.teyfikgokdemir.com/';
                 <a id="site-workspace-link" class="btn" target="_blank" rel="noreferrer">Siteyi aç ↗</a>
             </div>
             <p class="site-workspace-note">Bu sayfa yalnız seçili markanın mevcut raporlarını gösterir. Ölçüm kaynakları ayrı kalır; dönemleri ve kapsamları farklıdır. Yenile tüm portföyün raporlarını getirir; site seçimi yeni istek başlatmaz.</p>
+            <div class="site-period-bar"><label for="site-workspace-period">Trafik dönemi <select id="site-workspace-period" class="ctrl-select"><option value="rolling24h">Son 24 saat</option><option value="source">Kaynakların mevcut dönemleri</option></select></label><p id="site-period-note">Son 24 saat: rapor alım anından geriye doğru. Diğer kaynakların kendi dönemleri ayrıca belirtilir.</p></div>
             <div id="site-workspace-grid" class="site-report-grid" aria-live="polite"></div>
         </section>
 

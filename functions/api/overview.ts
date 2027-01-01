@@ -263,6 +263,36 @@ async function yzbAdaptiveTraffic(zoneTag:string, token:string) {
   }catch{return {ok:false,available:false,reason:'YZB Cloudflare Analytics erişilemedi'};}
 }
 
+// Isolated optional exact rolling range; never replace the existing complete-hour
+// series or infer visitors. A zone/plan that does not support adaptive groups
+// retains its original reports and returns an explicit unavailable result.
+async function rollingEdgeTraffic(site: Site, env: Env, endAt: number) {
+  const token=site.key==='yzb-foods'?env.CF_API_TOKEN_YZB:site.key==='qctone'?env.CF_API_TOKEN_QCTONE:env.CF_API_TOKEN;
+  const window={from:new Date(endAt-86400000).toISOString(),to:new Date(endAt).toISOString()};
+  const unavailable={available:false,window};
+  const remaining=endAt+10000-Date.now();
+  if(!token||!site.zoneTag||remaining<=0)return unavailable;
+  const query=`query($zoneTag:String!, $since:Time!, $until:Time!) { viewer { zones(filter:{zoneTag:$zoneTag}) { totals:httpRequestsAdaptiveGroups(limit:1,filter:{datetime_geq:$since,datetime_lt:$until,requestSource:"eyeball"}){count sum{edgeResponseBytes}} } } }`;
+  try {
+    const res=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify({query,variables:{zoneTag:site.zoneTag,since:window.from,until:window.to}}),redirect:'manual',signal:AbortSignal.timeout(remaining)});
+    if(!res.ok)return unavailable;
+    const payload=await res.json() as any;
+    const zones=payload?.data?.viewer?.zones;
+    const total=Array.isArray(zones)&&zones.length===1?zones[0]?.totals?.[0]:null;
+    const valid=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+    if(payload?.errors?.length||!total||!valid(total.count)||!valid(total.sum?.edgeResponseBytes))return unavailable;
+    return {available:true,window,requests:total.count,bytes:total.sum.edgeResponseBytes,measurement:'adaptive_weighted_eyeball_requests'};
+  } catch { return unavailable; }
+}
+
+async function rollingEdgePortfolio(env: Env, endAt: number) {
+  const results=new Array(sites.length);let cursor=0;
+  await Promise.all(Array.from({length:3},async()=>{
+    while(cursor<sites.length){const i=cursor++;results[i]=await rollingEdgeTraffic(sites[i],env,endAt);}
+  }));
+  return results;
+}
+
 async function cloudflareTraffic(site: Site, env: Env) {
   const token = site.key === 'yzb-foods' ? env.CF_API_TOKEN_YZB : site.key === 'qctone' ? env.CF_API_TOKEN_QCTONE : env.CF_API_TOKEN;
   if (!token || !site.zoneTag) return { ok: false, available: false, reason: site.key==='yzb-foods' ? 'YZB New hesabı için salt okunur Cloudflare bağlantısı gerekli' : 'Cloudflare secret yapılandırılmadı' };
@@ -368,12 +398,14 @@ async function cloudflareTraffic(site: Site, env: Env) {
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
-  const [health, github, traffic] = await Promise.all([
+  const endAt=Date.now();
+  const [health, github, traffic, rollingTraffic] = await Promise.all([
     Promise.all(sites.map(checkSite)),
     Promise.all(sites.map((site) => githubRun(site.repo, env))),
     Promise.all(sites.map((site) => cloudflareTraffic(site, env))),
+    rollingEdgePortfolio(env,endAt),
   ]);
-  const result = sites.map((site, index) => ({ ...site, health: health[index], github: github[index], cloudflare: traffic[index] }));
+  const result = sites.map((site, index) => ({ ...site, health: health[index], github: github[index], cloudflare: { ...traffic[index], rolling24h: rollingTraffic[index] } }));
   return json({ generatedAt: new Date().toISOString(), source: { github: true, health: true, cloudflareAnalytics: traffic.some((item) => item.available) }, sites: result });
 };
 
