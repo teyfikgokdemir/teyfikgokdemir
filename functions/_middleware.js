@@ -1,3 +1,4 @@
+import { isCansuPwaPath, serveCansuPwa, decorateCansuDashboard } from './lib/cansu-private-pwa.mjs';
 const CANSU_HOST = 'cansu.teyfikgokdemir.com';
 const PERSONAL_HOSTS = new Set(['teyfikgokdemir.com', 'www.teyfikgokdemir.com', 'teyfikgokdemir.com.tr', 'www.teyfikgokdemir.com.tr']);
 const PERSONAL_PAGES_HOST = /^(?:[a-z0-9-]+\.)?teyfikgokdemir\.pages\.dev$/;
@@ -37,6 +38,8 @@ async function sessionValid(context) {
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
+  // Dedicated private PWA assets must never fall through to another Pages hostname.
+  if (isCansuPwaPath(url.pathname)) return serveCansuPwa(context, sessionValid);
   if (url.hostname !== CANSU_HOST) {
     if ((PERSONAL_HOSTS.has(url.hostname) || PERSONAL_PAGES_HOST.test(url.hostname))
         && (context.request.method === 'GET' || context.request.method === 'HEAD')
@@ -76,8 +79,11 @@ export async function onRequest(context) {
     const response = await context.env.ASSETS.fetch(new Request(target, context.request));
     const headers = new Headers(response.headers);
     headers.set('content-location', '/');
-    return new Response(response.body, { status:response.status, statusText:response.statusText, headers });
+    return decorateCansuDashboard(new Response(response.body, { status:response.status, statusText:response.statusText, headers }), context.env);
   }
 
+  if (url.pathname === '/cansu' || url.pathname === '/cansu/') {
+    return decorateCansuDashboard(await context.next(), context.env);
+  }
   return context.next();
 }
