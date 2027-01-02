@@ -1,3 +1,5 @@
+import { createPrivacyRetentionCleanup } from '../lib/privacy-retention.mjs';
+
 interface Env {
   CANSU_ANALYTICS_DB: D1Database;
 }
@@ -53,7 +55,7 @@ const SAFE_PATH_BUCKETS = new Set([
   'fr', 'katalog', 'kalite', 'ihracat', 'teklif-al', 'gizlilik', 'kisisel-verilerin-korunmasi', 'yasal-bilgiler',
   'catalogue', 'quality', 'export', 'request-a-quote', 'privacy', 'personal-data', 'legal', 'products',
 ]);
-let retentionCleanupDay = '';
+const cleanupPrivacyRetention = createPrivacyRetentionCleanup();
 
 const cors = (origin: string | null) => ({
   'access-control-allow-origin': origin && ORIGINS.has(origin) ? origin : 'null',
@@ -199,7 +201,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         return response({ ok: false, error: 'Origin mismatch for site identifier' }, 403, origin);
       }
       const collectorVersion = clean(body.collector_version, 16);
-      const day = new Date().toISOString().slice(0, 10);
+      const eventTime = Date.now();
+      const day = new Date(eventTime).toISOString().slice(0, 10);
 
       // Anonymous cookie-banner decision counter: zero cookies, zero IP, zero identity.
       if (collectorVersion === 'consent-v1') {
@@ -221,11 +224,6 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         const score = cf?.botManagement?.score;
         // Zero means not evaluated, not an automated request. UA/verified-bot signals still apply.
         const isBot = BOT_UA.test(userAgent) || cf?.botManagement?.verifiedBot === true || (typeof score === 'number' && score >= 1 && score < 30) ? 1 : 0;
-        if (retentionCleanupDay !== day) {
-          retentionCleanupDay = day;
-          const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
-          await env.CANSU_ANALYTICS_DB.prepare('DELETE FROM privacy_pageviews_daily WHERE day < ?').bind(cutoff).run();
-        }
         await env.CANSU_ANALYTICS_DB.prepare(
           'INSERT INTO privacy_pageviews_daily (site, day, path, is_bot, views) VALUES (?, ?, ?, ?, 1) ON CONFLICT(site, day, path, is_bot) DO UPDATE SET views = views + 1'
         ).bind(site, day, path, isBot).run();
@@ -239,6 +237,14 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
           ).bind(site, day, country, isBot).run();
         } catch {
           /* Best-effort country aggregate must not block primary pageview recording */
+        }
+
+        // A failed maintenance operation must not drop or reclassify a counted view.
+        const cutoff = new Date(eventTime - RETENTION_DAYS * 86400000).toISOString().slice(0, 10);
+        try {
+          await cleanupPrivacyRetention(env.CANSU_ANALYTICS_DB, day, cutoff);
+        } catch {
+          console.warn('Anonymous pageview retention cleanup failed');
         }
 
         return response({ ok: true, collector: 'privacy-pageviews-v5', retentionDays: RETENTION_DAYS }, 202, origin);
